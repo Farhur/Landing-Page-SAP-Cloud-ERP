@@ -22,12 +22,14 @@ const re = (s, f = '') => new RegExp(s.replace(/'Q'/g, Q), f);
 export function parseEforms(x, { src, prefix, country, today, ignoreHosts = /(oeffentlichevergabe|ted\.europa|vergabekammer|bundeskartellamt)/i }) {
   x = x.replace(/<(\/?)[a-z]+:(ContractNotice|ContractAwardNotice|PriorInformationNotice)\b/g, '<$1$2');
   const type = one(x, /<cbc:NoticeTypeCode[^>]*>([^<]+)</);
-  if (!type.startsWith('cn')) return null;
+  // Vorinformationen ohne Aufruf zum Wettbewerb = Frühindikator (geplante Ausschreibung)
+  const pin = /^pin-(only|buyer|rtl|tran)/.test(type);
+  if (!type.startsWith('cn') && !type.startsWith('pin-cfc') && !pin) return null;
   const cpv = [...new Set(all(x, re(`<cbc:ItemClassificationCode listName='Q'cpv'Q'>(\\d+)<`, 'g')))];
   const dls = [...all(x, /<cac:TenderSubmissionDeadlinePeriod>[\s\S]*?<cbc:EndDate>([\d-]{10})/g),
     ...all(x, /<cac:ParticipationRequestReceptionPeriod>[\s\S]*?<cbc:EndDate>([\d-]{10})/g)].sort();
-  const deadline = dls.find(d => d >= today) || dls.at(-1) || null;
-  if (!deadline || deadline < today) return null;
+  const deadline = pin ? null : dls.find(d => d >= today) || dls.at(-1) || null;
+  if (!pin && (!deadline || deadline < today)) return null;
   const proj = (x.match(/<cac:ProcurementProject>([\s\S]*?)<\/cac:ProcurementProject>/) || [])[1] || '';
   const org = (x.match(/<efac:Organization>([\s\S]*?)<\/efac:Organization>/) || [])[1] || '';
   const t = one(proj, /<cbc:Name[^>]*>([^<]+)</);
@@ -45,7 +47,7 @@ export function parseEforms(x, { src, prefix, country, today, ignoreHosts = /(oe
     nuts: [one(org, /<cbc:CountrySubentityCode[^>]*>([^<]+)</)].filter(Boolean), cpv, deadline,
     published: one(x, /<cbc:IssueDate>([\d-]{10})/), vol: Number(one(x, /<cbc:EstimatedOverallContractAmount[^>]*>([\d.]+)</)) || 0,
     typ: PROC[one(x, re(`<cbc:ProcedureCode listName='Q'procurement-procedure-type'Q'>([^<]+)<`))] || '',
-    txt, portal, host: (portal.match(/^https?:\/\/([^/]+)/) || [])[1] || '', url: portal, ...details(x)
+    pin, txt, portal, host: (portal.match(/^https?:\/\/([^/]+)/) || [])[1] || '', url: portal, ...details(x)
   };
 }
 

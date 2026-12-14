@@ -86,6 +86,11 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .fb small{grid-column:1/-1;color:var(--mut);margin-top:-4px}
 .sig a{color:inherit}
 .nw{white-space:nowrap}
+.why{margin:2px 0 6px;color:var(--mut);font-size:14px}
+.agents{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.agents:empty{display:none}
+.ag{display:inline-flex;border:1px solid var(--co2);border-radius:20px;overflow:hidden}.ag button{border:0;background:var(--zone);color:var(--ink);padding:6px 12px;font:inherit;cursor:pointer}.ag button+button{padding:6px 10px;border-left:1px solid var(--line)}.ag b{color:var(--hot)}
+.fl{margin:0 0 12px}.fl summary{cursor:pointer;font-weight:600;color:var(--co2)}#fl-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}.fll a{margin-left:6px}
+#refs{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}
 #rfp-dlg{border:0;border-radius:12px;padding:0;max-width:640px;width:calc(100% - 24px)}
 #rfp-dlg::backdrop{background:#0b1b4d88}
 #rfp-f{display:grid;gap:12px;padding:22px}
@@ -167,14 +172,18 @@ tbody tr{cursor:pointer}
   <section id="v-radar">
     <div class="bar">
       <label>Region <select id="f-reg"></select></label>
+      <label>Status <select id="f-st"><option value="offen">Offene Ausschreibungen</option><option value="pin">Geplant (Frühindikatoren)</option><option value="alle">Offen und geplant</option></select></label>
       <label>Min. FINK-Score <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
-      <label>Sortierung <select id="f-sort"><option value="score">FINK-Score</option><option value="match">Profil-Match</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
+      <label>Sortierung <select id="f-sort"><option value="empf">Empfehlung</option><option value="score">FINK-Score</option><option value="ev">Erwarteter Deckungsbeitrag</option><option value="match">Profil-Match</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
       <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="AT">Österreich national (Kerndaten)</option><option value="UK">UK (Find a Tender)</option><option value="Privat">Private RFPs</option><option value="Demo">Beispiele</option></select></label>
-      <label>Auftraggeber <select id="f-bt"><option value="">alle</option><option value="oeff">Öffentliche Hand</option><option value="firma">Unternehmen (Sektoren, Stadtwerke u. a.)</option><option value="privat">Private RFPs</option></select></label>
-      <button class="btn p" id="rfp-new">Private RFP erfassen</button>
+      <label>Auftraggeber <select id="f-bt"><option value="">alle</option><option value="oeff">Öffentliche Hand</option><option value="firma">Unternehmen (Sektoren, Stadtwerke u. a.)</option><option value="privat">Private RFPs</option><option value="freelance">Freelancer-Projekte</option></select></label>
+      <button class="btn p" id="rfp-new">RFP oder Projekt erfassen</button>
+      <button class="btn" id="ag-save">Als Suchagent speichern</button>
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
+    <div class="agents" id="agents" aria-label="Suchagenten"></div>
     <div class="tb" id="tb" aria-label="Themenfilter FINK-Portfolio"></div>
+    <details class="fl" id="fl"><summary>Freelancer-Projekte zu Ihren Themen suchen</summary><p class="note">Die Portale bieten keine offene Schnittstelle, freelance.de und GULP untersagen automatisches Auslesen. Darum hier die fertigen Suchen: Projekt öffnen, passende Ausschreibung mit „RFP oder Projekt erfassen“ übernehmen, Signalwerk bewertet sie.</p><div id="fl-links"></div></details>
     <div class="split">
       <div class="list" id="t-list" role="listbox" aria-label="Ausschreibungen"></div>
       <article class="panel" id="t-det"></article>
@@ -237,6 +246,16 @@ tbody tr{cursor:pointer}
       <label class="bar">Euro <input type="number" id="minvol" step="50000" min="0"></label>
     </div>
     <div class="sect">
+      <h2>Referenzen von FINK</h2>
+      <p>Eine Referenz pro Zeile, zum Beispiel „Stadtwerke Musterstadt: SAP VIM und E-Rechnung, 2025“. Signalwerk erkennt die Themen und zeigt bei jeder Ausschreibung, welche Referenzen passen und ob genug für die Eignung da sind.</p>
+      <textarea id="refs" rows="5" placeholder="Stadtwerke Musterstadt: SAP VIM und E-Rechnung, 2025&#10;Landkreis Beispiel: OpenText E-Akte, 2024" aria-label="Referenzen"></textarea>
+    </div>
+    <div class="sect">
+      <h2>Angebotssimulator</h2>
+      <p>Damit rechnet Signalwerk den erwarteten Deckungsbeitrag: Gewinnchance mal Auftragswert mal Marge, minus Angebotskosten.</p>
+      <div class="bar"><label>Tagessatz Angebotsteam in Euro <input type="number" id="tsatz" min="0" step="50"></label><label>Zielmarge in % <input type="number" id="marge" min="0" max="100" step="1"></label></div>
+    </div>
+    <div class="sect">
       <h2>Partner für Ausschreibungen</h2>
       <p>Ein Partner pro Zeile: Name, Doppelpunkt, Leistungen mit Komma. Signalwerk gleicht die Leistungen mit dem Partnerbedarf jeder Ausschreibung ab, etwa Hosting, Hardware, Telefonie, Lizenzen, Kapazität oder ein FINK-Thema.</p>
       <textarea id="partners" rows="6" placeholder="Muster RZ GmbH: Hosting, Rechenzentrum, Betrieb&#10;Beispiel Telekom AG: Telefonie, Carrier, SIP&#10;Partner Consulting: Kapazität, Beratung, SAP" aria-label="Partnerliste"></textarea>
@@ -247,13 +266,14 @@ tbody tr{cursor:pointer}
 
 <dialog id="rfp-dlg" aria-labelledby="rfp-h">
   <form method="dialog" id="rfp-f">
-    <h2 id="rfp-h">Private RFP erfassen</h2>
+    <h2 id="rfp-h">RFP oder Projekt erfassen</h2>
+    <label>Art <select name="kind"><option value="rfp">Private RFP (Unternehmen)</option><option value="freelance">Freelancer-Projekt (Portal oder Personaldienstleister)</option></select></label>
     <p class="note">Für Anfragen von Unternehmen, die nicht öffentlich ausgeschrieben werden, etwa per E-Mail oder über SAP Ariba und Coupa. Signalwerk bewertet sie wie öffentliche Ausschreibungen. Gespeichert wird nur in diesem Browser.</p>
     <label>Titel <input name="t" required placeholder="z. B. Einführung Jira Service Management"></label>
     <label>Unternehmen <input name="org" required placeholder="Anfragendes Unternehmen"></label>
     <div class="row2"><label>Region <select name="reg" id="rfp-reg"></select></label><label>Antwortfrist <input name="deadline" type="date" required></label></div>
     <div class="row2"><label>Budget in Euro (falls bekannt) <input name="vol" type="number" min="0" step="10000"></label>
-    <label>Ablauf <select name="typ"><option>Direkte Anfrage</option><option>Mehrstufig mit Shortlist</option><option>Offene Marktanfrage</option></select></label></div>
+    <label>Ablauf <select name="typ"><option>Direkte Anfrage</option><option>Mehrstufig mit Shortlist</option><option>Offene Marktanfrage</option><option>Projekt über Portal</option></select></label></div>
     <label>Anforderungen (RFP-Text einfügen) <textarea name="txt" rows="6" placeholder="Leistungsbeschreibung, Fragenkatalog, Anforderungen"></textarea></label>
     <label>Link oder Portal (optional) <input name="url" type="url" placeholder="https://"></label>
     <div class="btns"><button class="btn p" value="ok">Speichern und bewerten</button><button class="btn" value="cancel" formnovalidate>Abbrechen</button></div>
@@ -375,11 +395,12 @@ const SIGW={'Stellenanzeige':26,'Wartungsende':24,'Personalwechsel':20,'Finanzie
 const DAY=864e5;
 TENDERS.forEach(t=>t.src='Demo');
 let TALL=TENDERS,lim=40;
-const privT=()=>(S.priv||[]).map(p=>({...p,src:'Privat',cpv:[],nuts:[],btype:'privat',frist:Math.round((new Date(p.deadline+'T00:00')-today)/DAY)}));
+const privT=()=>(S.priv||[]).map(p=>({...p,src:'Privat',cpv:[],nuts:[],btype:p.kind==='freelance'?'freelance':'privat',frist:Math.round((new Date(p.deadline+'T00:00')-today)/DAY)}));
 const setPriv=()=>{TALL=[...TALL.filter(t=>t.src!=='Privat'),...privT()]};
+const STALE=/nicht meh?r aktuell|aufgehoben|storniert|zurückgezogen/i;
 const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':n.country==='CHE'?'Schweiz':n.country==='GBR'?'Vereinigtes Königreich':NUTS[(n.nuts[0]||'').slice(0,3)]||'Deutschland';
   const fr=n.deadline?Math.round((new Date(n.deadline+'T00:00')-today)/DAY):-1;
-  return {...n,reg,frist:fr,cpv:n.cpv,txt:n.txt||''}};
+  return {...n,reg,frist:n.pin?-1:fr,cpv:n.cpv,txt:n.txt||''}};
 const getJ=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
 /* Zuschläge: wer hat was gewonnen */
@@ -395,7 +416,8 @@ function indexAwards(){
 }
 const awOfBuyer=t=>(AWB.get(bkey(t.org))||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
 async function loadTed(){
-  const [d,b,c,th,at,uk,ta]=await Promise.all(['ted','bund','simap','themen','at','uk','ted-awards'].map(n=>getJ(`data/${n}.json`)));
+  const [d,b,c,th,at,uk,ta,fi]=await Promise.all(['ted','bund','simap','themen','at','uk','ted-awards','fink-intern'].map(n=>getJ(`data/${n}.json`)));
+  if(fi){INT=fi;BWC.clear?.()}
   if(th){THEMEN=th;if(!S.thOn||!S.thOn.length)S.thOn=Object.keys(th);const seen=new Set(S.thSeen||['SAP','OpenText','Fuhrparksoftware','CRM','BPM','EAM','KI-Telefonassistenz']);for(const k of Object.keys(th))if(!seen.has(k)){S.thOn.push(k);seen.add(k)}S.thSeen=[...seen];buildTh()}
   AW=[...(ta?.awards||[]),...(b?.awards||[]).map(a=>({...a,src:'Bund'})),...(at?.awards||[]),...(uk?.awards||[])].filter(a=>a.winners?.length);
   const ak=new Set();AW=AW.filter(a=>{const k=bkey(a.buyer)+'|'+norm(a.t).slice(0,60)+'|'+wkey(a.winners[0]);if(ak.has(k))return false;ak.add(k);return true});
@@ -408,7 +430,8 @@ async function loadTed(){
   const C=c?c.notices.map(fromTed):[];
   const A=at?at.notices.map(fromTed).filter(t=>!seen.has(norm(t.t))):[];
   const U=uk?uk.notices.map(fromTed):[];
-  TALL=[...T,...B,...C,...A,...U,...privT(),...TENDERS];
+  const pk=new Set(),pinOK=t=>{if(!t.pin)return true;if(STALE.test(t.t)||(today-new Date(t.published+'T00:00'))/DAY>180)return false;const k=norm(t.t).slice(0,80)+'|'+bkey(t.org);if(pk.has(k))return false;pk.add(k);return true};
+  TALL=[...T,...B,...C,...A,...U,...privT(),...TENDERS].filter(pinOK);
   const f=new Date((d||b||c||at||uk).fetched),st=[];
   if(d)st.push(`${T.filter(t=>t.frist>=0).length} aus TED`);
   if(b)st.push(`${B.length} national, davon ${B.filter(t=>/dtvp/.test(t.host)).length} über DTVP`);
@@ -420,6 +443,7 @@ async function loadTed(){
   if(!S.src0){S.src0=1;$('#f-min').value=S.min='50';S.selT=''}
   if(!S.fs0){S.fs0=1;S.sort='score';$('#f-sort').value='score';$('#f-min').value=S.min='0'}
   if(!S.fink0){S.fink0=1;S.fink=true;$('#f-min').value=S.min='0';S.sort='score';$('#f-sort').value='score';S.selT=''}
+  if(!S.em0){S.em0=1;S.sort='empf';$('#f-sort').value='empf'}
   all();
 }
 const STAGES=['Neu','Qualifiziert','Angebot','Verhandlung','Gewonnen'];
@@ -430,7 +454,7 @@ const CHECK=['Wir erfüllen alle Eignungskriterien (Referenzen, Zertifikate)','P
 const KEY='signalwerk.v1';
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
-S=Object.assign({prof:structuredClone(DEF),pipe:[{id:'T-2611',st:'Qualifiziert'},{id:'L-01',st:'Neu'},{id:'L-04',st:'Angebot'},{id:'T-2577',st:'Verhandlung'}],chk:{'T-2611':[0,2,5]},selT:'T-2611',selL:'L-01',tone:0,reg:'',min:'70',sort:'score'},S||{});
+S=Object.assign({agents:[],refs:[],tsatz:1000,marge:20,fst:'offen',prof:structuredClone(DEF),pipe:[{id:'T-2611',st:'Qualifiziert'},{id:'L-01',st:'Neu'},{id:'L-04',st:'Angebot'},{id:'T-2577',st:'Verhandlung'}],chk:{'T-2611':[0,2,5]},selT:'T-2611',selL:'L-01',tone:0,reg:'',min:'70',sort:'score'},S||{});
 if((S.pv||0)<2){if(JSON.stringify(S.prof.kw)===JSON.stringify(OLDKW))S.prof.kw=structuredClone(DEF.kw);S.pv=2}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -453,7 +477,7 @@ function fScore(t){
   b.push(['IT-Bezug (CPV 48/72)',10,it||t.src==='Demo'?10:0,it?'IT-CPV vorhanden':'kein IT-CPV']);
   const dach=['Österreich','Schweiz'].includes(t.reg)||t.reg!=='Vereinigtes Königreich';
   b.push(['Region',15,S.prof.regs.includes(t.reg)?15:dach?11:t.reg==='Vereinigtes Königreich'?5:2,S.prof.regs.includes(t.reg)?'im Vertriebsgebiet':dach?'DACH, außerhalb des Gebiets':'international']);
-  b.push(['Fristpuffer',10,t.frist>=21?10:t.frist>=10?7:t.frist>=5?3:0,t.frist<0?'abgelaufen':`${t.frist} Tage`]);
+  b.push(['Fristpuffer',10,t.pin?10:t.frist>=21?10:t.frist>=10?7:t.frist>=5?3:0,t.pin?'geplant, noch keine Frist':t.frist<0?'abgelaufen':`${t.frist} Tage`]);
   const ev=estimate(t),vv=t.vol||ev.v;b.push(['Volumen',10,!vv?5:vv>=S.prof.minvol?10:Math.round(10*vv/S.prof.minvol),t.vol?eur(t.vol):vv?'≈ '+eur(vv)+' geschätzt':'nicht angegeben']);
   const p=PROC(t);b.push(['Verfahren',10,p[0],p[1]]);
   const h=awOfBuyer(t),own=h.some(a=>a.winners.some(isFink)),inc=h.filter(a=>a.th?.some(x=>th.includes(x)));
@@ -477,36 +501,93 @@ const q=()=>$('#q').value.trim().toLowerCase();
 
 /* KPIs */
 function kpis(){
-  const act=TALL.filter(t=>t.frist>=0);
+  const act=TALL.filter(t=>t.frist>=0||t.pin);
   const hot=act.filter(t=>t.th.length&&fScore(t).f>=60).length;
   const soon=act.filter(t=>t.frist<=14&&t.th.length).length;
   const hl=LEADS.filter(l=>lScore(l)>=70).length;
   const open=S.pipe.filter(p=>p.st!=='Gewonnen');
   const pv=open.reduce((a,p)=>a+valueOf(p.id),0);
-  const fk=act.filter(t=>t.th.length).length;
-  $('#kpis').innerHTML=[['FINK-Themen-Treffer',fk,1],['FINK-Score ab 60',hot,1],['FINK-Fristen in 14 Tagen',soon],['Zuschläge im Archiv',AW.length.toLocaleString('de-DE')],['Offene Pipeline',eur(pv)]]
+  const fk=act.filter(t=>t.th.length&&!t.pin).length;
+  const bid=act.filter(t=>!t.pin&&t.th.length&&/bieten$/.test(empf(t)[0])&&!/Nicht/.test(empf(t)[0])).length;
+  const wk=act.filter(t=>!t.pin&&t.th.length&&t.frist<=7).length;
+  const nw=TALL.filter(t=>t.th?.length&&isNew(t,S.lastSeen||'9')).length;
+  const pins=TALL.filter(t=>t.pin&&t.th.length).length;
+  $('#kpis').innerHTML=[['FINK-Treffer offen',fk,1],['Empfehlung: bieten',bid,1],['Fristen diese Woche',wk],['Neu seit letztem Besuch',nw,1],['Frühindikatoren',pins],['Offene Pipeline',eur(pv)]]
    .map(([k,v,a])=>`<div class="kpi"><span>${k}</span><strong class="${a?'a':''}">${v}</strong></div>`).join('');
   $('#n-radar').textContent=hot;$('#n-leads').textContent=hl;$('#n-aw').textContent=AW.length?AW.length.toLocaleString('de-DE'):'';$('#n-pipe').textContent=S.pipe.length;
 }
 
+/* gemeinsamer Filter: für Radar und Suchagenten */
+const curF=()=>({st:$('#f-st').value,bt:$('#f-bt').value,reg:$('#f-reg').value,min:$('#f-min').value,src:$('#f-src').value,fink:!!S.fink,thOn:[...S.thOn],q:q()});
+function matchF(t,f,sc){
+  const st=f.st||'offen',vis=st==='pin'?t.pin:st==='alle'?(t.pin||t.frist>=0||t.watched):(!t.pin&&(t.frist>=0||t.watched));
+  return vis&&(sc?sc.f:fScore(t).f)>=+(f.min||0)&&(!f.src||t.src===f.src)&&(!f.fink||t.th.some(x=>f.thOn.includes(x)))&&(!f.bt||btOf(t)===f.bt)&&(!f.reg||t.reg===f.reg)&&(!f.q||(t.id+t.t+t.org+t.city+t.txt).toLowerCase().includes(f.q));
+}
+const isNew=(t,seen)=>t.published&&t.published>seen;
+function agents(){
+  const A=S.agents||[];
+  $('#agents').innerHTML=A.length?A.map((a,i)=>{const n=TALL.filter(t=>matchF(t,a.f)&&isNew(t,a.seen)).length;
+    return `<span class="ag"><button data-ag="${i}" title="Filter anwenden">${esc(a.n)}${n?` <b>${n} neu</b>`:''}</button><button data-agx="${i}" aria-label="Suchagent ${esc(a.n)} löschen">×</button></span>`}).join(''):'';
+}
+/* Empfehlung je Ausschreibung: bieten oder nicht? */
+function sim(t){
+  const {est,vf,pn,ul}=bewertung(t),f=fScore(t).f,cc=ccOf(t),th=t.th||[];
+  const rivals=th.length?new Set(AW.filter(a=>a.country===cc&&a.th?.some(x=>th.includes(x))).flatMap(a=>a.winners.map(wkey))).size:0;
+  let n=vf.k==='TNW'?(t.maxc||4):vf.k==='Privat'?(/shortlist/i.test(t.typ)?4:/offen|portal/i.test(t.typ)?6:3):vf.k==='Einladung'?3:Math.max(3,Math.min(8,Math.round(rivals/4)||5));
+  let p=1/n*Math.max(.4,Math.min(1.4,f/70));
+  const h=awOfBuyer(t);if(h.some(a=>a.winners.some(isFink)))p*=1.5;else if(h.some(a=>a.th?.some(x=>th.includes(x))))p*=.6;
+  const rf=refMatch(t);if(ul.refs&&rf.length<ul.refs)p*=.7;else if(rf.length)p*=1.15;
+  p=Math.min(.6,p);
+  const v=(t.vol||est.v||0)*(pn.urteil[0]==='Empfohlen'?.7:1);
+  const cost=ul.pt*(S.tsatz||0),db=Math.round(p*v*(S.marge||0)/100-cost);
+  return {p,n,v,cost,db,rf,breakEven:v?Math.min(1,cost/(v*(S.marge||1)/100)):0};
+}
+function empf(t){
+  const f=fScore(t).f,{pn,ul,vf}=bewertung(t),sm=sim(t),th=(t.th||[]).slice(0,2).join(', ')||'kein FINK-Thema';
+  const why=[th,vf.k==='TNW'?'TNW':vf.k==='Offen'?'offenes Verfahren':vf.k==='Privat'?(t.kind==='freelance'?'Freelancer-Projekt':'private RFP'):vf.name||'',`Aufwand ${ul.lvl[0]}`,`Chance ca. ${Math.round(sm.p*100)} %`].filter(Boolean).join(' · ');
+  if(t.pin)return ['Beobachten','warn','Frühindikator: Kontakt aufnehmen, bevor die Ausschreibung erscheint · '+th,3];
+  if(t.frist>=0&&t.frist<5)return ['Nicht bieten','hot','Frist zu knapp für ein sauberes Angebot · '+why,0];
+  if(f<50||!t.th?.length)return ['Nicht bieten','hot','Passt kaum zum FINK-Portfolio · '+why,0];
+  if(sm.v&&sm.db<0)return ['Nicht bieten','hot','Angebotskosten höher als der erwartete Ertrag · '+why,1];
+  if(f>=70)return pn.urteil[0]==='Empfohlen'?['Mit Partner bieten','ok',why,4]:['Bieten','ok',why,5];
+  return ['Prüfen','warn',why,2];
+}
+/* Freelancer-Portale: fertige Suchen je aktivem Thema */
+const FLQ={SAP:'SAP S/4HANA','SAP EAM/PM':'SAP PM','SAP Archiv':'SAP Archivierung','KI-Telefonassistenz':'Voicebot',Fuhrparksoftware:'Fuhrparkmanagement'};
+function flLinks(){
+  const th=(S.thOn||[]).filter(x=>THRX[x]);
+  $('#fl-links').innerHTML=th.map(x=>{const qq=encodeURIComponent(FLQ[x]||x);return `<span class="fll"><strong>${esc(x)}</strong> <a href="https://www.freelancermap.de/projekte?query=${qq}" target="_blank" rel="noopener">freelancermap</a> <a href="https://www.gulp.de/gulp2/g/projekte?query=${qq}" target="_blank" rel="noopener">GULP</a></span>`}).join('');
+}
+/* Referenzabgleich und Team: eigene Einträge plus FINK-Referenzliste und Berater-CVs aus Google Drive */
+let INT={refs:[],team:[]};
+const allRefs=()=>[...(S.refs||[]).map(r=>({t:r,kunde:'',own:1})),...(INT.refs||[])];
+const specTh=t=>{const th=t.th||[],sp=th.filter(x=>x!=='SAP');return sp.length?sp:th};
+function refMatch(t){const th=specTh(t),pub=btOf(t)==='oeff';
+  return allRefs().map(r=>{const h=thOf(r.t+' '+r.kunde).filter(x=>th.includes(x));return {...r,h,sc:h.length*2+(pub&&r.oeff?1:0)+(r.pt?.5:0)}}).filter(r=>r.h.length).sort((a,b)=>b.sc-a.sc)}
+const refLab=r=>r.kunde?`${r.kunde}: ${r.t}${r.zeit?' ('+r.zeit+')':''}`:r.t;
+function teamFor(t){const th=specTh(t);
+  return (INT.team||[]).map(m=>{const h=thOf(m.skills+' '+m.rolle).filter(x=>th.includes(x));return {...m,h,sc:h.length}}).filter(m=>m.h.length).sort((a,b)=>b.sc-a.sc).slice(0,3)}
+
 /* RADAR */
 function tbar(){
-  const names=Object.keys(THRX),act=TALL.filter(t=>t.frist>=0||t.watched);
+  agents();flLinks();
+  const names=Object.keys(THRX),act=TALL.filter(t=>!t.pin&&(t.frist>=0||t.watched));
   $('#tb').innerHTML=`<label><input type="checkbox" id="fink" ${S.fink?'checked':''}> Nur FINK-Portfolio</label>`+names.map(n=>`<button data-th="${esc(n)}" aria-pressed="${S.thOn.includes(n)}">${esc(n)} · ${act.filter(t=>t.th.includes(n)).length}</button>`).join('');
 }
 function radar(){
   tbar();
-  const bt=$('#f-bt').value,reg=$('#f-reg').value,min=+$('#f-min').value,srt=$('#f-sort').value,src=$('#f-src').value,qq=q();
+  const srt=$('#f-sort').value,qq=q(),F=curF();
   const nr=(qq.match(/\d+-\d{4}/)||[])[0];
-  let L=TALL.map(t=>({...t,...tScore(t),...fScore(t)})).filter(t=>nr?t.id===nr:(t.frist>=0||t.watched)&&t.f>=min&&(!src||t.src===src)&&(!S.fink||t.th.some(x=>S.thOn.includes(x)))&&(!bt||btOf(t)===bt)&&(!reg||t.reg===reg)&&(!qq||(t.id+t.t+t.org+t.city+t.txt).toLowerCase().includes(qq)));
-  L.sort(srt==='frist'?(a,b)=>a.frist-b.frist:srt==='vol'?(a,b)=>b.vol-a.vol:srt==='match'?(a,b)=>b.s-a.s:(a,b)=>b.f-a.f||a.frist-b.frist);
+  let L=TALL.map(t=>{const sc=fScore(t);return {...t,...tScore(t),...sc}}).filter(t=>nr?t.id===nr:matchF(t,F,t)).map(t=>({...t,em:empf(t)}));
+  L.sort(srt==='frist'?(a,b)=>(a.pin?1e4:a.frist)-(b.pin?1e4:b.frist):srt==='vol'?(a,b)=>b.vol-a.vol:srt==='match'?(a,b)=>b.s-a.s:srt==='empf'?(a,b)=>b.em[3]-a.em[3]||b.f-a.f:srt==='ev'?(a,b)=>sim(b).db-sim(a).db:(a,b)=>b.f-a.f||a.frist-b.frist);
   if(!L.find(t=>t.id===S.selT)&&L[0])S.selT=L[0].id;
   const all=L.length,FULL=L;L=L.slice(0,lim);
   const selI=FULL.findIndex(t=>t.id===S.selT);if(selI>=lim)L=[FULL[selI],...L.slice(0,lim-1)];
   $('#t-list').innerHTML=L.length?L.map(t=>`<button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
-    <div class="score" style="--w:${t.f}%;--c:${fcol(t.f)}"><span>FINK ${t.f}</span><i></i><span class="pill ${flabel(t.f)[1]}">${flabel(t.f)[0]}</span></div>
+    <div class="score" style="--w:${t.f}%;--c:${fcol(t.f)}"><span>FINK ${t.f}</span><i></i><span class="pill ${t.em[1]}">${esc(t.em[0])}</span></div>
+    <p class="why">${esc(t.em[2])}</p>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:estimate(t).v?`<span title="geschätzt">≈ ${eur(estimate(t).v)}</span>`:''}${verfahren(t).k==='TNW'?'<span class="pill warn">TNW</span>':''}${(()=>{const u=bewertung(t).ul;return `<span class="pill ${u.lvl[1]}">Aufwand ${u.lvl[0]}</span><span class="pill">ca. ${u.D.length} Dok.</span>${u.lz.k==='mit'?'<span class="pill">mit Lizenzen</span>':''}`})()}${btOf(t)==='firma'?'<span class="pill">Unternehmen</span>':btOf(t)==='privat'?'<span class="pill ok">Private RFP</span>':''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:estimate(t).v?`<span title="geschätzt">≈ ${eur(estimate(t).v)}</span>`:''}${verfahren(t).k==='TNW'?'<span class="pill warn">TNW</span>':''}${(()=>{const u=bewertung(t).ul;return `<span class="pill ${u.lvl[1]}">Aufwand ${u.lvl[0]}</span><span class="pill">ca. ${u.D.length} Dok.</span>${u.lz.k==='mit'?'<span class="pill">mit Lizenzen</span>':''}`})()}${btOf(t)==='firma'?'<span class="pill">Unternehmen</span>':btOf(t)==='privat'?'<span class="pill ok">Private RFP</span>':btOf(t)==='freelance'?'<span class="pill ok">Freelancer</span>':''}<span>${t.pin?'Vorinformation vom '+dstr(new Date(t.published+'T00:00')):t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${isNew(t,S.lastSeen||'9')?'<span class="pill hot">neu</span>':''}${t.pin?'<span class="pill warn">Frühindikator</span>':''}${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -516,9 +597,9 @@ function tDetail(t){
   const c=S.chk[t.id]||[],ok=c.length,inP=S.pipe.some(p=>p.id===t.id);
   const v=ok>=5?['Go: Angebot vorbereiten','var(--ok)']:ok>=3?['Prüfen: Lücken schließen','var(--warn)']:['No-Go, solange offen','var(--hot)'];
   el.innerHTML=`<div class="ph"><div class="meta"><span>${t.id}</span><span>${esc(t.typ)}</span></div><h2>${esc(t.t)}</h2>
-   <div class="btns">${t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
+   <div class="btns">${t.pin?'<span class="pill warn">Geplant · Vorinformation</span>':t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
-    <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):estimate(t).v?'≈ '+eur(estimate(t).v)+' (Schätzung)':'nicht angegeben'],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
+    <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):estimate(t).v?'≈ '+eur(estimate(t).v)+' (Schätzung)':'nicht angegeben'],['Angebotsfrist',t.pin?'noch nicht festgelegt':dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
     <div><h3>FINK-Score: ${t.f} von 100</h3><div class="fb">${t.fb.map(([k,m,v,w])=>`<div><span>${esc(k)}</span><i style="--w:${Math.round(100*v/m)}%"></i><b>${v}/${m}</b><small>${esc(w)}</small></div>`).join('')}</div></div>
     ${bwBox(t)}
     ${awBox(t)}
@@ -552,7 +633,7 @@ function topWinners(list){
 
 /* ANGEBOTSBEWERTUNG: Auftragswert, Verfahren, Unterlagen, Partner */
 const CC={'Österreich':'AUT','Schweiz':'CHE','Vereinigtes Königreich':'GBR'};
-const btOf=t=>t.src==='Privat'?'privat':/^(pub-undert|spec-rights|org-sub)/.test(t.btype||'')?'firma':'oeff';
+const btOf=t=>t.src==='Privat'?(t.kind==='freelance'?'freelance':'privat'):/^(pub-undert|spec-rights|org-sub)/.test(t.btype||'')?'firma':'oeff';
 const ccOf=t=>t.country&&t.country.length===3?t.country:CC[t.reg]||'DEU';
 const EST=new Map();
 const quant=(a,q)=>{const i=(a.length-1)*q,l=Math.floor(i);return a[l]+(a[Math.min(a.length-1,l+1)]-a[l])*(i-l)};
@@ -567,7 +648,8 @@ function lizenz(t){
 }
 function estimate(t){
   if(EST.has(t.id))return EST.get(t.id);
-  if(t.vol>0){const r={v:t.vol,src:'laut Bekanntmachung',...lizSplit(t)};EST.set(t.id,r);return r}
+  if(t.vol>0){const r={v:t.vol,src:t.kind==='freelance'?'laut Projekt':'laut Bekanntmachung',...lizSplit(t)};EST.set(t.id,r);return r}
+  if(t.kind==='freelance'){const r={v:0,src:'Freelancer-Projekt: Wert ergibt sich aus Stundensatz mal Laufzeit, bitte als Volumen eintragen'};EST.set(t.id,r);return r}
   const cc=ccOf(t),th=t.th||[];
   const pools=[[a=>a.country===cc&&a.th?.some(x=>th.includes(x)),'Zuschlägen im selben Thema und Land'],[a=>a.th?.some(x=>th.includes(x)),'Zuschlägen im selben Thema'],[a=>a.country===cc,'IT-Zuschlägen im selben Land']];
   let r=null;
@@ -585,6 +667,7 @@ function lizSplit(t){
 }
 function verfahren(t){
   const x=(t.typ||'').toLowerCase(),m=t.maxc;
+  if(t.kind==='freelance')return {k:'Privat',name:'Freelancer-Projekt',stufen:1,txt:'Bewerbung über das Portal oder den Personaldienstleister, meist mit Beraterprofil und Stundensatz.',tipp:'Schnelligkeit zählt: Die ersten passenden Profile werden zuerst gelesen. Am besten innerhalb von 24 Stunden bewerben.',aufw:'gering'};
   if(t.src==='Privat')return /shortlist/.test(x)?{k:'Privat',name:'Private RFP, mehrstufig',stufen:2,txt:'Kein Vergaberecht: Erst Longlist, dann Shortlist mit Präsentation und Verhandlung.',tipp:'Beziehung und Präsentation zählen hier mehr als Formulare. Früh den Entscheider treffen.',aufw:'mittel, mit Präsentation'}
     :/offen/.test(x)?{k:'Privat',name:'Private RFP, offene Marktanfrage',stufen:1,txt:'Kein Vergaberecht: Das Unternehmen fragt mehrere Anbieter parallel an.',tipp:'Schnell und präzise antworten, mit klarem Preisrahmen und Referenz aus der Branche.',aufw:'mittel'}
     :{k:'Privat',name:'Private RFP, direkte Anfrage',stufen:1,txt:'Kein Vergaberecht: Das Unternehmen fragt gezielt bei wenigen Anbietern an.',tipp:'Sehr gute Ausgangslage. Rückfrage-Termin vorschlagen und Bedarf schärfen, bevor das Angebot rausgeht.',aufw:'gering bis mittel'};
@@ -602,7 +685,8 @@ function unterlagen(t,vf,pn){
   const x=(t.t+' '+(t.txt||'')+' '+(t.seltxt||'')),lx=x.toLowerCase(),uk=t.src==='UK',ch=ccOf(t)==='CHE',de=ccOf(t)==='DEU',tnw=vf.k==='TNW';
   const D=[];const add=(n,st,pt,w)=>D.push({n,st,pt,w:w||''});
   const S1=tnw?'Teilnahmeantrag':'Angebot';
-  if(t.src==='Privat'){add('RFP-Antwortdokument bzw. Fragenkatalog','Angebot',2);add('Preisangebot mit Lizenz- und Dienstleistungsanteil','Angebot',1);add('Unternehmenspräsentation und Referenzen aus der Branche','Angebot',1);add('Vertraulichkeitsvereinbarung (NDA)','Angebot',.25);add('IT-Security-Fragebogen des Kunden','Angebot',1,'häufig')}
+  if(t.kind==='freelance'){add('Beraterprofil bzw. CV, auf das Projekt zugeschnitten','Angebot',.5);add('Stundensatz und Verfügbarkeit','Angebot',.25);add('Projektreferenzen im Thema','Angebot',.25);add('Rahmenvertrag des Personaldienstleisters prüfen','Angebot',.25,'falls über Dienstleister')}
+  else if(t.src==='Privat'){add('RFP-Antwortdokument bzw. Fragenkatalog','Angebot',2);add('Preisangebot mit Lizenz- und Dienstleistungsanteil','Angebot',1);add('Unternehmenspräsentation und Referenzen aus der Branche','Angebot',1);add('Vertraulichkeitsvereinbarung (NDA)','Angebot',.25);add('IT-Security-Fragebogen des Kunden','Angebot',1,'häufig')}
   else if(uk){add('Procurement Specific Questionnaire bzw. Selection Questionnaire',S1,1);add('Form of Tender','Angebot',.25);add('Pricing Schedule','Angebot',1);add('Method Statements (Qualitätsfragen)','Angebot',3);add('Declarations (Conflict of Interest, Modern Slavery)','Angebot',.25)}
   else{
     if(tnw)add('Teilnahmeantrag (Formular der Vergabestelle)','Teilnahmeantrag',.5);
@@ -663,13 +747,23 @@ function bewertung0(t){const est=estimate(t),vf=verfahren(t),pn=partner(t,est),u
 function bwBox(t){
   const {est,vf,pn,ul}=bewertung(t);
   const st=[...new Set(ul.D.map(d=>d.st))];
+  const em=empf(t),sm=sim(t),rf=sm.rf,tm=teamFor(t);
   return `<div class="bw"><h3>Angebotsbewertung</h3>
+   <p class="verdict" style="margin:0"><span class="pill ${em[1]}">${esc(em[0])}</span> ${esc(em[2])}</p>
    <div class="grid2">${[['Auftragswert',est.v?(est.est?'≈ ':'')+eur(est.v):'nicht schätzbar',est.est?`${est.src} · Spanne ${eur(est.lo)} bis ${eur(est.hi)}${t.fa?' · Rahmenvertrag':''}`:est.src+(t.fa?' · Rahmenvertrag':'')],
      ['Typisch im Thema',est.mit||est.ohne?[est.mit?'mit Lizenzen ≈ '+eur(est.mit):'',est.ohne?'ohne ≈ '+eur(est.ohne):''].filter(Boolean).join(' · '):'keine Vergleichswerte',est.mit||est.ohne?`Median aus ${est.nm||0} Zuschlägen mit und ${est.no||0} ohne Lizenzen`:''],
      ['Teilnahmeart',vf.k==='TNW'?'TNW, zweistufig':vf.k==='Offen'?'Offenes Verfahren':vf.name,vf.aufw],
      ['Auszufüllende Dokumente',`ca. ${ul.D.length} Dokumente`,ul.n1?`${ul.n1} im Teilnahmeantrag, ${ul.n2} im Angebot`:'alle mit dem Angebot'],
      ['Aufwand',`${ul.lvl[0][0].toUpperCase()+ul.lvl[0].slice(1)}, ca. ${ul.pt.toLocaleString('de-DE')} PT`,`${ul.lz.lab}${ul.lots>1?' · '+ul.lots+' Lose':''} · ${ul.lz.why}`],
-     ['Partner',pn.urteil[0],pn.urteil[2]]].map(([a,b,c])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('')}</div>
+     ['Partner',pn.urteil[0],pn.urteil[2]],
+     ['Zuschlagskriterien',t.src==='Privat'?'frei verhandelbar':t.qual===true?'Preis und Qualität':t.qual===false?'nur Preis':'nicht in den Daten',t.qual===true?'Konzepte entscheiden mit':t.qual===false?'Preis entscheidet allein':''],
+     ['Gewinnchance (Simulator)',`ca. ${Math.round(sm.p*100)} %`,`bei rund ${sm.n} Wettbewerbern${sm.v?' · lohnt ab '+Math.round(sm.breakEven*100)+' %':''}`],
+     ['Erwarteter Deckungsbeitrag',sm.v?(sm.db>=0?'+ ':'− ')+eur(Math.abs(sm.db)):'nicht berechenbar',`Angebotskosten ${eur(sm.cost)} (${ul.pt.toLocaleString('de-DE')} PT × ${eur(S.tsatz||0)}), Marge ${S.marge||0} %`],
+     ['Passende Referenzen',allRefs().length?`${rf.length}${ul.refs?' bei '+ul.refs+' geforderten':''}`:'keine hinterlegt',allRefs().length?(rf.length?(rf.filter(r=>r.oeff).length+' davon öffentliche Auftraggeber'):'keine Referenz im Thema'):'im Zielkundenprofil eintragen']].map(([a,b,c])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('')}</div>
+   ${rf.length||tm.length?`<div class="grid2">
+    <div><h4>Referenzen für dieses Angebot</h4>${rf.length?`<ul class="req">${rf.slice(0,4).map(r=>`<li>${esc(refLab(r))}${r.pt?` <small class="note">${r.pt} PT</small>`:''}${r.oeff?' <span class="pill ok">öffentlich</span>':''}</li>`).join('')}</ul>${INT.refs?.length?`<p class="note" style="margin:0"><a href="${esc(INT.refs[0].url)}" target="_blank" rel="noopener">Referenzliste in Google Drive öffnen</a>. Freigabe zur Nennung vor Einreichung prüfen.</p>`:''}`:'<p class="note" style="margin:0">Keine Referenz im Thema. Partner mit Referenzen einbinden.</p>'}</div>
+    <div><h4>Team und CVs</h4>${tm.length?`<ul class="req">${tm.map(m=>`<li><strong>${esc(m.n)}</strong>, ${esc(m.rolle)} <small class="note">${esc(m.h.join(', '))}</small> · <a href="${esc(m.cv)}" target="_blank" rel="noopener">CV</a></li>`).join('')}</ul>`:'<p class="note" style="margin:0">Kein Berater-CV passt zum Thema.</p>'}</div>
+   </div>`:''}
    <p style="margin:0"><strong>${esc(vf.name||'Verfahren')}:</strong> ${esc(vf.txt)} ${esc(vf.tipp)}</p>
    ${st.map(s=>`<div><h4>${esc(s)}</h4><ul class="req">${ul.D.filter(d=>d.st===s).map(d=>`<li>${esc(d.n)}${d.w?` <small class="note">(${esc(d.w)})</small>`:''}</li>`).join('')}</ul></div>`).join('')}
    <div><h4>Partnerbedarf</h4>${pn.need.length?`<ul class="req">${pn.need.map(n=>`<li>${esc(n.n)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Kein zusätzlicher Partnerbedarf erkennbar.</p>'}
@@ -799,7 +893,7 @@ function board(){
     const items=S.pipe.filter(p=>p.st===st);
     const sum=items.reduce((a,p)=>a+valueOf(p.id),0);
     return `<div class="col" data-st="${st}"><h3>${st} <small>${items.length} · ${eur(sum)}</small></h3>${items.map(p=>{const x=byId(p.id);if(!x)return '';const isT=!x.ma;
-     return `<div class="card" draggable="true" data-id="${p.id}"><strong>${esc(isT?x.org:x.n)}</strong><div class="meta"><span>${isT?'Ausschreibung':'Lead'}</span><span>${eur(valueOf(p.id))}</span>${isT?`<span>Frist ${dstr(addD(x.frist))}</span>`:''}</div>
+     return `<div class="card" draggable="true" data-id="${p.id}"><strong>${esc(isT?x.org:x.n)}</strong><div class="meta"><span>${isT?'Ausschreibung':'Lead'}</span><span>${eur(valueOf(p.id))}</span>${isT?`<span>${x.pin?'geplant':'Frist '+dstr(addD(x.frist))}</span>`:''}</div>
       <div class="mv"><button data-mv="-1" aria-label="Eine Stufe zurück" ${si===0?'disabled':''}>←</button><button data-mv="1" aria-label="Eine Stufe weiter" ${si===4?'disabled':''}>→</button><button class="x" data-rm aria-label="Entfernen">×</button></div></div>`}).join('')}</div>`}).join('');
 }
 
@@ -810,6 +904,8 @@ function profil(){
   $('#kw').innerHTML=S.prof.kw.map((k,i)=>`<span class="chip">${esc(k)}<button data-kw="${i}" aria-label="${esc(k)} entfernen">×</button></span>`).join('');
   $('#regs').innerHTML=REGIONS.map(r=>`<label><input type="checkbox" data-reg="${esc(r)}" ${S.prof.regs.includes(r)?'checked':''}> ${esc(r)}</label>`).join('');
   $('#minvol').value=S.prof.minvol;
+  if(document.activeElement!==$('#refs'))$('#refs').value=(S.refs||[]).join('\n');
+  $('#tsatz').value=S.tsatz??1000;$('#marge').value=S.marge??20;
   if(document.activeElement!==$('#partners'))$('#partners').value=(S.partners||[]).map(p=>p.n+': '+p.k.join(', ')).join('\n');
 }
 
@@ -819,7 +915,8 @@ function toast(msg,snap){
   undoSnap=snap||null;$('#toast-t').textContent=msg;$('#undo').hidden=!snap;$('#toast').classList.add('on');
   clearTimeout(tm);tm=setTimeout(()=>$('#toast').classList.remove('on'),5000);
 }
-const snap=()=>JSON.stringify({pipe:S.pipe,prof:S.prof,chk:S.chk,priv:S.priv||[]});
+
+const snap=()=>JSON.stringify({pipe:S.pipe,prof:S.prof,chk:S.chk,priv:S.priv||[],agents:S.agents||[],refs:S.refs||[]});
 $('#undo').onclick=()=>{if(!undoSnap)return;Object.assign(S,JSON.parse(undoSnap));setPriv();undoSnap=null;$('#toast').classList.remove('on');all()};
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Kopieren nicht erlaubt. Text bitte markieren und manuell kopieren.')}}
 
@@ -838,7 +935,8 @@ $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>$
 $('#f-sig').innerHTML+=Object.keys(SIGW).map(k=>`<option>${k}</option>`).join('');
 $('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${esc(b)}</option>`).join('');
 $('#f-reg').value=S.reg;$('#f-src').value=S.src||'';$('#f-min').value=S.min;$('#f-sort').value=S.sort;
-['#f-reg','#f-min','#f-sort','#f-src','#f-bt'].forEach(s=>$(s).onchange=()=>{lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
+$('#f-st').value=S.fst||'offen';
+['#f-reg','#f-min','#f-sort','#f-src','#f-bt','#f-st'].forEach(s=>$(s).onchange=()=>{S.fst=$('#f-st').value;lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
 $('#f-lth').innerHTML+=Object.keys(V).map(k=>`<option>${esc(k)}</option>`).join('');
 ['#f-sig','#f-br','#f-lth'].forEach(s=>$(s).onchange=leads);
 $('#q').oninput=()=>{radar();leads();wettbewerb()};
@@ -853,13 +951,21 @@ $('#w-csv').onclick=()=>{const W=topWinners(awFilter());copy([['Gewinner','Zusch
 $('#t-list').onclick=e=>{if(e.target.id==='more'){lim+=40;radar();return}const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
 $('#rfp-reg').innerHTML=REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
 $('#rfp-new').onclick=()=>{$('#rfp-f').reset();$('#rfp-dlg').showModal()};
+$('#rfp-f').kind.onchange=e=>{if(e.target.value==='freelance')$('#rfp-f').typ.value='Projekt über Portal'};
 $('#rfp-dlg').addEventListener('close',()=>{
   if($('#rfp-dlg').returnValue!=='ok')return;
   const f=Object.fromEntries(new FormData($('#rfp-f')));
   const id='P-'+Date.now().toString(36).toUpperCase();
-  S.priv=[...(S.priv||[]),{id,t:f.t.trim(),org:f.org.trim(),reg:f.reg,city:'',country:'',deadline:f.deadline,vol:+f.vol||0,typ:f.typ,txt:f.txt.trim(),url:/^https?:\/\//.test(f.url)?f.url:'',published:new Date().toISOString().slice(0,10)}];
-  setPriv();S.selT=id;S.src='';$('#f-src').value='';$('#f-bt').value='';S.fink=false;all();toast('Private RFP gespeichert und bewertet');
+  S.priv=[...(S.priv||[]),{id,kind:f.kind,t:f.t.trim(),org:f.org.trim(),reg:f.reg,city:'',country:'',deadline:f.deadline,vol:+f.vol||0,typ:f.typ,txt:f.txt.trim(),url:/^https?:\/\//.test(f.url)?f.url:'',published:new Date().toISOString().slice(0,10)}];
+  setPriv();S.selT=id;S.src='';$('#f-src').value='';$('#f-bt').value='';S.fink=false;all();toast(f.kind==='freelance'?'Freelancer-Projekt gespeichert und bewertet':'Private RFP gespeichert und bewertet');
 });
+$('#ag-save').onclick=()=>{const f=curF(),n=prompt('Name des Suchagenten',[f.src,f.reg,f.st==='pin'?'Frühindikatoren':'',f.fink?(f.thOn.length<5?f.thOn.join(', '):'FINK-Portfolio'):''].filter(Boolean).join(' · ')||'Mein Suchagent');if(!n)return;
+  S.agents=[...(S.agents||[]),{n:n.trim(),f,seen:new Date().toISOString().slice(0,10)}];save();radar();toast('Suchagent gespeichert. Neue Treffer erscheinen hier mit Zähler.')};
+$('#agents').onclick=e=>{const x=e.target.closest('[data-agx]');if(x){const s=snap();S.agents.splice(+x.dataset.agx,1);save();radar();toast('Suchagent gelöscht',s);return}
+  const b=e.target.closest('[data-ag]');if(!b)return;const a=S.agents[+b.dataset.ag],f=a.f;
+  $('#f-st').value=S.fst=f.st||'offen';$('#f-bt').value=f.bt||'';$('#f-reg').value=S.reg=f.reg||'';$('#f-min').value=S.min=f.min||'0';$('#f-src').value=S.src=f.src||'';$('#q').value=f.q||'';S.fink=f.fink;S.thOn=[...f.thOn];
+  if($('#f-sort').value!=='frist'){$('#f-sort').value=S.sort='empf'}
+  a.seen=new Date().toISOString().slice(0,10);lim=40;S.selT='';save();radar();toast(`Suchagent „${a.n}“ angewendet`)};
 $('#t-det').onchange=e=>{const i=e.target.dataset.c;if(i===undefined)return;const c=new Set(S.chk[S.selT]||[]);e.target.checked?c.add(+i):c.delete(+i);S.chk[S.selT]=[...c];save();radar()};
 $('#t-det').onclick=e=>{
   const t=TALL.find(x=>x.id===S.selT);
@@ -900,6 +1006,9 @@ $('#board').onclick=e=>{
 $('#kw').onclick=e=>{const i=e.target.dataset.kw;if(i===undefined)return;const s=snap();S.prof.kw.splice(+i,1);all();toast('Stichwort entfernt',s)};
 $('#kw-f').onsubmit=e=>{e.preventDefault();const v=$('#kw-i').value.trim();if(v&&!S.prof.kw.includes(v)){S.prof.kw.push(v);all()}$('#kw-i').value=''};
 $('#regs').onchange=e=>{const r=e.target.dataset.reg;S.prof.regs=e.target.checked?[...S.prof.regs,r]:S.prof.regs.filter(x=>x!==r);all()};
+$('#refs').onchange=e=>{S.refs=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);all();toast(`${S.refs.length} Referenzen gespeichert`)};
+$('#tsatz').onchange=e=>{S.tsatz=Math.max(0,+e.target.value||0);all()};
+$('#marge').onchange=e=>{S.marge=Math.max(0,Math.min(100,+e.target.value||0));all()};
 $('#partners').onchange=e=>{S.partners=e.target.value.split('\n').map(l=>l.split(':')).filter(a=>a[0].trim()).map(([n,k=''])=>({n:n.trim(),k:k.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)}));all();toast(`${S.partners.length} Partner gespeichert`)};
 $('#minvol').onchange=e=>{S.prof.minvol=Math.max(0,+e.target.value||0);all()};
 $('#tb').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;const n=b.dataset.th;S.thOn=S.thOn.includes(n)?S.thOn.filter(x=>x!==n):[...S.thOn,n];if(!S.thOn.length)S.thOn=[n];lim=40;S.selT='';save();radar()};
@@ -909,6 +1018,7 @@ $('#reset').onclick=()=>{const s=snap();S.prof=structuredClone(DEF);S.pipe=[];S.
 
 addEventListener('hashchange',route);
 if(!S.thOn)S.thOn=Object.keys(THEMEN);
+S.lastSeen=S.visit||'9';S.visit=new Date().toISOString().slice(0,10);if(S.lastSeen===S.visit)S.lastSeen=S.prevSeen||'9';else S.prevSeen=S.lastSeen;
 buildTh();setPriv();route();all();loadTed();
 }
 </script>

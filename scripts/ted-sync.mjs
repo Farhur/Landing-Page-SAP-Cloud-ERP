@@ -110,10 +110,27 @@ for (let i = 0; i < STICHWORTE.length; i += 12) {
   }
 }
 for (const n of byId.values()) n.th = themeOf(n);
+// Frühindikatoren: Vorinformationen (geplante Ausschreibungen) der letzten 180 Tage
+const pinFrom = new Date(today); pinFrom.setDate(pinFrom.getDate() - 180);
+const pinBase = `buyer-country IN (${COUNTRIES.join(' ')}) AND notice-type IN (pin-only pin-buyer) AND publication-date>=${ymd(pinFrom)}`;
+let pins = 0;
+const addPin = (n, needTheme) => {
+  const id = n['publication-number'];
+  if (byId.has(id)) return;
+  const m = { ...map(n, false), pin: true, deadline: null };
+  m.th = themeOf(m);
+  if (needTheme && !m.th.length) return;
+  byId.set(id, m); pins++;
+};
+for (const n of await search(`classification-cpv IN (${CPV.join(' ')}) AND ${pinBase}`)) addPin(n, false);
+for (let i = 0; i < STICHWORTE.length; i += 12) {
+  const terms = STICHWORTE.slice(i, i + 12).map(k => `FT~"${k.replace(/"/g, '')}"`).join(' OR ');
+  for (const n of await search(`(${terms}) AND ${pinBase}`)) addPin(n, true);
+}
 const missing = [...watch].filter(id => !byId.has(id));
 if (missing.length) for (const n of await search(`publication-number IN (${missing.join(' ')})`, 50)) byId.set(n['publication-number'], map(n, true));
 
 const notices = [...byId.values()].sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({ fetched: today.toISOString(), query: q, count: notices.length, notices }, null, 0) + '\n');
-console.log(`TED: ${found.length} über IT-CPVs, ${ft} zusätzlich über Themen-Volltext, ${missing.length} von Merkliste nachgeladen -> ${notices.length} in app/data/ted.json`);
+console.log(`TED: ${found.length} über IT-CPVs, ${ft} zusätzlich über Themen-Volltext, ${pins} Vorinformationen, ${missing.length} von Merkliste nachgeladen -> ${notices.length} in app/data/ted.json`);
