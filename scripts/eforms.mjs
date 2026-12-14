@@ -73,7 +73,7 @@ export function dedupe(list) {
     const k = (n.org + '|' + n.t).toLowerCase().replace(/\s+/g, ' ');
     if (!m.has(k) || m.get(k).published < n.published) m.set(k, n);
   }
-  return [...m.values()].sort((a, b) => a.deadline.localeCompare(b.deadline));
+  return [...m.values()].sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
 }
 
 /** Organisationen einer Bekanntmachung: ID (ORG-0001) -> Name */
