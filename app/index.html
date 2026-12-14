@@ -33,6 +33,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
 nav b{font-size:13px;background:#fff3;border-radius:10px;padding:1px 7px;margin-left:6px}
 nav a[aria-current=page] b{background:var(--zone)}
 main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 48px}
+.sync{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}.sync.warn{background:#f5b84133}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}
 .kpi{background:var(--bg);padding:14px 16px}
 .kpi span{color:var(--mut);font-size:13px}
@@ -186,6 +187,7 @@ tbody tr{cursor:pointer}
       <div><h1>Signalwerk</h1><p>Ausschreibungen und Kaufsignale für das ganze Portfolio von FINK IT und FINK Digital</p></div>
     </div>
     <input id="q" type="search" placeholder="Suchen: Behörde, Firma, Stichwort" aria-label="Suchen">
+    <span id="sync" class="sync" role="status" hidden></span>
   </div>
   <nav aria-label="Bereiche">
     <a href="#schnell" data-v="schnell">Schnellbewertung<b id="n-qs"></b></a>
@@ -293,6 +295,10 @@ tbody tr{cursor:pointer}
       <h2>Firmendaten für Formulare</h2>
       <p>Diese Angaben füllt Signalwerk in Eigenerklärungen, Angebotsschreiben und Bietergemeinschaftserklärungen ein. Leere Felder erscheinen als Platzhalter.</p>
       <div class="bar" id="firma"></div>
+    </div>
+    <div class="sect">
+      <h2>Team-Backend</h2>
+      <div id="team-sync"></div>
     </div>
     <div class="sect">
       <h2>Berater nicht anbieten</h2>
@@ -522,7 +528,9 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 S=Object.assign({agents:[],refs:[],tsatz:1000,marge:20,fst:'offen',prof:structuredClone(DEF),pipe:[{id:'T-2611',st:'Qualifiziert'},{id:'L-01',st:'Neu'},{id:'L-04',st:'Angebot'},{id:'T-2577',st:'Verhandlung'}],chk:{'T-2611':[0,2,5]},selT:'T-2611',selL:'L-01',tone:0,reg:'',min:'70',sort:'score'},S||{});
 if((S.pv||0)<2){if(JSON.stringify(S.prof.kw)===JSON.stringify(OLDKW))S.prof.kw=structuredClone(DEF.kw);S.pv=2}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const saveL=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const TS={db:null,user:null,me:'',ready:false,got:{},snap:{},last:{},q:{},nm:{},n:0,ro:false,err:'',stale:new Set(),cols:['dec','bids','pipe','chk']};
+const save=()=>{saveL();syncPush()};
 
 /* scoring */
 const kwHits=txt=>S.prof.kw.filter(k=>txt.toLowerCase().includes(k.toLowerCase()));
@@ -711,7 +719,7 @@ function proCon0(t){
 }
 function entscheidung(t){
   const em=empf(t),pc=proCon(t),d=S.dec?.[t.id];
-  const head=d?.d==='bieten'?['ok','Entschieden: Wir bieten',`seit ${d.at}`]:d?.d==='nein'?['hot','Entschieden: Nicht bieten',`${d.g} · ${d.at}`]:[em[1],'Empfehlung: '+em[0],`${pc.pro.length} Gründe dafür, ${pc.con.length} dagegen`];
+  const head=d?.d==='bieten'?['ok','Entschieden: Wir bieten',`seit ${d.at}${tsWho(d)}`]:d?.d==='nein'?['hot','Entschieden: Nicht bieten',`${d.g} · ${d.at}${tsWho(d)}`]:[em[1],'Empfehlung: '+em[0],`${pc.pro.length} Gründe dafür, ${pc.con.length} dagegen`];
   return `<div class="dec dec-${head[0]}">
    <div class="dec-h">${amp(head[0],head[1])}<div><strong>${esc(head[1])}</strong><small>${esc(head[2])}</small></div></div>
    <div class="grid2"><div><h4>Warum es passt</h4>${pc.pro.length?`<ul class="pc pro">${pc.pro.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Keine starken Argumente gefunden.</p>'}</div>
@@ -810,7 +818,7 @@ function bidDet(t){
   const fe=ul.D.filter((d,i)=>(b.docs[i]?.st||0)===2).length,pr=Math.round(100*fe/Math.max(1,ul.D.length));
   const nx=ms.find(m=>!m.done);
   $('#b-det').innerHTML=`<div class="ph"><div class="meta"><span>${esc(t.id)}</span><span>${esc(t.org)}</span></div><h2>${esc(t.t)}</h2>
-   <div class="btns">${t.frist>=0?fristPill(t.frist):'<span class="pill hot">Frist vorbei</span>'}<span class="pill ok">${esc(sg.lab)}${sg.p?' · '+esc(sg.p.n):''}</span><span class="pill">${pr} % der Dokumente fertig</span></div></div>
+   <div class="btns">${t.frist>=0?fristPill(t.frist):'<span class="pill hot">Frist vorbei</span>'}<span class="pill ok">${esc(sg.lab)}${sg.p?' · '+esc(sg.p.n):''}</span><span class="pill">${pr} % der Dokumente fertig</span></div>${b.by&&TS.db?`<p class="note" style="margin:6px 0 0">Zuletzt bearbeitet${tsWho(b,1)}</p>`:''}</div>
    <div class="pb">
     <div class="prog" role="progressbar" aria-valuenow="${pr}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt"><i style="width:${pr}%"></i></div>
     ${nx?`<p class="verdict" style="margin:0">${amp(nx.d<today?'hot':(nx.d-today)/DAY<3?'warn':'ok')} <strong>Nächster Schritt:</strong> ${esc(nx.n)} bis ${dstr(nx.d)}</p>`:''}
@@ -1318,18 +1326,99 @@ function lDetail(l){
   $('#draft').value=draft(l,S.tone);
 }
 
+/* TEAM-SYNC: gemeinsames Backend (artifact db). Ohne db: nur localStorage. */
+const TSV={radar:()=>radar(),angebote:()=>angebote(),pipeline:()=>board(),schnell:()=>schnell()};
+const dk=id=>String(id).replace(/[^A-Za-z0-9_-]/g,c=>'~'+c.charCodeAt(0).toString(16).padStart(2,'0'));
+const tsK=v=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const {by,ts,...r}=v;return JSON.stringify(r)}return JSON.stringify(v)};
+const tsPend=p=>{const q=TS.q[p];return !!q&&(q.busy||q.next!==undefined)};
+function tsName(id){if(!id)return '';if(id===TS.me)return 'dir';return TS.nm[id]||'Kolleg:in'}
+function tsWho(o,full){if(!TS.db||!o?.by)return '';const n=tsName(o.by),d=o.ts?new Date(o.ts).toLocaleDateString('de-DE',full?{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{day:'2-digit',month:'2-digit'}):'';return (n==='dir'?' · von dir':' · von '+esc(n))+(full&&d?' am '+d:'')}
+function tsGet(col){if(col==='pipe'){const m={};(S.pipe||[]).forEach(p=>m[p.id]=p);return m}return S[col]||{}}
+function tsSet(col,m){if(col==='pipe')S.pipe=Object.values(m).sort((a,b)=>(a.c||0)-(b.c||0));else S[col]=m}
+function tsLocal(){const m={};let i=0;
+  for(const col of TS.cols){for(const [id,v] of Object.entries(tsGet(col))){if(col==='pipe'&&!v.c)v.c=Date.now()+(i++);m[col+'/'+dk(id)]={col,id,v}}}
+  return m}
+function syncPush(){if(!TS.db||!TS.ready||TS.ro)return;const m=tsLocal();let st=false;
+  for(const [p,{col,id,v}] of Object.entries(m)){const k=tsK(v);if(TS.last[p]===k)continue;TS.last[p]=k;
+    const now=Date.now();if(col!=='chk'){v.by=TS.me;v.ts=now;st=true}
+    tsWrite(p,col==='chk'?{id,c:v,by:TS.me,ts:now}:{...JSON.parse(JSON.stringify(v)),id})}
+  for(const p of Object.keys(TS.last))if(!m[p]){delete TS.last[p];tsWrite(p,null)}
+  if(st)saveL();tsStat()}
+function tsWrite(p,d){const q=TS.q[p]||(TS.q[p]={busy:false,next:undefined});q.next=d;if(!q.busy)tsRun(p)}
+async function tsRun(p){const q=TS.q[p];q.busy=true;
+  while(q.next!==undefined){const d=q.next;q.next=undefined;TS.n++;tsStat();
+    try{const r=TS.db.doc(p);d===null?await r.delete():await r.set(d)}
+    catch(e){const c=e?.code||'';
+      if(c==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*800));if(q.next===undefined)q.next=d}
+      else if(c==='invalid_argument'&&!TS.wOk){TS.ro=true;toast('Du hast hier nur Leserechte. Deine Änderung bleibt nur bei dir. Bitte die Inhaberin oder den Inhaber um die Rolle „Contributor“.')}
+      else if(c==='quota_exceeded')toast('Team-Speicher ist voll. Bitte alte Angebotsmappen schließen und löschen.');
+      else{TS.err='Speichern im Team-Backend fehlgeschlagen';toast(TS.err)}}
+    finally{TS.n--}
+    if(!TS.ro&&q.next===undefined)TS.wOk=true}
+  q.busy=false;tsStat()}
+function tsApply(col){const cur=tsGet(col),nx={},seen=new Set(),rows=TS.snap[col]||[];
+  for(const r of rows){if(!r||typeof r.id!=='string')continue;const p=col+'/'+dk(r.id);seen.add(p);
+    if(tsPend(p)){if(cur[r.id]!==undefined)nx[r.id]=cur[r.id];continue}
+    const {id,...v}=r;const val=col==='chk'?(Array.isArray(v.c)?v.c.filter(x=>Number.isInteger(x)):[]):(col==='pipe'?{...v,id}:v);
+    nx[id]=val;TS.last[p]=tsK(val)}
+  for(const id of Object.keys(cur)){const p=col+'/'+dk(id);if(!seen.has(p)&&tsPend(p)&&TS.q[p].next!==null)nx[id]=cur[id]}
+  for(const p of Object.keys(TS.last))if(p.startsWith(col+'/')&&!seen.has(p)&&!tsPend(p))delete TS.last[p];
+  const before=JSON.stringify(tsGet(col));tsSet(col,nx);return before!==JSON.stringify(tsGet(col))}
+let tsT=0;
+function tsRender(){clearTimeout(tsT);tsT=setTimeout(()=>{MEMO.empf?.clear();QS.list=null;saveL();
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
+  try{kpis()}catch(e){}
+  for(const k of Object.keys(TSV)){if(k===v)TSV[k]();else TS.stale.add(k)}
+  tsNames()},250)}
+async function tsNames(){if(!TS.user?.profiles)return;const ids=new Set();
+  for(const col of ['dec','bids','pipe'])for(const v of Object.values(tsGet(col)))if(v?.by&&v.by!==TS.me&&!TS.nm[v.by])ids.add(v.by);
+  if(!ids.size)return;try{const ps=await TS.user.profiles([...ids]);let ch=false;for(const id of ids){const n=ps?.[id]?.name||'';if(n){TS.nm[id]=n;ch=true}}if(ch){const v=location.hash.slice(1)||'radar';TSV[v]?.();for(const k of Object.keys(TSV))if(k!==v)TS.stale.add(k)}}catch(e){}}
+function tsStat(){const el=$('#sync');if(!el)return;
+  if(!TS.db){el.hidden=true;return}el.hidden=false;
+  const [c,t]=TS.ro?['warn','Team-Daten: nur lesen']:TS.err&&!TS.ready?['warn',TS.err]:!TS.ready?['warn','Team-Daten laden …']:TS.n?['ok','Speichert fürs Team …']:['ok','Team-Sync aktiv'];
+  el.className='sync '+c;el.textContent='● '+t;
+  el.title='Entscheidungen, Angebotsmappen, Checklisten und Pipeline sind für alle mit Zugriff auf diese App gleich. Jede Änderung zeigt, wer sie wann gemacht hat.'}
+async function tsInit(){const c=window.claude;if(!c?.use)return;let db=null;
+  try{db=await c.use('db')}catch(e){}if(!db)return;
+  try{TS.user=await c.use('user')}catch(e){}
+  try{TS.me=(TS.user&&await TS.user.id())||''}catch(e){}
+  try{const w=TS.user?.can?await TS.user.can('data.write'):null;if(w===false)TS.ro=true}catch(e){}
+  if(S.mode!=='team'){S.local={dec:S.dec||{},bids:S.bids||{},pipe:S.pipe||[],chk:S.chk||{}};S.dec={};S.bids={};S.pipe=[];S.chk={};S.mode='team';saveL();all()}
+  TS.db=db;tsStat();
+  const timer=setTimeout(()=>{if(!TS.ready){TS.err='Team-Daten noch nicht erreichbar. Anzeige evtl. veraltet.';tsStat()}},10000);
+  for(const col of TS.cols){
+    db.collection(col).onSnapshot(s=>{
+      TS.snap[col]=s.docs.map(d=>{const x=structuredClone(d.data()||{});return {...x,id:typeof x.id==='string'?x.id:d.id}});
+      if(!s.metadata?.fromCache)TS.got[col]=1;
+      let ch=false;if(TS.got[col])ch=tsApply(col);
+      if(!TS.ready&&TS.cols.every(k=>TS.got[k])){TS.ready=true;TS.err='';clearTimeout(timer);ch=true;profil()}
+      tsStat();if(ch)tsRender()},
+    e=>{clearTimeout(timer);TS.err='Team-Daten nicht erreichbar ('+(e?.code||'Fehler')+'). Änderungen bleiben lokal.';TS.ready=false;tsStat()})}}
+function tsUpload(){const L=S.local;if(!L||!TS.ready)return;const s=snap();let n=0;
+  S.dec={...S.dec};for(const [id,v] of Object.entries(L.dec||{}))if(!S.dec[id]){S.dec[id]=v;n++}
+  S.bids={...S.bids};for(const [id,v] of Object.entries(L.bids||{}))if(!S.bids[id]){S.bids[id]=v;n++}
+  S.chk={...S.chk};for(const [id,v] of Object.entries(L.chk||{}))if(!S.chk[id]){S.chk[id]=v}
+  for(const p of L.pipe||[])if(!S.pipe.some(x=>x.id===p.id)&&byId(p.id)){S.pipe.push({...p});n++}
+  delete S.local;all();toast(n?n+' lokale Einträge ins Team-Backend übernommen':'Nichts Neues zum Übernehmen',s)}
+
 /* PIPELINE */
 function board(){
   $('#board').innerHTML=STAGES.map((st,si)=>{
     const items=S.pipe.filter(p=>p.st===st);
     const sum=items.reduce((a,p)=>a+valueOf(p.id),0);
     return `<div class="col" data-st="${st}"><h3>${st} <small>${items.length} · ${eur(sum)}</small></h3>${items.map(p=>{const x=byId(p.id);if(!x)return '';const isT=!x.ma;
-     return `<div class="card" draggable="true" data-id="${p.id}"><strong>${esc(isT?x.org:x.n)}</strong><div class="meta"><span>${isT?'Ausschreibung':'Lead'}</span><span>${eur(valueOf(p.id))}</span>${isT?`<span>${x.pin?'geplant':'Frist '+dstr(addD(x.frist))}</span>`:''}</div>
+     return `<div class="card" draggable="true" data-id="${p.id}"><strong>${esc(isT?x.org:x.n)}</strong><div class="meta"><span>${isT?'Ausschreibung':'Lead'}</span><span>${eur(valueOf(p.id))}</span>${isT?`<span>${x.pin?'geplant':'Frist '+dstr(addD(x.frist))}</span>`:''}${p.by&&TS.db?`<span>${esc(tsName(p.by))}</span>`:''}</div>
       <div class="mv"><button data-mv="-1" aria-label="Eine Stufe zurück" ${si===0?'disabled':''}>←</button><button data-mv="1" aria-label="Eine Stufe weiter" ${si===4?'disabled':''}>→</button><button class="x" data-rm aria-label="Entfernen">×</button></div></div>`}).join('')}</div>`}).join('');
 }
 
 /* PROFIL */
 function profil(){
+  {const el=$('#team-sync');if(el){const nL=S.local?Object.keys(S.local.dec||{}).length+Object.keys(S.local.bids||{}).length:0;
+   el.innerHTML=!TS.db?`<p>Diese Ansicht speichert nur in diesem Browser. Gemeinsame Daten gibt es, wenn Kolleginnen und Kollegen die App über den geteilten Claude-Link öffnen.</p>`
+   :`<p><b>Gemeinsam für alle mit Zugriff:</b> Bieten/Nicht bieten mit Grund, Angebotsmappen mit Dokumentstatus und Verantwortlichen, Meilensteine, Checklisten und Pipeline. Jede Änderung trägt Namen und Datum, damit alle sehen, wer was entschieden hat.</p>
+     <p class="note">Nur in deinem Browser bleiben: Suchfilter, „später“ in der Schnellbewertung, Zielkundenprofil, Firmendaten und „Berater nicht anbieten“.</p>
+     ${TS.ro?'<p class="note">Du hast Leserechte. Zum Mitentscheiden braucht es die Rolle „Contributor“ oder höher.</p>':''}
+     ${nL&&TS.ready&&!TS.ro?`<div class="btns"><button class="btn" id="ts-up">Meine ${nL} lokalen Entscheidungen und Mappen ins Team übernehmen</button></div>`:''}`}}
   const src={...THEMEN,...(S.thKw||{})};
   $('#thk').innerHTML=Object.entries(src).map(([t,ks])=>`<label for="thk-${esc(t)}"><strong>${esc(t)}</strong></label><input type="text" id="thk-${esc(t)}" data-thk="${esc(t)}" value="${esc(ks.join(', '))}">`).join('');
   $('#kw').innerHTML=S.prof.kw.map((k,i)=>`<span class="chip">${esc(k)}<button data-kw="${i}" aria-label="${esc(k)} entfernen">×</button></span>`).join('');
@@ -1369,7 +1458,7 @@ const VIEWS=['schnell','radar','leads','wettbewerb','angebote','pipeline','profi
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
-  ['#qs-cta','#short','#kpis'].forEach(q=>$(q).hidden=v==='schnell');if(v==='schnell'){QS.nein=false;schnell()}else if(QS.dirty){QS.dirty=false;setTimeout(all,0)}
+  ['#qs-cta','#short','#kpis'].forEach(q=>$(q).hidden=v==='schnell');if(v==='schnell'){QS.nein=false;schnell()}else if(QS.dirty){QS.dirty=false;setTimeout(all,0)}else if(TS.stale.has(v)){TS.stale.delete(v);setTimeout(()=>TSV[v]?.(),0)}
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
 function retheme(){for(const t of TALL)t.th=themeT(t)}
@@ -1490,7 +1579,8 @@ $('#reset').onclick=()=>{const s=snap();S.prof=structuredClone(DEF);S.pipe=[];S.
 addEventListener('hashchange',route);
 if(!S.thOn)S.thOn=Object.keys(THEMEN);
 S.lastSeen=S.visit||'9';S.visit=new Date().toISOString().slice(0,10);if(S.lastSeen===S.visit)S.lastSeen=S.prevSeen||'9';else S.prevSeen=S.lastSeen;
-buildTh();setPriv();route();all();loadTed();
+buildTh();setPriv();route();all();loadTed();tsInit();
+document.addEventListener('click',e=>{if(e.target.id==='ts-up')tsUpload()});
 }
 </script>
 </body>
