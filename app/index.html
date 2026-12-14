@@ -297,7 +297,7 @@ tbody tr{cursor:pointer}
   <form method="dialog">
     <h2 id="tpl-h">Vorlage</h2>
     <textarea id="tpl-x" rows="22" aria-label="Text der Vorlage"></textarea>
-    <div class="btns"><button type="button" class="btn p" id="tpl-save">Speichern</button><button type="button" class="btn" id="tpl-copy">Kopieren</button><button type="button" class="btn" id="tpl-doc">Als Word speichern</button><button type="button" class="btn" id="tpl-reset">Neu aus Daten erzeugen</button><button class="btn" value="x">Schließen</button></div>
+    <div class="btns"><button type="button" class="btn p" id="tpl-save">Speichern</button><button type="button" class="btn" id="tpl-copy">Kopieren</button><button type="button" class="btn" id="tpl-doc">Für Word speichern</button><button type="button" class="btn" id="tpl-reset">Neu aus Daten erzeugen</button><button class="btn" value="x">Schließen</button></div>
   </form>
 </dialog>
 <dialog id="rfp-dlg" aria-labelledby="rfp-h">
@@ -741,9 +741,13 @@ function toWord(titel,text){
   const flush=()=>{if(tb.length){html+=`<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse">${tb.map((r,i)=>`<tr>${r.split(' | ').map(c=>i?`<td>${esc2(c)}</td>`:`<th>${esc2(c)}</th>`).join('')}</tr>`).join('')}</table>`;tb=[]}};
   for(const l of text.split('\n')){if(l.includes(' | ')){tb.push(l);continue}flush();html+=l.trim()?`<p>${esc2(l)}</p>`:'<p>&nbsp;</p>'}
   flush();
-  const blob=new Blob([`<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc2(titel)}</title><style>body{font-family:Arial;font-size:11pt}th{background:#eee;text-align:left}</style></head><body>${html}</body></html>`],{type:'application/msword'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=titel.replace(/[^\wäöüÄÖÜß -]+/g,'').slice(0,60).trim()+'.doc';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  const doc=`<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc2(titel)}</title><style>body{font-family:Arial;font-size:11pt}th{background:#eee;text-align:left}</style></head><body>${html}</body></html>`;
+  const fn=titel.replace(/[^\wäöüÄÖÜß -]+/g,'').slice(0,60).trim()+'.html';
+  if(DLP){DLP.then(dl=>{if(!dl){toast('Speichern ist hier nicht verfügbar – bitte „Kopieren“ nutzen');return null}return dl.save({filename:fn,data:doc}).then(()=>toast('Gespeichert – Datei mit Word öffnen'))}).catch(e=>{if(e?.code!=='declined')toast('Speichern nicht möglich – bitte „Kopieren“ nutzen')});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
+const DLP=window.claude?.use?window.claude.use('downloads'):null;
+if(DLP)DLP.then(dl=>{if(!dl){const b=document.getElementById('tpl-doc');if(b)b.hidden=true}}).catch(()=>{});
 const DST=[['offen','hot'],['in Arbeit','warn'],['fertig','ok']];
 function angebote(){
   const ids=Object.keys(S.bids||{}).filter(id=>S.dec?.[id]?.d==='bieten'),L=ids.map(id=>TALL.find(t=>t.id===id)).filter(Boolean);
