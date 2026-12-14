@@ -1,0 +1,9 @@
+{
+  "SAP": ["SAP", "S/4HANA", "S/4 HANA", "S4/HANA", "S4HANA", "SuccessFactors", "Ariba", "Fiori", "ABAP", "SAP BTP", "RISE with SAP"],
+  "OpenText": ["OpenText", "Open Text", "xECM", "Extended ECM", "Documentum", "ECM", "Enterprise Content Management", "Dokumentenmanagement", "DMS", "E-Akte", "eAkte", "elektronische Akte", "elektronischen Akte", "Archivsystem"],
+  "Fuhrparksoftware": ["Fuhrparksoftware", "Fuhrparkmanagementsoftware", "Fuhrparkmanagement", "Fuhrparkverwaltung", "Flottenmanagement", "Fleet Management", "Fahrzeugverwaltung", "Fahrtenbuch", "Poolfahrzeug", "Fahrzeugbuchung"],
+  "CRM": ["CRM", "Customer Relationship", "Kundenbeziehungsmanagement", "Kundenmanagement", "Salesforce", "Dynamics 365", "Kundenservice-Software", "Kundenportal"],
+  "BPM": ["BPM", "Geschäftsprozessmanagement", "Prozessmanagement", "Prozessmodellierung", "BPMN", "Signavio", "Process Mining", "Workflowmanagement", "Workflow-Management", "Workflow-Plattform", "Low-Code"],
+  "EAM": ["EAM", "Enterprise Asset Management", "Asset-Management-Software", "Anlagenmanagement", "Instandhaltungssoftware", "Instandhaltungsplanung", "Instandhaltungsmanagement", "Wartungsmanagement", "CMMS"],
+  "KI-Telefonassistenz": ["Telefonassistent", "Telefonassistenz", "KI-Telefon", "Voicebot", "Voice-Bot", "Sprachassistent", "Sprachbot", "Callbot", "Telefonbot", "Conversational AI", "Sprachdialogsystem", "Contact Center", "Contact-Center", "Callcenter-Software", "Chatbot", "virtueller Assistent", "virtuellen Assistent"]
+}

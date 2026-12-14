@@ -6,6 +6,11 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { themen } from './themen.mjs';
+const isIT = cpv => cpv.some(c => /^(48|72)/.test(c));
+// Thema muss im Titel/der Beschreibung stehen; ohne IT-CPV sogar im Titel
+const themeOf = n => isIT(n.cpv) ? themen(n.t + ' ' + n.txt) : themen(n.t);
+
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'app/data/bund.json');
@@ -25,7 +30,6 @@ function parse(x) {
   const type = one(x, /<cbc:NoticeTypeCode[^>]*>([^<]+)</);
   if (!type.startsWith('cn')) return null;
   const cpv = [...new Set(all(x, /<cbc:ItemClassificationCode listName="cpv">(\d+)</g))];
-  if (!cpv.some(c => CPV.test(c))) return null;
   const dls = [...all(x, /<cac:TenderSubmissionDeadlinePeriod>[\s\S]*?<cbc:EndDate>([\d-]{10})/g),
     ...all(x, /<cac:ParticipationRequestReceptionPeriod>[\s\S]*?<cbc:EndDate>([\d-]{10})/g)].sort();
   const deadline = dls.find(d => d >= today) || dls.at(-1) || null;
@@ -33,16 +37,19 @@ function parse(x) {
   const proj = (x.match(/<cac:ProcurementProject>([\s\S]*?)<\/cac:ProcurementProject>/) || [])[1] || '';
   const org = (x.match(/<efac:Organization>([\s\S]*?)<\/efac:Organization>/) || [])[1] || '';
   const uris = all(x, /<cbc:URI>([^<]+)</g).filter(u => /^https?:/.test(u));
+  const t = one(proj, /<cbc:Name[^>]*>([^<]+)</), txt = one(proj, /<cbc:Description[^>]*>([\s\S]*?)<\/cbc:Description>/).replace(/\s+/g, ' ').slice(0, 900);
+  const th = themeOf({ cpv, t, txt });
+  if (!isIT(cpv) && !th.length) return null;
   const portal = uris.find(u => !/(oeffentlichevergabe|ted\.europa|vergabekammer|bundeskartellamt)/i.test(u)) || '';
   const id = one(x, /<cbc:ID schemeName="notice-id">([^<]+)</);
   return {
-    id: 'DE-' + id.slice(0, 8), uuid: id, src: 'Bund', t: one(proj, /<cbc:Name[^>]*>([^<]+)</),
+    id: 'DE-' + id.slice(0, 8), uuid: id, src: 'Bund', t, th,
     org: one(org, /<cac:PartyName>\s*<cbc:Name[^>]*>([^<]+)</), city: one(org, /<cbc:CityName>([^<]+)</),
     country: one(org, /<cbc:IdentificationCode[^>]*>([^<]+)</) || 'DEU',
     nuts: [one(org, /<cbc:CountrySubentityCode[^>]*>([^<]+)</)].filter(Boolean), cpv, deadline,
     published: one(x, /<cbc:IssueDate>([\d-]{10})/), vol: Number(one(x, /<cbc:EstimatedOverallContractAmount[^>]*>([\d.]+)</)) || 0,
     typ: PROC[one(x, /<cbc:ProcedureCode listName="procurement-procedure-type">([^<]+)</)] || '',
-    txt: one(proj, /<cbc:Description[^>]*>([\s\S]*?)<\/cbc:Description>/).replace(/\s+/g, ' ').slice(0, 900),
+    txt,
     portal, host: (portal.match(/^https?:\/\/([^/]+)/) || [])[1] || '',
     url: portal
   };

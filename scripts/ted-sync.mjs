@@ -4,6 +4,11 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { themen, STICHWORTE } from './themen.mjs';
+const isIT = cpv => cpv.some(c => /^(48|72)/.test(c));
+// Thema muss im Titel/der Beschreibung stehen; ohne IT-CPV sogar im Titel
+const themeOf = n => isIT(n.cpv) ? themen(n.t + ' ' + n.txt) : themen(n.t);
+
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'app/data/ted.json');
@@ -75,10 +80,23 @@ const watch = new Set([
 
 const found = await search(q);
 const byId = new Map(found.map(n => [n['publication-number'], map(n, watch.has(n['publication-number']))]));
+// Volltextsuche nach Themen-Stichworten (auch außerhalb der IT-CPVs), danach strenger lokaler Abgleich
+const base = `buyer-country IN (${COUNTRIES.join(' ')}) AND notice-type IN (cn-standard cn-social cn-desg) AND publication-date>=${ymd(from)} AND deadline-receipt-tender-date-lot>=${ymd(today)}`;
+let ft = 0;
+for (let i = 0; i < STICHWORTE.length; i += 12) {
+  const terms = STICHWORTE.slice(i, i + 12).map(k => `FT~"${k.replace(/"/g, '')}"`).join(' OR ');
+  for (const n of await search(`(${terms}) AND ${base}`)) {
+    const id = n['publication-number'];
+    if (byId.has(id)) continue;
+    const m = map(n, watch.has(id));
+    if (themeOf(m).length) { byId.set(id, m); ft++; }
+  }
+}
+for (const n of byId.values()) n.th = themeOf(n);
 const missing = [...watch].filter(id => !byId.has(id));
 if (missing.length) for (const n of await search(`publication-number IN (${missing.join(' ')})`, 50)) byId.set(n['publication-number'], map(n, true));
 
 const notices = [...byId.values()].sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({ fetched: today.toISOString(), query: q, count: notices.length, notices }, null, 0) + '\n');
-console.log(`TED: ${found.length} aus Suche, ${missing.length} von Merkliste nachgeladen -> ${notices.length} in app/data/ted.json`);
+console.log(`TED: ${found.length} über IT-CPVs, ${ft} zusätzlich über Themen-Volltext, ${missing.length} von Merkliste nachgeladen -> ${notices.length} in app/data/ted.json`);

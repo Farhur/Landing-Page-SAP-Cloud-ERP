@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signalwerk Vertriebsradar</title>
-<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED, nationalen Vergabeportalen wie DTVP und simap.ch (Deutschland, Österreich, Schweiz), Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
+<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED, nationalen Vergabeportalen wie DTVP und simap.ch (Deutschland, Österreich, Schweiz), Themenfiltern für SAP, OpenText, Fuhrparksoftware, CRM, BPM, EAM und KI-Telefonassistenz, Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -93,6 +93,13 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .mv button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:6px;min-height:36px;font-size:14px}
 .mv button.x{flex:none;width:40px;color:var(--hot)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
+.tb button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:600}
+.tb button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.tb label{font-size:14px;display:flex;gap:8px;align-items:center;margin-right:6px}
+.pill.th{background:var(--co);color:#fff}
+.thk{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:8px 12px;align-items:center}
+@media(max-width:600px){.thk{grid-template-columns:minmax(0,1fr)}}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--zone);border-radius:20px;padding:6px 6px 6px 12px;font-size:15px}
 .chip button{border:0;background:var(--bg);border-radius:50%;width:28px;height:28px;color:var(--hot)}
 .sect{border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
@@ -144,6 +151,7 @@ tbody tr{cursor:pointer}
       <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="Demo">Beispiele</option></select></label>
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
+    <div class="tb" id="tb" aria-label="Themenfilter FINK-Portfolio"></div>
     <div class="split">
       <div class="list" id="t-list" role="listbox" aria-label="Ausschreibungen"></div>
       <article class="panel" id="t-det"></article>
@@ -169,6 +177,11 @@ tbody tr{cursor:pointer}
   </section>
 
   <section id="v-profil" hidden>
+    <div class="sect">
+      <h2>FINK-Portfolio: Themen und Suchbegriffe</h2>
+      <p>Eine Ausschreibung gehört zu einem Thema, wenn einer der Begriffe im Titel oder in der Leistungsbeschreibung steht. Bei Ausschreibungen ohne IT-Bezug im CPV-Code muss der Begriff im Titel stehen. Begriffe mit Komma trennen. Kurze Abkürzungen wie SAP oder CRM zählen nur als ganzes Wort.</p>
+      <div class="thk" id="thk"></div>
+    </div>
     <div class="sect">
       <h2>Stichworte, die Ihren Deal riechen</h2>
       <p>Jedes Stichwort im Titel oder in der Leistungsbeschreibung hebt den Match-Score. Je präziser, desto weniger Rauschen.</p>
@@ -202,6 +215,12 @@ const dstr=d=>d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'
 
 const NUTS={DE1:'Baden-Württemberg',DE2:'Bayern',DE3:'Berlin',DE4:'Brandenburg',DE5:'Bremen',DE6:'Hamburg',DE7:'Hessen',DE8:'Mecklenburg-Vorpommern',DE9:'Niedersachsen',DEA:'NRW',DEB:'Rheinland-Pfalz',DEC:'Saarland',DED:'Sachsen',DEE:'Sachsen-Anhalt',DEF:'Schleswig-Holstein',DEG:'Thüringen'};
 const REGIONS=[...Object.values(NUTS),'Österreich','Schweiz'];
+let THEMEN={SAP:['SAP','S/4HANA'],OpenText:['OpenText','xECM'],Fuhrparksoftware:['Fuhrpark'],CRM:['CRM'],BPM:['BPM'],EAM:['EAM'],'KI-Telefonassistenz':['Voicebot','Telefonassistent']};
+let THRX={};
+const rxEsc=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function buildTh(){const src={...THEMEN,...(S.thKw||{})};THRX=Object.fromEntries(Object.entries(src).map(([t,ks])=>[t,ks.filter(Boolean).map(k=>/^[A-Z0-9/]{2,5}$/.test(k)?new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}(?![\\p{L}\\d])`,'u'):new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}`,'iu'))]))}
+const thOf=x=>Object.keys(THRX).filter(t=>THRX[t].some(r=>r.test(x)));
+const themeT=t=>{const it=t.src==='Demo'||[].concat(t.cpv).some(c=>/^(48|72)/.test(c))||t.src==='simap';return it?thOf(t.t+' '+(t.txt||'')):thOf(t.t)};
 
 const TENDERS=[
  {id:'T-2611',t:'Einführung einer Cloud-ERP-Lösung inkl. Finanzwesen und Materialwirtschaft',org:'Stadtwerke Talheim GmbH',reg:'Baden-Württemberg',vol:1850000,frist:24,cpv:'48000000 Software',typ:'Offenes Verfahren, EU-weit',
@@ -262,7 +281,8 @@ const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':n.country==='CHE'?'S
 const getJ=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
 async function loadTed(){
-  const [d,b,c]=await Promise.all([getJ('data/ted.json'),getJ('data/bund.json'),getJ('data/simap.json')]);
+  const [d,b,c,th]=await Promise.all([getJ('data/ted.json'),getJ('data/bund.json'),getJ('data/simap.json'),getJ('data/themen.json')]);
+  if(th){THEMEN=th;if(!S.thOn||!S.thOn.length)S.thOn=Object.keys(th);buildTh()}
   if(!d&&!b&&!c){$('#ted-st').textContent='Live-Daten nicht verfügbar, es werden Beispiele gezeigt';return}
   const T=d?d.notices.map(fromTed):[];
   const seen=new Set(T.map(t=>norm(t.t)));
@@ -275,6 +295,7 @@ async function loadTed(){
   if(c)st.push(`${C.length} aus der Schweiz (simap)`);
   $('#ted-st').textContent=`Stand ${f.toLocaleDateString('de-DE')} ${f.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${st.join(' · ')}`;
   if(!S.src0){S.src0=1;$('#f-min').value=S.min='50';S.selT=''}
+  if(!S.fink0){S.fink0=1;S.fink=true;$('#f-min').value=S.min='0';S.sort='frist';$('#f-sort').value='frist';S.selT=''}
   all();
 }
 const STAGES=['Neu','Qualifiziert','Angebot','Verhandlung','Gewonnen'];
@@ -290,7 +311,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* scoring */
 const kwHits=txt=>S.prof.kw.filter(k=>txt.toLowerCase().includes(k.toLowerCase()));
 function tScore(t){
-  const h=kwHits(t.t+' '+t.txt),ht=kwHits(t.t).length;let s=Math.min(55,h.length*11+ht*10);
+  const h=kwHits(t.t+' '+t.txt),ht=kwHits(t.t).length,th=t.th||[];let s=Math.min(55,h.length*11+ht*10+th.length*20);
   if([].concat(t.cpv).some(c=>/^(4845|4844|72212451)/.test(c)))s+=15;
   s+=S.prof.regs.includes(t.reg)?20:0;
   s+=!t.vol?7:t.vol>=S.prof.minvol?15:Math.round(15*t.vol/S.prof.minvol);
@@ -318,23 +339,29 @@ function kpis(){
   const hl=LEADS.filter(l=>lScore(l)>=70).length;
   const open=S.pipe.filter(p=>p.st!=='Gewonnen');
   const pv=open.reduce((a,p)=>a+valueOf(p.id),0);
-  $('#kpis').innerHTML=[['Passende Ausschreibungen',hot,1],['Fristen in 14 Tagen',soon],['Heiße Leads',hl,1],['Offene Pipeline',eur(pv)]]
+  const fk=act.filter(t=>t.th.length).length;
+  $('#kpis').innerHTML=[['FINK-Themen-Treffer',fk,1],['Passende Ausschreibungen',hot,1],['Fristen in 14 Tagen',soon],['Heiße Leads',hl,1],['Offene Pipeline',eur(pv)]]
    .map(([k,v,a])=>`<div class="kpi"><span>${k}</span><strong class="${a?'a':''}">${v}</strong></div>`).join('');
   $('#n-radar').textContent=hot;$('#n-leads').textContent=hl;$('#n-pipe').textContent=S.pipe.length;
 }
 
 /* RADAR */
+function tbar(){
+  const names=Object.keys(THRX),act=TALL.filter(t=>t.frist>=0||t.watched);
+  $('#tb').innerHTML=`<label><input type="checkbox" id="fink" ${S.fink?'checked':''}> Nur FINK-Portfolio</label>`+names.map(n=>`<button data-th="${esc(n)}" aria-pressed="${S.thOn.includes(n)}">${esc(n)} · ${act.filter(t=>t.th.includes(n)).length}</button>`).join('');
+}
 function radar(){
+  tbar();
   const reg=$('#f-reg').value,min=+$('#f-min').value,srt=$('#f-sort').value,src=$('#f-src').value,qq=q();
   const nr=(qq.match(/\d+-\d{4}/)||[])[0];
-  let L=TALL.map(t=>({...t,...tScore(t)})).filter(t=>nr?t.id===nr:(t.frist>=0||t.watched)&&t.s>=min&&(!src||t.src===src)&&(!reg||t.reg===reg)&&(!qq||(t.id+t.t+t.org+t.city+t.txt).toLowerCase().includes(qq)));
+  let L=TALL.map(t=>({...t,...tScore(t)})).filter(t=>nr?t.id===nr:(t.frist>=0||t.watched)&&t.s>=min&&(!src||t.src===src)&&(!S.fink||t.th.some(x=>S.thOn.includes(x)))&&(!reg||t.reg===reg)&&(!qq||(t.id+t.t+t.org+t.city+t.txt).toLowerCase().includes(qq)));
   L.sort(srt==='frist'?(a,b)=>a.frist-b.frist:srt==='vol'?(a,b)=>b.vol-a.vol:(a,b)=>b.s-a.s);
   if(!L.find(t=>t.id===S.selT)&&L[0])S.selT=L[0].id;
   const all=L.length;L=L.slice(0,lim);
   $('#t-list').innerHTML=L.length?L.map(t=>`<button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
     <div class="score" style="--w:${t.s}%;--c:${col(t.s)}"><span>${t.s} Match</span><i></i><span class="pill ${label(t.s)[1]}">${label(t.s)[0]}</span></div>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':''}${t.watched?'<span class="pill warn">Merkliste</span>':''}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -347,7 +374,7 @@ function tDetail(t){
    <div class="btns">${t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
     <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):'nicht angegeben'],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
-    <div><h3>Warum es passt: ${t.s} von 100</h3><p style="margin:0">Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
+    <div><h3>Warum es passt: ${t.s} von 100</h3><p style="margin:0">${t.th.length?'FINK-Themen: '+t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')+'<br>':''}Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
     ${t.req?`<div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:`<div><h3>Leistungsbeschreibung laut Bekanntmachung</h3><p style="margin:0">${esc(t.txt||'Keine Beschreibung im Datensatz. Bitte die Bekanntmachung öffnen.')}</p></div>`}
     ${t.src==='Bund'?`<div class="btns">${t.portal?`<a class="btn" href="${esc(t.portal)}" target="_blank" rel="noopener">Im Vergabeportal öffnen (${esc(t.host)})</a>`:''}</div><p class="note" style="margin:0">Quelle: Datenservice Öffentlicher Einkauf · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
     ${t.src==='simap'?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Auf simap.ch öffnen</a></div><p class="note" style="margin:0">Quelle: simap.ch · Kanton ${esc(t.canton||'k. A.')} · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
@@ -452,6 +479,8 @@ function board(){
 
 /* PROFIL */
 function profil(){
+  const src={...THEMEN,...(S.thKw||{})};
+  $('#thk').innerHTML=Object.entries(src).map(([t,ks])=>`<label for="thk-${esc(t)}"><strong>${esc(t)}</strong></label><input type="text" id="thk-${esc(t)}" data-thk="${esc(t)}" value="${esc(ks.join(', '))}">`).join('');
   $('#kw').innerHTML=S.prof.kw.map((k,i)=>`<span class="chip">${esc(k)}<button data-kw="${i}" aria-label="${esc(k)} entfernen">×</button></span>`).join('');
   $('#regs').innerHTML=REGIONS.map(r=>`<label><input type="checkbox" data-reg="${esc(r)}" ${S.prof.regs.includes(r)?'checked':''}> ${esc(r)}</label>`).join('');
   $('#minvol').value=S.prof.minvol;
@@ -474,7 +503,8 @@ function route(){
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
-function all(){save();kpis();radar();leads();board();profil()}
+function retheme(){for(const t of TALL)t.th=themeT(t)}
+function all(){retheme();save();kpis();radar();leads();board();profil()}
 
 /* filters setup */
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
@@ -526,10 +556,14 @@ $('#kw').onclick=e=>{const i=e.target.dataset.kw;if(i===undefined)return;const s
 $('#kw-f').onsubmit=e=>{e.preventDefault();const v=$('#kw-i').value.trim();if(v&&!S.prof.kw.includes(v)){S.prof.kw.push(v);all()}$('#kw-i').value=''};
 $('#regs').onchange=e=>{const r=e.target.dataset.reg;S.prof.regs=e.target.checked?[...S.prof.regs,r]:S.prof.regs.filter(x=>x!==r);all()};
 $('#minvol').onchange=e=>{S.prof.minvol=Math.max(0,+e.target.value||0);all()};
-$('#reset').onclick=()=>{const s=snap();S.prof=structuredClone(DEF);S.pipe=[];S.chk={};all();toast('Zurückgesetzt',s)};
+$('#tb').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;const n=b.dataset.th;S.thOn=S.thOn.includes(n)?S.thOn.filter(x=>x!==n):[...S.thOn,n];if(!S.thOn.length)S.thOn=[n];lim=40;S.selT='';save();radar()};
+$('#tb').onchange=e=>{if(e.target.id!=='fink')return;S.fink=e.target.checked;lim=40;S.selT='';save();radar()};
+$('#thk').onchange=e=>{const t=e.target.dataset.thk;if(!t)return;S.thKw={...(S.thKw||{}),[t]:e.target.value.split(',').map(x=>x.trim()).filter(Boolean)};buildTh();all();toast('Suchbegriffe für '+t+' gespeichert')};
+$('#reset').onclick=()=>{const s=snap();S.prof=structuredClone(DEF);S.pipe=[];S.chk={};S.thKw={};buildTh();all();toast('Zurückgesetzt',s)};
 
 addEventListener('hashchange',route);
-route();all();loadTed();
+if(!S.thOn)S.thOn=Object.keys(THEMEN);
+buildTh();route();all();loadTed();
 }
 </script>
 </body>
