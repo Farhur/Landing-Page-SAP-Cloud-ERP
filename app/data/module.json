@@ -292,7 +292,7 @@
    "k": "BASIS",
    "n": "Basis, Betrieb, Hosting",
    "code": "(?<![A-Za-z])(AMS)(?![A-Za-z])",
-   "kw": "sap.?basis|systembetrieb|managed service|hosting|rechenzentrum|application management|betriebsunterstützung|2nd.level|3rd.level",
+   "kw": "sap.?basis|systembetrieb|managed service|hosting|rechenzentrum|application management|betriebsunterstützung|2nd.level|3rd.level|anwendungsbetreuung|anwendungsbetrieb|applikationsbetreuung",
    "rolle": "SAP Basis / Betrieb",
    "m": [
     900,
