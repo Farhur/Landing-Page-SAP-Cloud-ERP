@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signalwerk Vertriebsradar</title>
+<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit KI-Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0b0f,#e9ecf6);--mut:light-dark(#555b6e,#9aa3bd);
+--line:light-dark(#d9def0,#232a44);--zone:light-dark(#eef2ff,#121933);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);
+--hot:light-dark(#d4160f,#ff6a5c);--ok:light-dark(#0a7a3f,#4fd18b);--warn:light-dark(#a35a00,#ffb347)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
+.scroll{overflow-x:auto}
+header{background:var(--co);color:#fff;padding:14px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto}
+.brand{display:flex;gap:12px;align-items:center}
+.brand h1{font-size:clamp(26px,3.4vw,36px)}
+.brand p{margin:0;opacity:.85;font-size:14px}
+#q{background:#fff;color:#0b0b0f;border:0;border-radius:8px;padding:10px 14px;min-height:44px;width:min(340px,100%);font-size:16px}
+nav{display:flex;gap:4px;max-width:1240px;margin:14px auto 0;overflow-x:auto}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:8px 8px 0 0;font-weight:600;opacity:.8}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+nav b{font-size:13px;background:#fff3;border-radius:10px;padding:1px 7px;margin-left:6px}
+nav a[aria-current=page] b{background:var(--zone)}
+main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 48px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.kpi{background:var(--bg);padding:14px 16px}
+.kpi span{color:var(--mut);font-size:13px}
+.kpi strong{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",sans-serif}
+.kpi strong.a{color:var(--co2)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar label{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center}
+select,input[type=number],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;font-size:16px}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.list{display:grid;gap:8px}
+.item{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.item[aria-selected=true]{border-color:var(--co2);background:var(--zone);box-shadow:inset 4px 0 0 var(--co2)}
+.item h3{font-size:17px;margin:2px 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}
+.score{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.score i{flex:1;min-width:48px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:160px}
+.score i::after{content:"";display:block;height:100%;width:var(--w);background:var(--c,var(--co2))}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--zone);color:var(--co2)}
+.pill.hot{background:color-mix(in srgb,var(--hot) 14%,transparent);color:var(--hot)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.panel{border:1px solid var(--line);border-radius:12px;overflow:hidden;position:sticky;top:12px}
+@media(max-width:860px){.panel{position:static}}
+.ph{background:var(--zone);padding:18px 20px;border-bottom:1px solid var(--line)}
+.ph h2{font-size:clamp(22px,2.6vw,28px);margin:6px 0 10px}
+.pb{padding:18px 20px;display:grid;gap:18px}
+.pb h3{font-size:16px;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.fact span{display:block;font-size:13px;color:var(--mut)}
+.fact strong{font:600 18px/1.2 "Space Grotesk",sans-serif}
+ul.req{margin:0;padding-left:18px}
+ul.req li{margin:3px 0}
+.check{display:grid;gap:6px}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-height:44px}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--co)}
+.verdict{font:700 20px "Space Grotesk",sans-serif}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--co2);background:var(--bg);color:var(--co2);border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.p{background:var(--co);color:#fff;border-color:var(--co)}
+.btn:disabled{opacity:.5;cursor:default}
+textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg);font-size:15px;line-height:1.5;resize:vertical}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;min-height:44px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.sig{display:grid;gap:8px}
+.sig div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:15px}
+.sig time{color:var(--mut);font-size:13px;padding-top:2px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--zone);border-radius:12px;padding:10px;min-height:260px}
+.col.over{outline:2px dashed var(--co2)}
+.col h3{font-size:16px;display:flex;justify-content:space-between;gap:8px;padding:4px 4px 10px}
+.col h3 small{font:500 13px Inter,sans-serif;color:var(--mut)}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:grab}
+.card strong{display:block;font-size:15px;line-height:1.3}
+.card .meta{margin:6px 0}
+.mv{display:flex;gap:6px}
+.mv button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:6px;min-height:36px;font-size:14px}
+.mv button.x{flex:none;width:40px;color:var(--hot)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--zone);border-radius:20px;padding:6px 6px 6px 12px;font-size:15px}
+.chip button{border:0;background:var(--bg);border-radius:50%;width:28px;height:28px;color:var(--hot)}
+.sect{border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.sect h2{font-size:22px;margin-bottom:6px}
+.sect p{margin:0 0 12px;color:var(--mut);max-width:70ch}
+.regs{display:flex;flex-wrap:wrap;gap:8px}
+.regs label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr.sel td{background:var(--zone)}
+tbody tr{cursor:pointer}
+.note{font-size:13px;color:var(--mut)}
+.empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
+#toast.on{display:flex}
+#toast button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.item,.card,.btn{transition:background .15s,border-color .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="brand">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#fff" stroke-width="2.5" opacity=".5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/><path d="M20 20 L34 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="25" r="3.5" fill="#fff"/></svg>
+      <div><h1>Signalwerk</h1><p>Ausschreibungen und Kaufsignale für SAP Cloud ERP, an einem Ort</p></div>
+    </div>
+    <input id="q" type="search" placeholder="Suchen: Behörde, Firma, Stichwort" aria-label="Suchen">
+  </div>
+  <nav aria-label="Bereiche">
+    <a href="#radar" data-v="radar">Ausschreibungen<b id="n-radar"></b></a>
+    <a href="#leads" data-v="leads">Lead-Signale<b id="n-leads"></b></a>
+    <a href="#pipeline" data-v="pipeline">Pipeline<b id="n-pipe"></b></a>
+    <a href="#profil" data-v="profil">Zielkundenprofil</a>
+  </nav>
+</header>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+
+  <section id="v-radar">
+    <div class="bar">
+      <label>Region <select id="f-reg"></select></label>
+      <label>Min. Match <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
+      <label>Sortierung <select id="f-sort"><option value="score">Match-Score</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
+      <span class="note">Beispieldaten, fiktive Vergabestellen</span>
+    </div>
+    <div class="split">
+      <div class="list" id="t-list" role="listbox" aria-label="Ausschreibungen"></div>
+      <article class="panel" id="t-det"></article>
+    </div>
+  </section>
+
+  <section id="v-leads" hidden>
+    <div class="bar">
+      <label>Signal <select id="f-sig"><option value="">alle</option></select></label>
+      <label>Branche <select id="f-br"><option value="">alle</option></select></label>
+      <button class="btn" id="csv">Leads als CSV kopieren</button>
+      <span class="note">Beispieldaten, fiktive Unternehmen</span>
+    </div>
+    <div class="split">
+      <div class="scroll"><table class="stack" id="l-tab"><thead><tr><th>Unternehmen</th><th>Stärkstes Signal</th><th>Score</th></tr></thead><tbody></tbody></table></div>
+      <article class="panel" id="l-det"></article>
+    </div>
+  </section>
+
+  <section id="v-pipeline" hidden>
+    <div class="board" id="board"></div>
+    <p class="note">Karten ziehen oder mit den Pfeilen verschieben. Gespeichert wird nur in diesem Browser.</p>
+  </section>
+
+  <section id="v-profil" hidden>
+    <div class="sect">
+      <h2>Stichworte, die Ihren Deal riechen</h2>
+      <p>Jedes Stichwort im Titel oder in der Leistungsbeschreibung hebt den Match-Score. Je präziser, desto weniger Rauschen.</p>
+      <div class="chips" id="kw"></div>
+      <form id="kw-f" class="bar" style="margin-top:12px"><input type="text" id="kw-i" placeholder="z. B. Treasury" aria-label="Neues Stichwort"><button class="btn p">Hinzufügen</button></form>
+    </div>
+    <div class="sect">
+      <h2>Vertriebsgebiet</h2>
+      <p>Ausschreibungen und Leads außerhalb dieser Regionen verlieren Punkte, verschwinden aber nicht.</p>
+      <div class="regs" id="regs"></div>
+    </div>
+    <div class="sect">
+      <h2>Mindestvolumen</h2>
+      <p>Unter dieser Schwelle lohnt sich ein Angebot selten. Kleinere Vergaben werden abgewertet.</p>
+      <label class="bar">Euro <input type="number" id="minvol" step="50000" min="0"></label>
+    </div>
+    <button class="btn" id="reset">Profil und Pipeline zurücksetzen</button>
+  </section>
+</main>
+
+<div id="toast" role="status"><span id="toast-t"></span><button id="undo">Rückgängig</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const eur=n=>n>=1e6?(n/1e6).toLocaleString('de-DE',{maximumFractionDigits:1})+' Mio. €':Math.round(n/1e3).toLocaleString('de-DE')+' Tsd. €';
+const today=new Date();today.setHours(0,0,0,0);
+const addD=d=>{const x=new Date(today);x.setDate(x.getDate()+d);return x};
+const dstr=d=>d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+
+const REGIONS=['Bayern','Baden-Württemberg','NRW','Hessen','Niedersachsen','Sachsen','Berlin/Brandenburg','Hamburg','Österreich','Schweiz'];
+
+const TENDERS=[
+ {id:'T-2611',t:'Einführung einer Cloud-ERP-Lösung inkl. Finanzwesen und Materialwirtschaft',org:'Stadtwerke Talheim GmbH',reg:'Baden-Württemberg',vol:1850000,frist:24,cpv:'48000000 Software',typ:'Offenes Verfahren, EU-weit',
+  txt:'Ablösung SAP ECC 6.0, Migration nach S/4HANA Cloud, Finanzwesen, Controlling, Materialwirtschaft, Instandhaltung, Rechnungseingang digital',
+  req:['Referenzen: 3 ERP-Projekte bei Versorgern in den letzten 5 Jahren','Rechenzentrum in der EU, C5-Testat','Festpreis für Implementierung, Laufzeit 5 Jahre Betrieb','Projektleitung mit PMP oder IPMA Level B','Zuschlag: 60 % Preis, 40 % Qualität']},
+ {id:'T-2598',t:'Modernisierung Haushalts- und Kassenwesen (Doppik)',org:'Landkreis Moorbach',reg:'Niedersachsen',vol:920000,frist:11,cpv:'72260000 Softwaredienste',typ:'Verhandlungsverfahren mit Teilnahmewettbewerb',
+  txt:'Doppik, Anlagenbuchhaltung, E-Rechnung XRechnung, Schnittstelle Personalwesen, Cloud bevorzugt',
+  req:['Erfahrung mit kommunaler Doppik (mind. 2 Referenzen)','XRechnung- und ZUGFeRD-Verarbeitung','Schulungskonzept für 40 Anwender','Teilnahmeantrag bis Fristende, Angebot in Runde 2']},
+ {id:'T-2620',t:'Materialwirtschaft und Einkauf für Klinikverbund',org:'Klinikverbund Elmshafen gGmbH',reg:'Hamburg',vol:2400000,frist:37,cpv:'48400000 Software für Geschäftstransaktionen',typ:'Offenes Verfahren, EU-weit',
+  txt:'Einkauf, Lagerlogistik, Sterilgut, Bestellanforderung mobil, Integration Krankenhausinformationssystem, S/4HANA',
+  req:['Integration KIS über HL7/FHIR','Mobile Lagerprozesse mit Scanner','24/7-Support für Kernprozesse','Datenschutzkonzept nach DSGVO und KHZG-Fördervorgaben']},
+ {id:'T-2577',t:'Rahmenvertrag SAP-Beratung und Anwendungsbetreuung',org:'Zweckverband Wasser Ostalb-Nord',reg:'Baden-Württemberg',vol:640000,frist:6,cpv:'72266000 Softwareberatung',typ:'Offenes Verfahren, national',
+  txt:'Anwendungsbetreuung SAP, Release-Wechsel, Beratung Finanzwesen und Instandhaltung, Abrufe nach Bedarf',
+  req:['Mindestens 4 zertifizierte SAP-Berater','Reaktionszeit 4 Stunden','Stundensatzmodell, Abrechnung nach Aufwand']},
+ {id:'T-2633',t:'Digitalisierung Rechnungseingang und Workflow',org:'Hochschule Rheinau',reg:'NRW',vol:310000,frist:19,cpv:'48000000 Software',typ:'Unterschwellenvergabe, öffentliche Ausschreibung',
+  txt:'Rechnungseingang, OCR, Freigabeworkflow, Anbindung ERP Finanzwesen, Cloud-Betrieb',
+  req:['Anbindung an bestehendes ERP-Finanzwesen','Barrierefreie Oberfläche nach BITV 2.0','Pilot in 3 Monaten']},
+ {id:'T-2641',t:'Cloud-ERP für Landesbetrieb Forst',org:'Landesbetrieb Forst Sachsenland',reg:'Sachsen',vol:1350000,frist:45,cpv:'48000000 Software',typ:'Offenes Verfahren, EU-weit',
+  txt:'Holzverkauf, Vertrieb, Finanzwesen, Controlling, Anlagen, Cloud-ERP, Migration Altsystem',
+  req:['Branchenlösung Holzverkauf oder Konfiguration nachweisen','Datenmigration aus Altsystem inkl. 10 Jahre Historie','Betrieb in der EU','Teststellung vor Zuschlag']},
+ {id:'T-2589',t:'Personalabrechnung und Zeitwirtschaft',org:'Stadt Brunnhofen',reg:'Bayern',vol:480000,frist:15,cpv:'48450000 Zeiterfassung',typ:'Offenes Verfahren, national',
+  txt:'Entgeltabrechnung TVöD, Zeitwirtschaft, Self-Service, Schnittstelle Finanzwesen',
+  req:['TVöD-Abrechnung zertifiziert','Self-Service für 900 Beschäftigte','Betrieb im kommunalen Rechenzentrum oder Cloud']},
+ {id:'T-2652',t:'ERP-Ablösung Fertigungsbetrieb (Sektorenauftraggeber)',org:'Verkehrsbetriebe Alpenland AG',reg:'Österreich',vol:2900000,frist:52,cpv:'48000000 Software',typ:'Verhandlungsverfahren, Sektoren',
+  txt:'Instandhaltung Fahrzeuge, Materialwirtschaft, Einkauf, Finanzwesen, Controlling, S/4HANA Cloud oder gleichwertig',
+  req:['Instandhaltung mit mobilen Auftragsrückmeldungen','Referenz bei Verkehrsunternehmen','Rollout in 2 Wellen, 18 Monate']},
+ {id:'T-2604',t:'Website-Relaunch und Redaktionssystem',org:'Gemeindeverband Seeland',reg:'Schweiz',vol:120000,frist:9,cpv:'72413000 Website-Design',typ:'Einladungsverfahren',
+  txt:'Webseite, Redaktionssystem, Barrierefreiheit',req:['Barrierefreiheit WCAG 2.1 AA','Hosting in der Schweiz']}
+];
+
+const LEADS=[
+ {id:'L-01',n:'Kessler Antriebstechnik GmbH',br:'Maschinenbau',reg:'Bayern',ma:640,um:'120 Mio. €',sys:'SAP ECC 6.0',
+  s:[{d:-3,k:'Stellenanzeige',t:'Sucht "SAP S/4HANA Projektleiter (m/w/d)" für Transformationsprogramm'},{d:-21,k:'Personalwechsel',t:'Neuer CFO seit Oktober, vorher Finanzleitung bei einem Konzern mit Cloud-ERP'},{d:-60,k:'Wartungsende',t:'ECC-Mainstream-Wartung endet 2027, kein Migrationspartner bekannt'}]},
+ {id:'L-02',n:'Nordlicht Logistik AG',br:'Logistik',reg:'Hamburg',ma:1100,um:'310 Mio. €',sys:'Eigenentwicklung',
+  s:[{d:-5,k:'Expansion',t:'Neuer Standort in Polen angekündigt, Mehrgesellschaftsfähigkeit gefragt'},{d:-14,k:'Stellenanzeige',t:'Sucht "ERP-Architekt Cloud" und "Head of Finance Systems"'}]},
+ {id:'L-03',n:'Brauhaus Ebner KG',br:'Lebensmittel',reg:'Bayern',ma:180,um:'38 Mio. €',sys:'SAP Business One',
+  s:[{d:-9,k:'Wachstum',t:'Übernahme einer zweiten Brauerei, Konsolidierung der Buchhaltung offen'},{d:-40,k:'Stellenanzeige',t:'Sucht Controller mit "Erfahrung in ERP-Einführung"'}]},
+ {id:'L-04',n:'Medivo Laborsysteme GmbH',br:'Medizintechnik',reg:'Baden-Württemberg',ma:420,um:'95 Mio. €',sys:'Microsoft Dynamics NAV',
+  s:[{d:-2,k:'Finanzierung',t:'Series-C-Runde über 45 Mio. € abgeschlossen, Internationalisierung geplant'},{d:-30,k:'Compliance',t:'MDR-Rückverfolgbarkeit verlangt Chargenverwaltung im ERP'}]},
+ {id:'L-05',n:'Feldmann Kunststoffe GmbH',br:'Kunststofftechnik',reg:'NRW',ma:310,um:'72 Mio. €',sys:'SAP ECC 6.0',
+  s:[{d:-12,k:'Wartungsende',t:'IT-Leiter spricht im Fachartikel über "ERP-Entscheidung bis Mitte 2027"'},{d:-25,k:'Event',t:'Hat Webinar zu "RISE with SAP" besucht'}]},
+ {id:'L-06',n:'Lindqvist Food GmbH',br:'Lebensmittel',reg:'Niedersachsen',ma:520,um:'140 Mio. €',sys:'Infor',
+  s:[{d:-45,k:'Personalwechsel',t:'Neue CIO, Fokus laut Profil: "Cloud first, Standard vor Individual"'}]},
+ {id:'L-07',n:'Hanse Elektro Großhandel GmbH',br:'Großhandel',reg:'Hamburg',ma:260,um:'210 Mio. €',sys:'SAP ECC 6.0',
+  s:[{d:-7,k:'Stellenanzeige',t:'Sucht "Inhouse Consultant SAP SD/MM mit S/4-Erfahrung"'},{d:-19,k:'Wartungsende',t:'ECC-Betrieb beim Hoster läuft 2026 aus'}]},
+ {id:'L-08',n:'Alpina Bauelemente AG',br:'Baustoffe',reg:'Österreich',ma:890,um:'260 Mio. €',sys:'SAP R/3',
+  s:[{d:-33,k:'Expansion',t:'Zwei Werke in Tschechien übernommen'}]},
+ {id:'L-09',n:'Vierling Präzisionsteile GmbH',br:'Maschinenbau',reg:'Sachsen',ma:150,um:'29 Mio. €',sys:'Sage',
+  s:[{d:-70,k:'Wachstum',t:'Umsatz +30 % zum Vorjahr laut Jahresabschluss'}]}
+];
+const SIGW={'Stellenanzeige':26,'Wartungsende':24,'Personalwechsel':20,'Finanzierung':22,'Expansion':18,'Wachstum':14,'Compliance':14,'Event':12};
+const STAGES=['Neu','Qualifiziert','Angebot','Verhandlung','Gewonnen'];
+const DEF={kw:['ERP','S/4HANA','Cloud','Finanzwesen','Materialwirtschaft','Controlling','SAP','Instandhaltung','Einkauf'],regs:['Bayern','Baden-Württemberg','NRW','Hamburg','Niedersachsen','Österreich','Sachsen'],minvol:300000};
+const CHECK=['Wir erfüllen alle Eignungskriterien (Referenzen, Zertifikate)','Passende Referenzkunden sind bereit zu bestätigen','Team ist im Projektzeitraum verfügbar','Preis ist wettbewerbsfähig bei unserer Marge','Wir kennen den Auftraggeber oder haben Vorgespräche','Kein Ausschlusskriterium in den Vergabeunterlagen'];
+
+const KEY='signalwerk.v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
+S=Object.assign({prof:structuredClone(DEF),pipe:[{id:'T-2611',st:'Qualifiziert'},{id:'L-01',st:'Neu'},{id:'L-04',st:'Angebot'},{id:'T-2577',st:'Verhandlung'}],chk:{'T-2611':[0,2,5]},selT:'T-2611',selL:'L-01',tone:0,reg:'',min:'70',sort:'score'},S||{});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* scoring */
+const kwHits=txt=>S.prof.kw.filter(k=>txt.toLowerCase().includes(k.toLowerCase()));
+function tScore(t){
+  const h=kwHits(t.t+' '+t.txt);let s=Math.min(55,h.length*11);
+  s+=S.prof.regs.includes(t.reg)?20:0;
+  s+=t.vol>=S.prof.minvol?15:Math.round(15*t.vol/S.prof.minvol);
+  s+=t.frist>=10?10:t.frist>=5?4:0;
+  return {s:Math.min(99,s),h};
+}
+function lScore(l){
+  let s=0;for(const x of l.s){const age=Math.max(0,1+x.d/90);s+=(SIGW[x.k]||10)*age*1.25}
+  s+=S.prof.regs.includes(l.reg)?12:0;
+  s+=/ECC|R\/3/.test(l.sys)?14:/One|NAV|Sage|Eigen/.test(l.sys)?8:0;
+  return Math.min(99,Math.round(s));
+}
+const col=s=>s>=85?'var(--hot)':s>=70?'var(--co2)':'var(--mut)';
+const label=s=>s>=85?['Heiß','hot']:s>=70?['Passend','']:['Beobachten','warn'];
+const fristPill=d=>d<=7?`<span class="pill hot">noch ${d} Tage</span>`:d<=14?`<span class="pill warn">noch ${d} Tage</span>`:`<span class="pill ok">noch ${d} Tage</span>`;
+const byId=id=>TENDERS.find(t=>t.id===id)||LEADS.find(l=>l.id===id);
+const valueOf=id=>{const x=byId(id);return x.vol||parseInt(x.ma)*900};
+const q=()=>$('#q').value.trim().toLowerCase();
+
+/* KPIs */
+function kpis(){
+  const hot=TENDERS.filter(t=>tScore(t).s>=70).length;
+  const soon=TENDERS.filter(t=>t.frist<=14&&tScore(t).s>=50).length;
+  const hl=LEADS.filter(l=>lScore(l)>=70).length;
+  const open=S.pipe.filter(p=>p.st!=='Gewonnen');
+  const pv=open.reduce((a,p)=>a+valueOf(p.id),0);
+  $('#kpis').innerHTML=[['Passende Ausschreibungen',hot,1],['Fristen in 14 Tagen',soon],['Heiße Leads',hl,1],['Offene Pipeline',eur(pv)]]
+   .map(([k,v,a])=>`<div class="kpi"><span>${k}</span><strong class="${a?'a':''}">${v}</strong></div>`).join('');
+  $('#n-radar').textContent=hot;$('#n-leads').textContent=hl;$('#n-pipe').textContent=S.pipe.length;
+}
+
+/* RADAR */
+function radar(){
+  const reg=$('#f-reg').value,min=+$('#f-min').value,srt=$('#f-sort').value,qq=q();
+  let L=TENDERS.map(t=>({...t,...tScore(t)})).filter(t=>t.s>=min&&(!reg||t.reg===reg)&&(!qq||(t.t+t.org+t.txt).toLowerCase().includes(qq)));
+  L.sort(srt==='frist'?(a,b)=>a.frist-b.frist:srt==='vol'?(a,b)=>b.vol-a.vol:(a,b)=>b.s-a.s);
+  if(!L.find(t=>t.id===S.selT)&&L[0])S.selT=L[0].id;
+  $('#t-list').innerHTML=L.length?L.map(t=>`<button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
+    <div class="score" style="--w:${t.s}%;--c:${col(t.s)}"><span>${t.s} Match</span><i></i><span class="pill ${label(t.s)[1]}">${label(t.s)[0]}</span></div>
+    <h3>${esc(t.t)}</h3>
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.reg)}</span><span>${eur(t.vol)}</span><span>Frist ${dstr(addD(t.frist))}</span></div></button>`).join('')
+   :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
+  tDetail(L.find(t=>t.id===S.selT));
+}
+function tDetail(t){
+  const el=$('#t-det');
+  if(!t){el.innerHTML='<div class="pb"><div class="empty">Wählen Sie links eine Ausschreibung.</div></div>';return}
+  const c=S.chk[t.id]||[],ok=c.length,inP=S.pipe.some(p=>p.id===t.id);
+  const v=ok>=5?['Go: Angebot vorbereiten','var(--ok)']:ok>=3?['Prüfen: Lücken schließen','var(--warn)']:['No-Go, solange offen','var(--hot)'];
+  el.innerHTML=`<div class="ph"><div class="meta"><span>${t.id}</span><span>${esc(t.typ)}</span></div><h2>${esc(t.t)}</h2>
+   <div class="btns">${fristPill(t.frist)}<span class="pill">${esc(t.cpv)}</span></div></div>
+   <div class="pb">
+    <div class="grid2">${[['Vergabestelle',t.org],['Region',t.reg],['Geschätzter Wert',eur(t.vol)],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
+    <div><h3>Warum es passt: ${t.s} von 100</h3><p style="margin:0">Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
+    <div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>
+    <div><h3>Go/No-Go-Check</h3><div class="check">${CHECK.map((k,i)=>`<label><input type="checkbox" data-c="${i}" ${c.includes(i)?'checked':''}> <span>${k}</span></label>`).join('')}</div>
+     <p class="verdict" style="color:${v[1]};margin:10px 0 0">${ok}/6 · ${v[0]}</p></div>
+    <div class="btns"><button class="btn p" id="t-pipe" ${inP?'disabled':''}>${inP?'Bereits in der Pipeline':'In Pipeline übernehmen'}</button><button class="btn" id="t-copy">Angebotsgerüst kopieren</button></div>
+   </div>`;
+}
+function skeleton(t){
+  return `ANGEBOT ${t.id}: ${t.t}
+Auftraggeber: ${t.org} · Frist: ${dstr(addD(t.frist))}
+
+1. Management Summary
+   Ihr Ziel: ${t.txt.split(',')[0]}. Unser Weg: ein Cloud-ERP im Standard, live in klar getakteten Wellen, mit festem Budgetrahmen.
+2. Verständnis der Ausgangslage
+3. Lösungsarchitektur (${t.txt})
+4. Erfüllung der Anforderungen
+${t.req.map((r,i)=>`   4.${i+1} ${r}\n        Nachweis: ...`).join('\n')}
+5. Projektvorgehen und Zeitplan
+6. Team und Referenzen
+7. Betrieb, Support, Datenschutz
+8. Preisblatt`;
+}
+
+/* LEADS */
+function leads(){
+  const sg=$('#f-sig').value,br=$('#f-br').value,qq=q();
+  const L=LEADS.map(l=>({...l,sc:lScore(l),top:[...l.s].sort((a,b)=>(SIGW[b.k]||0)-(SIGW[a.k]||0))[0]}))
+   .filter(l=>(!sg||l.s.some(x=>x.k===sg))&&(!br||l.br===br)&&(!qq||(l.n+l.br+l.s.map(x=>x.t).join(' ')).toLowerCase().includes(qq)))
+   .sort((a,b)=>b.sc-a.sc);
+  if(!L.find(l=>l.id===S.selL)&&L[0])S.selL=L[0].id;
+  $('#l-tab tbody').innerHTML=L.map(l=>`<tr data-l="${l.id}" class="${l.id===S.selL?'sel':''}" tabindex="0"><td><strong>${esc(l.n)}</strong><div class="meta"><span>${esc(l.br)}</span><span>${esc(l.reg)}</span></div></td><td><span class="pill">${esc(l.top.k)}</span><div class="note">vor ${-l.top.d} Tagen</div></td><td><div class="score" style="--w:${l.sc}%;--c:${col(l.sc)}"><span>${l.sc}</span><i></i></div></td></tr>`).join('')
+   ||'<tr><td colspan="3"><div class="empty">Kein Lead mit diesen Filtern.</div></td></tr>';
+  lDetail(L.find(l=>l.id===S.selL));
+}
+const TONES=['Erstkontakt E-Mail','LinkedIn-Nachricht','Follow-up nach 7 Tagen'];
+function draft(l,i){
+  const s=[...l.s].sort((a,b)=>a.d-b.d).reverse()[0];
+  const hook={'Stellenanzeige':`Sie suchen gerade Verstärkung für Ihre ERP-Transformation. Das heißt meistens: Die Entscheidung ist gefallen, jetzt geht es ums Wie.`,
+   'Wartungsende':`${l.sys} läuft aus, und die Uhr tickt lauter als jede Werkssirene. Wer 2027 entspannt sein will, plant 2026.`,
+   'Personalwechsel':`Neue Führung, neue Prioritäten. Die ersten 100 Tage sind das beste Fenster, Systeme auf den Prüfstand zu stellen.`,
+   'Finanzierung':`Glückwunsch zur Finanzierungsrunde! Jetzt skaliert alles, und die Finanzprozesse sollten nicht die Bremse sein.`,
+   'Expansion':`Neue Standorte, neue Gesellschaften, neue Währungen. Genau da zeigt sich, ob ein ERP mitwächst oder mitbremst.`,
+   'Wachstum':`Starkes Wachstum ist die schönste Art von Problem. Nur Excel sieht das meist anders.`,
+   'Compliance':`Neue Nachweispflichten landen am Ende immer im ERP. Besser vorbereitet als nachgebessert.`,
+   'Event':`Sie haben sich zuletzt mit RISE with SAP beschäftigt. Gute Wahl, das Thema hat es in sich.`}[s.k]||'';
+  if(i===1)return `Hallo [Vorname], ${hook} Wir haben ${l.br}-Unternehmen Ihrer Größe in 9 bis 12 Monaten auf SAP Cloud ERP gebracht, ohne Big-Bang-Drama. Lust auf 20 Minuten Austausch?`;
+  if(i===2)return `Betreff: Kurz nachgehakt: ${l.n} und Cloud ERP
+
+Hallo [Vorname],
+
+ich weiß, Ihr Posteingang ist kein Ponyhof. Darum ganz kurz: Ich habe drei Fragen vorbereitet, mit denen ${l.br}-Teams in 30 Minuten wissen, ob sich der Umstieg von ${l.sys} jetzt rechnet. Ergebnis gehört Ihnen, auch wenn wir nie zusammenarbeiten.
+
+Passt Dienstag oder Donnerstag?
+
+Beste Grüße
+[Ihr Name]`;
+  return `Betreff: ${l.n}: ${s.k} und was das für Ihr ERP heißt
+
+Hallo [Vorname],
+
+${hook}
+
+Was wir bei vergleichbaren ${l.br}-Unternehmen (${l.ma} Mitarbeitende, ${l.um} Umsatz) sehen:
+• Monatsabschluss von 10 auf 4 Tage
+• eine Datenbasis für Finance, Einkauf und Produktion
+• Release-Wechsel ohne Projektmarathon, weil Cloud-Standard
+
+Mein Vorschlag: 30 Minuten, in denen wir Ihren Weg von ${l.sys} zu SAP Cloud ERP grob skizzieren, inklusive Zeitplan und Budgetrahmen. Unverbindlich, aber nicht unverbindlich gedacht.
+
+Wann passt es Ihnen in den nächsten zwei Wochen?
+
+Beste Grüße
+[Ihr Name]`;
+}
+function lDetail(l){
+  const el=$('#l-det');
+  if(!l){el.innerHTML='<div class="pb"><div class="empty">Wählen Sie einen Lead.</div></div>';return}
+  const inP=S.pipe.some(p=>p.id===l.id);
+  el.innerHTML=`<div class="ph"><div class="meta"><span>${esc(l.br)}</span><span>${esc(l.reg)}</span></div><h2>${esc(l.n)}</h2>
+   <div class="score" style="--w:${l.sc}%;--c:${col(l.sc)}"><span>Kaufbereitschaft ${l.sc}</span><i></i><span class="pill ${label(l.sc)[1]}">${label(l.sc)[0]}</span></div></div>
+   <div class="pb">
+    <div class="grid2">${[['Mitarbeitende',l.ma],['Umsatz',l.um],['Aktuelles ERP',l.sys]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
+    <div><h3>Signale</h3><div class="sig">${[...l.s].sort((a,b)=>b.d-a.d).map(x=>`<div><time>${dstr(addD(x.d))}</time><span><span class="pill">${esc(x.k)}</span> ${esc(x.t)}</span></div>`).join('')}</div></div>
+    <div><h3>Outreach-Entwurf</h3><div class="tabs">${TONES.map((t,i)=>`<button data-tone="${i}" aria-pressed="${S.tone===i}">${t}</button>`).join('')}</div>
+     <textarea id="draft" style="margin-top:10px" aria-label="Entwurf"></textarea></div>
+    <div class="btns"><button class="btn p" id="l-copy">Entwurf kopieren</button><button class="btn" id="l-pipe" ${inP?'disabled':''}>${inP?'Bereits in der Pipeline':'In Pipeline übernehmen'}</button></div>
+   </div>`;
+  $('#draft').value=draft(l,S.tone);
+}
+
+/* PIPELINE */
+function board(){
+  $('#board').innerHTML=STAGES.map((st,si)=>{
+    const items=S.pipe.filter(p=>p.st===st);
+    const sum=items.reduce((a,p)=>a+valueOf(p.id),0);
+    return `<div class="col" data-st="${st}"><h3>${st} <small>${items.length} · ${eur(sum)}</small></h3>${items.map(p=>{const x=byId(p.id);const isT=!!x.vol;
+     return `<div class="card" draggable="true" data-id="${p.id}"><strong>${esc(isT?x.org:x.n)}</strong><div class="meta"><span>${isT?'Ausschreibung':'Lead'}</span><span>${eur(valueOf(p.id))}</span>${isT?`<span>Frist ${dstr(addD(x.frist))}</span>`:''}</div>
+      <div class="mv"><button data-mv="-1" aria-label="Eine Stufe zurück" ${si===0?'disabled':''}>←</button><button data-mv="1" aria-label="Eine Stufe weiter" ${si===4?'disabled':''}>→</button><button class="x" data-rm aria-label="Entfernen">×</button></div></div>`}).join('')}</div>`}).join('');
+}
+
+/* PROFIL */
+function profil(){
+  $('#kw').innerHTML=S.prof.kw.map((k,i)=>`<span class="chip">${esc(k)}<button data-kw="${i}" aria-label="${esc(k)} entfernen">×</button></span>`).join('');
+  $('#regs').innerHTML=REGIONS.map(r=>`<label><input type="checkbox" data-reg="${esc(r)}" ${S.prof.regs.includes(r)?'checked':''}> ${esc(r)}</label>`).join('');
+  $('#minvol').value=S.prof.minvol;
+}
+
+/* toast + undo */
+let undoSnap=null,tm;
+function toast(msg,snap){
+  undoSnap=snap||null;$('#toast-t').textContent=msg;$('#undo').hidden=!snap;$('#toast').classList.add('on');
+  clearTimeout(tm);tm=setTimeout(()=>$('#toast').classList.remove('on'),5000);
+}
+const snap=()=>JSON.stringify({pipe:S.pipe,prof:S.prof,chk:S.chk});
+$('#undo').onclick=()=>{if(!undoSnap)return;Object.assign(S,JSON.parse(undoSnap));undoSnap=null;$('#toast').classList.remove('on');all()};
+async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Kopieren nicht erlaubt. Text bitte markieren und manuell kopieren.')}}
+
+/* view routing */
+const VIEWS=['radar','leads','pipeline','profil'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
+  VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+function all(){save();kpis();radar();leads();board();profil()}
+
+/* filters setup */
+$('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
+$('#f-sig').innerHTML+=Object.keys(SIGW).map(k=>`<option>${k}</option>`).join('');
+$('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${esc(b)}</option>`).join('');
+$('#f-reg').value=S.reg;$('#f-min').value=S.min;$('#f-sort').value=S.sort;
+['#f-reg','#f-min','#f-sort'].forEach(s=>$(s).onchange=()=>{S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
+['#f-sig','#f-br'].forEach(s=>$(s).onchange=leads);
+$('#q').oninput=()=>{radar();leads()};
+
+/* radar events */
+$('#t-list').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
+$('#t-det').onchange=e=>{const i=e.target.dataset.c;if(i===undefined)return;const c=new Set(S.chk[S.selT]||[]);e.target.checked?c.add(+i):c.delete(+i);S.chk[S.selT]=[...c];save();radar()};
+$('#t-det').onclick=e=>{
+  const t=TENDERS.find(x=>x.id===S.selT);
+  if(e.target.id==='t-pipe'){const s=snap();S.pipe.push({id:t.id,st:'Neu'});all();toast('In Pipeline übernommen: '+t.org,s)}
+  if(e.target.id==='t-copy')copy(skeleton(t),'Angebotsgerüst kopiert');
+};
+
+/* lead events */
+$('#l-tab').onclick=e=>{const r=e.target.closest('[data-l]');if(!r)return;S.selL=r.dataset.l;save();leads();if(innerWidth<860)$('#l-det').scrollIntoView({block:'start'})};
+$('#l-tab').onkeydown=e=>{if(e.key==='Enter')$('#l-tab').onclick(e)};
+$('#l-det').onclick=e=>{
+  const l=LEADS.find(x=>x.id===S.selL);
+  const tb=e.target.closest('[data-tone]');
+  if(tb){S.tone=+tb.dataset.tone;save();leads()}
+  if(e.target.id==='l-copy')copy($('#draft').value,'Entwurf kopiert');
+  if(e.target.id==='l-pipe'){const s=snap();S.pipe.push({id:l.id,st:'Neu'});all();toast('In Pipeline übernommen: '+l.n,s)}
+};
+$('#csv').onclick=()=>{
+  const rows=[['Unternehmen','Branche','Region','Mitarbeitende','ERP','Score','Signale']].concat(LEADS.map(l=>[l.n,l.br,l.reg,l.ma,l.sys,lScore(l),l.s.map(x=>x.k+': '+x.t).join(' | ')]));
+  copy(rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n'),'CSV kopiert, in Excel einfügen');
+};
+
+/* board events */
+let drag=null;
+$('#board').addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(c){drag=c.dataset.id;e.dataTransfer.setData('text/plain',drag)}});
+$('#board').addEventListener('dragover',e=>{const c=e.target.closest('.col');if(c){e.preventDefault();c.classList.add('over')}});
+$('#board').addEventListener('dragleave',e=>{const c=e.target.closest('.col');if(c)c.classList.remove('over')});
+$('#board').addEventListener('drop',e=>{const c=e.target.closest('.col');if(!c||!drag)return;e.preventDefault();const s=snap();const p=S.pipe.find(x=>x.id===drag);if(p&&p.st!==c.dataset.st){p.st=c.dataset.st;all();toast(`Nach „${p.st}“ verschoben`,s)}else board();drag=null});
+$('#board').onclick=e=>{
+  const card=e.target.closest('.card');if(!card)return;const p=S.pipe.find(x=>x.id===card.dataset.id);const s=snap();
+  if(e.target.dataset.mv){const i=STAGES.indexOf(p.st)+ +e.target.dataset.mv;if(i<0||i>4)return;p.st=STAGES[i];all();toast(`Nach „${p.st}“ verschoben`,s)}
+  if(e.target.hasAttribute('data-rm')){S.pipe=S.pipe.filter(x=>x!==p);all();toast('Aus Pipeline entfernt',s)}
+};
+
+/* profile events */
+$('#kw').onclick=e=>{const i=e.target.dataset.kw;if(i===undefined)return;const s=snap();S.prof.kw.splice(+i,1);all();toast('Stichwort entfernt',s)};
+$('#kw-f').onsubmit=e=>{e.preventDefault();const v=$('#kw-i').value.trim();if(v&&!S.prof.kw.includes(v)){S.prof.kw.push(v);all()}$('#kw-i').value=''};
+$('#regs').onchange=e=>{const r=e.target.dataset.reg;S.prof.regs=e.target.checked?[...S.prof.regs,r]:S.prof.regs.filter(x=>x!==r);all()};
+$('#minvol').onchange=e=>{S.prof.minvol=Math.max(0,+e.target.value||0);all()};
+$('#reset').onclick=()=>{const s=snap();S.prof=structuredClone(DEF);S.pipe=[];S.chk={};all();toast('Zurückgesetzt',s)};
+
+addEventListener('hashchange',route);
+route();all();
+}
+</script>
+</body>
+</html>
