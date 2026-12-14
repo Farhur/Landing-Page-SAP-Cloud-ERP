@@ -26,7 +26,7 @@ const FIELDS = ['publication-number', 'notice-title', 'title-proc', 'buyer-name'
   'estimated-value-lot', 'estimated-value-cur-lot', 'publication-date', 'notice-type', 'procedure-type',
   'description-proc', 'description-lot', 'place-of-performance', 'contract-nature-main-proc',
   'identifier-lot', 'framework-agreement-lot', 'duration-period-value-lot', 'duration-period-unit-lot', 'selection-criterion-lot',
-  'selection-criterion-description-lot', 'award-criterion-type-lot', 'maximum-candidates-lot'];
+  'selection-criterion-description-lot', 'award-criterion-type-lot', 'maximum-candidates-lot', 'buyer-legal-type'];
 
 const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
 const pick = (o, langs = ['deu', 'eng']) => {
@@ -63,7 +63,7 @@ function details(n) {
   const dv = (n['duration-period-value-lot'] || []).map(Number), du = n['duration-period-unit-lot'] || [];
   const dur = dv.length ? Math.round(Math.max(...dv.map((v, i) => v * (MON[du[i]] || 1)))) : 0;
   const sd = n['selection-criterion-description-lot'];
-  return { lots, fa: (n['framework-agreement-lot'] || []).some(x => x && x !== 'none'), dur,
+  return { btype: (n['buyer-legal-type'] || [])[0] || '', lots, fa: (n['framework-agreement-lot'] || []).some(x => x && x !== 'none'), dur,
     sel: { sui: Math.round(cnt('sui-act')), ef: Math.round(cnt('ef-stand')), tp: Math.round(cnt('tp-abil')), oth: Math.round(cnt('other')) },
     qual: aw.includes('quality'), maxc: Number((n['maximum-candidates-lot'] || [])[0]) || 0,
     seltxt: [...new Set((sd && (sd.deu || sd.eng || Object.values(sd)[0])) || [])].join(' ').replace(/\s+/g, ' ').slice(0, 1200) };

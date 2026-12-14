@@ -58,7 +58,7 @@ function details(x) {
   const durs = [...x.matchAll(/<cbc:DurationMeasure unitCode=["']([A-Z]+)["']>([\d.]+)</g)].map(m => +m[2] * (MON[m[1]] || 1));
   const seltxt = [...new Set([...x.matchAll(/<efac:SelectionCriteria>([\s\S]*?)<\/efac:SelectionCriteria>/g)]
     .map(m => one(m[1], /<cbc:Description[^>]*>([\s\S]*?)<\/cbc:Description>/)).filter(Boolean))].join(' ').replace(/\s+/g, ' ').slice(0, 1200);
-  return { lots, fa: all(x, re(`<cbc:ContractingSystemTypeCode listName='Q'framework-agreement'Q'>([^<]+)<`, 'g')).some(v => v !== 'none'),
+  return { btype: one(x, re(`<cbc:PartyTypeCode listName='Q'buyer-legal-type'Q'>([^<]+)<`)), lots, fa: all(x, re(`<cbc:ContractingSystemTypeCode listName='Q'framework-agreement'Q'>([^<]+)<`, 'g')).some(v => v !== 'none'),
     dur: durs.length ? Math.round(Math.max(...durs)) : 0, sel: { sui: cnt('sui-act'), ef: cnt('ef-stand'), tp: cnt('tp-abil'), oth: cnt('other') },
     qual: all(x, /<cbc:AwardingCriterionTypeCode[^>]*>([^<]+)</g).includes('quality'),
     maxc: Number(one(x, /<cac:EconomicOperatorShortList>[\s\S]*?<cbc:MaximumQuantity>(\d+)</)) || 0, seltxt };
