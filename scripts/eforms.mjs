@@ -45,8 +45,23 @@ export function parseEforms(x, { src, prefix, country, today, ignoreHosts = /(oe
     nuts: [one(org, /<cbc:CountrySubentityCode[^>]*>([^<]+)</)].filter(Boolean), cpv, deadline,
     published: one(x, /<cbc:IssueDate>([\d-]{10})/), vol: Number(one(x, /<cbc:EstimatedOverallContractAmount[^>]*>([\d.]+)</)) || 0,
     typ: PROC[one(x, re(`<cbc:ProcedureCode listName='Q'procurement-procedure-type'Q'>([^<]+)<`))] || '',
-    txt, portal, host: (portal.match(/^https?:\/\/([^/]+)/) || [])[1] || '', url: portal
+    txt, portal, host: (portal.match(/^https?:\/\/([^/]+)/) || [])[1] || '', url: portal, ...details(x)
   };
+}
+
+/** Angaben für die Angebotsbewertung: Lose, Rahmenvertrag, Laufzeit, Eignungskriterien, Zuschlagskriterien, Bewerberzahl */
+const MON = { MONTH: 1, ANN: 12, YEAR: 12, DAY: 1 / 30, WEEK: 0.25 };
+function details(x) {
+  const lots = (x.match(/<cac:ProcurementProjectLot>/g) || []).length || 1;
+  const sel = all(x, /<efac:SelectionCriteria>[\s\S]*?<cbc:CriterionTypeCode[^>]*>([^<]+)</g);
+  const cnt = k => Math.round(sel.filter(v => v === k).length / lots);
+  const durs = [...x.matchAll(/<cbc:DurationMeasure unitCode=["']([A-Z]+)["']>([\d.]+)</g)].map(m => +m[2] * (MON[m[1]] || 1));
+  const seltxt = [...new Set([...x.matchAll(/<efac:SelectionCriteria>([\s\S]*?)<\/efac:SelectionCriteria>/g)]
+    .map(m => one(m[1], /<cbc:Description[^>]*>([\s\S]*?)<\/cbc:Description>/)).filter(Boolean))].join(' ').replace(/\s+/g, ' ').slice(0, 1200);
+  return { lots, fa: all(x, re(`<cbc:ContractingSystemTypeCode listName='Q'framework-agreement'Q'>([^<]+)<`, 'g')).some(v => v !== 'none'),
+    dur: durs.length ? Math.round(Math.max(...durs)) : 0, sel: { sui: cnt('sui-act'), ef: cnt('ef-stand'), tp: cnt('tp-abil'), oth: cnt('other') },
+    qual: all(x, /<cbc:AwardingCriterionTypeCode[^>]*>([^<]+)</g).includes('quality'),
+    maxc: Number(one(x, /<cac:EconomicOperatorShortList>[\s\S]*?<cbc:MaximumQuantity>(\d+)</)) || 0, seltxt };
 }
 
 /** Entfernt Dubletten (gleicher Auftraggeber + Titel), behält die jüngste Fassung. */

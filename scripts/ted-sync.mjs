@@ -24,7 +24,9 @@ const DAYS_BACK = 90;
 const FIELDS = ['publication-number', 'notice-title', 'title-proc', 'buyer-name', 'buyer-country', 'organisation-city-buyer',
   'classification-cpv', 'deadline-receipt-tender-date-lot', 'deadline-receipt-request', 'estimated-value-proc',
   'estimated-value-lot', 'estimated-value-cur-lot', 'publication-date', 'notice-type', 'procedure-type',
-  'description-proc', 'description-lot', 'place-of-performance', 'contract-nature-main-proc'];
+  'description-proc', 'description-lot', 'place-of-performance', 'contract-nature-main-proc',
+  'identifier-lot', 'framework-agreement-lot', 'duration-period-value-lot', 'duration-period-unit-lot', 'selection-criterion-lot',
+  'selection-criterion-description-lot', 'award-criterion-type-lot', 'maximum-candidates-lot'];
 
 const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
 const pick = (o, langs = ['deu', 'eng']) => {
@@ -52,8 +54,23 @@ async function search(query, limit = 250) {
   return out;
 }
 
+// Angaben für die Angebotsbewertung: Lose, Rahmenvertrag, Laufzeit, Eignung, Zuschlagskriterien, Bewerberzahl
+const MON = { MONTH: 1, YEAR: 12, DAY: 1 / 30, WEEK: 0.25 };
+function details(n) {
+  const sel = n['selection-criterion-lot'] || [], aw = n['award-criterion-type-lot'] || [];
+  const lots = new Set(n['identifier-lot'] || []).size || 1;
+  const cnt = k => sel.filter(x => x === k).length / lots;
+  const dv = (n['duration-period-value-lot'] || []).map(Number), du = n['duration-period-unit-lot'] || [];
+  const dur = dv.length ? Math.round(Math.max(...dv.map((v, i) => v * (MON[du[i]] || 1)))) : 0;
+  const sd = n['selection-criterion-description-lot'];
+  return { lots, fa: (n['framework-agreement-lot'] || []).some(x => x && x !== 'none'), dur,
+    sel: { sui: Math.round(cnt('sui-act')), ef: Math.round(cnt('ef-stand')), tp: Math.round(cnt('tp-abil')), oth: Math.round(cnt('other')) },
+    qual: aw.includes('quality'), maxc: Number((n['maximum-candidates-lot'] || [])[0]) || 0,
+    seltxt: [...new Set((sd && (sd.deu || sd.eng || Object.values(sd)[0])) || [])].join(' ').replace(/\s+/g, ' ').slice(0, 1200) };
+}
 function map(n, watched) {
-  const dl = [...(n['deadline-receipt-tender-date-lot'] || []), ...(n['deadline-receipt-request'] || [])].map(s => s.slice(0, 10)).sort()[0] || null;
+  const dls = [...(n['deadline-receipt-tender-date-lot'] || []), ...(n['deadline-receipt-request'] || [])].map(s => s.slice(0, 10)).sort();
+  const dl = dls.find(d => d >= new Date().toISOString().slice(0, 10)) || dls.at(-1) || null;
   const vol = Number(n['estimated-value-proc'] || (n['estimated-value-lot'] || []).reduce((a, v) => a + Number(v || 0), 0)) || 0;
   const title = pick(n['title-proc']) || pick(n['notice-title']).split(' – ').slice(2).join(' – ') || pick(n['notice-title']);
   const desc = [pick(n['description-proc']), ...((n['description-lot'] && (n['description-lot'].deu || n['description-lot'].eng)) || [])]
@@ -64,14 +81,14 @@ function map(n, watched) {
     country: (n['buyer-country'] || [])[0] || '', nuts: [...new Set((n['place-of-performance'] || []).filter(p => p.length > 3))],
     cpv: [...new Set(n['classification-cpv'] || [])], deadline: dl, published: (n['publication-date'] || '').slice(0, 10),
     vol, typ: PROC[n['procedure-type']] || n['procedure-type'] || '', nature: n['contract-nature-main-proc'] || '',
-    txt: desc, url: `https://ted.europa.eu/de/notice/-/detail/${nr}`, watched: !!watched
+    txt: desc, url: `https://ted.europa.eu/de/notice/-/detail/${nr}`, watched: !!watched, ...details(n)
   };
 }
 
 const today = new Date();
 const from = new Date(today); from.setDate(from.getDate() - DAYS_BACK);
 const q = `classification-cpv IN (${CPV.join(' ')}) AND buyer-country IN (${COUNTRIES.join(' ')}) ` +
-  `AND notice-type IN (cn-standard cn-social cn-desg) AND publication-date>=${ymd(from)} AND deadline-receipt-tender-date-lot>=${ymd(today)}`;
+  `AND notice-type IN (cn-standard cn-social cn-desg) AND publication-date>=${ymd(from)} AND (deadline-receipt-tender-date-lot>=${ymd(today)} OR deadline-receipt-request>=${ymd(today)})`;
 
 const watch = new Set([
   ...(existsSync(WATCH) ? readFileSync(WATCH, 'utf8').split(/\s+/).filter(s => /^\d+-\d{4}$/.test(s)) : []),
@@ -81,7 +98,7 @@ const watch = new Set([
 const found = await search(q);
 const byId = new Map(found.map(n => [n['publication-number'], map(n, watch.has(n['publication-number']))]));
 // Volltextsuche nach Themen-Stichworten (auch außerhalb der IT-CPVs), danach strenger lokaler Abgleich
-const base = `buyer-country IN (${COUNTRIES.join(' ')}) AND notice-type IN (cn-standard cn-social cn-desg) AND publication-date>=${ymd(from)} AND deadline-receipt-tender-date-lot>=${ymd(today)}`;
+const base = `buyer-country IN (${COUNTRIES.join(' ')}) AND notice-type IN (cn-standard cn-social cn-desg) AND publication-date>=${ymd(from)} AND (deadline-receipt-tender-date-lot>=${ymd(today)} OR deadline-receipt-request>=${ymd(today)})`;
 let ft = 0;
 for (let i = 0; i < STICHWORTE.length; i += 12) {
   const terms = STICHWORTE.slice(i, i + 12).map(k => `FT~"${k.replace(/"/g, '')}"`).join(' OR ');

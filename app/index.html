@@ -86,6 +86,10 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .fb small{grid-column:1/-1;color:var(--mut);margin-top:-4px}
 .sig a{color:inherit}
 .nw{white-space:nowrap}
+.bw{display:grid;gap:12px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--zone)}
+.bw h3,.bw h4{margin:0}.bw h4{font-size:15px;margin-bottom:4px}
+.bw .fact small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+#partners{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}
 .sig{display:grid;gap:8px}
 .sig div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:15px}
 .sig time{color:var(--mut);font-size:13px;padding-top:2px}
@@ -222,6 +226,11 @@ tbody tr{cursor:pointer}
       <p>Unter dieser Schwelle lohnt sich ein Angebot selten. Kleinere Vergaben werden abgewertet.</p>
       <label class="bar">Euro <input type="number" id="minvol" step="50000" min="0"></label>
     </div>
+    <div class="sect">
+      <h2>Partner für Ausschreibungen</h2>
+      <p>Ein Partner pro Zeile: Name, Doppelpunkt, Leistungen mit Komma. Signalwerk gleicht die Leistungen mit dem Partnerbedarf jeder Ausschreibung ab, etwa Hosting, Hardware, Telefonie, Lizenzen, Kapazität oder ein FINK-Thema.</p>
+      <textarea id="partners" rows="6" placeholder="Muster RZ GmbH: Hosting, Rechenzentrum, Betrieb&#10;Beispiel Telekom AG: Telefonie, Carrier, SIP&#10;Partner Consulting: Kapazität, Beratung, SAP" aria-label="Partnerliste"></textarea>
+    </div>
     <button class="btn" id="reset">Profil und Pipeline zurücksetzen</button>
   </section>
 </main>
@@ -331,6 +340,7 @@ const wkey=n=>norm(n).replace(LEGAL,' ').replace(/\s+/g,' ').trim();
 const bkey=n=>norm(n).split(' ').filter(w=>w.length>2).slice(0,4).join(' ');
 const isFink=n=>/\bFINK\b|\bFink (IT|Digital)/.test(n);
 function indexAwards(){
+  EST.clear();
   AWB=new Map();
   for(const a of AW){const k=bkey(a.buyer);if(!k)continue;if(!AWB.has(k))AWB.set(k,[]);AWB.get(k).push(a)}
 }
@@ -395,7 +405,7 @@ function fScore(t){
   const dach=['Österreich','Schweiz'].includes(t.reg)||t.reg!=='Vereinigtes Königreich';
   b.push(['Region',15,S.prof.regs.includes(t.reg)?15:dach?11:t.reg==='Vereinigtes Königreich'?5:2,S.prof.regs.includes(t.reg)?'im Vertriebsgebiet':dach?'DACH, außerhalb des Gebiets':'international']);
   b.push(['Fristpuffer',10,t.frist>=21?10:t.frist>=10?7:t.frist>=5?3:0,t.frist<0?'abgelaufen':`${t.frist} Tage`]);
-  b.push(['Volumen',10,!t.vol?5:t.vol>=S.prof.minvol?10:Math.round(10*t.vol/S.prof.minvol),t.vol?eur(t.vol):'nicht angegeben']);
+  const ev=estimate(t),vv=t.vol||ev.v;b.push(['Volumen',10,!vv?5:vv>=S.prof.minvol?10:Math.round(10*vv/S.prof.minvol),t.vol?eur(t.vol):vv?'≈ '+eur(vv)+' geschätzt':'nicht angegeben']);
   const p=PROC(t);b.push(['Verfahren',10,p[0],p[1]]);
   const h=awOfBuyer(t),own=h.some(a=>a.winners.some(isFink)),inc=h.filter(a=>a.th?.some(x=>th.includes(x)));
   b.push(['Wettbewerbslage',10,own?10:inc.length?4:h.length?6:7,own?'FINK hat hier schon gewonnen':inc.length?`Amtsinhaber im Thema: ${[...new Set(inc.flatMap(a=>a.winners))].slice(0,2).join(', ')}`:h.length?`${h.length} frühere Zuschläge, keiner im Thema`:'keine Zuschläge bekannt']);
@@ -446,7 +456,7 @@ function radar(){
   $('#t-list').innerHTML=L.length?L.map(t=>`<button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
     <div class="score" style="--w:${t.f}%;--c:${fcol(t.f)}"><span>FINK ${t.f}</span><i></i><span class="pill ${flabel(t.f)[1]}">${flabel(t.f)[0]}</span></div>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:estimate(t).v?`<span title="geschätzt">≈ ${eur(estimate(t).v)}</span>`:''}${verfahren(t).k==='TNW'?'<span class="pill warn">TNW</span>':''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -458,8 +468,9 @@ function tDetail(t){
   el.innerHTML=`<div class="ph"><div class="meta"><span>${t.id}</span><span>${esc(t.typ)}</span></div><h2>${esc(t.t)}</h2>
    <div class="btns">${t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
-    <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):'nicht angegeben'],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
+    <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):estimate(t).v?'≈ '+eur(estimate(t).v)+' (Schätzung)':'nicht angegeben'],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
     <div><h3>FINK-Score: ${t.f} von 100</h3><div class="fb">${t.fb.map(([k,m,v,w])=>`<div><span>${esc(k)}</span><i style="--w:${Math.round(100*v/m)}%"></i><b>${v}/${m}</b><small>${esc(w)}</small></div>`).join('')}</div></div>
+    ${bwBox(t)}
     ${awBox(t)}
     <div><h3>Profil-Match: ${t.s} von 100</h3><p style="margin:0">${t.th.length?'FINK-Themen: '+t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')+'<br>':''}Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
     ${t.req?`<div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:`<div><h3>Leistungsbeschreibung laut Bekanntmachung</h3><p style="margin:0">${esc(t.txt||'Keine Beschreibung im Datensatz. Bitte die Bekanntmachung öffnen.')}</p></div>`}
@@ -485,6 +496,97 @@ function topWinners(list){
   for(const a of list)for(const n of a.winners){const k=wkey(n);if(!k)continue;const w=m.get(k)||{k,name:n,n:0,v:0,th:new Set(),buy:new Set(),last:'',aw:[]};
     w.n++;w.v+=a.value/a.winners.length;(a.th||[]).forEach(x=>w.th.add(x));w.buy.add(a.buyer);if(a.date>w.last)w.last=a.date;w.aw.push(a);m.set(k,w)}
   return [...m.values()].map(w=>({...w,th:[...w.th],buy:[...w.buy]})).sort((a,b)=>b.n-a.n||b.v-a.v);
+}
+
+
+/* ANGEBOTSBEWERTUNG: Auftragswert, Verfahren, Unterlagen, Partner */
+const CC={'Österreich':'AUT','Schweiz':'CHE','Vereinigtes Königreich':'GBR'};
+const ccOf=t=>t.country&&t.country.length===3?t.country:CC[t.reg]||'DEU';
+const EST=new Map();
+const quant=(a,q)=>{const i=(a.length-1)*q,l=Math.floor(i);return a[l]+(a[Math.min(a.length-1,l+1)]-a[l])*(i-l)};
+function estimate(t){
+  if(t.vol>0)return {v:t.vol,src:'laut Bekanntmachung'};
+  if(EST.has(t.id))return EST.get(t.id);
+  const cc=ccOf(t),th=t.th||[];
+  const pools=[[a=>a.country===cc&&a.th?.some(x=>th.includes(x)),'Zuschlägen im selben Thema und Land'],[a=>a.th?.some(x=>th.includes(x)),'Zuschlägen im selben Thema'],[a=>a.country===cc,'IT-Zuschlägen im selben Land']];
+  let r=null;
+  for(const [f,lab] of pools){if(!th.length&&lab.includes('Thema'))continue;const v=AW.filter(a=>a.value>=1e4&&a.value<5e8&&f(a)).map(a=>a.value).sort((x,y)=>x-y);
+    if(v.length>=5){r={v:Math.round(quant(v,.5)),lo:Math.round(quant(v,.25)),hi:Math.round(quant(v,.75)),n:v.length,src:`Schätzung aus ${v.length} ${lab}`,est:1};break}}
+  r=r||{v:0,src:'keine Vergleichswerte'};EST.set(t.id,r);return r;
+}
+function verfahren(t){
+  const x=(t.typ||'').toLowerCase(),m=t.maxc;
+  if(/nichtoffen|nicht offen|restricted|selektiv|selective|teilnahmewettbewerb|competitive flexible|with negotiation|verhandlungsverfahren mit/.test(x))
+    return {k:'TNW',name:t.typ,stufen:2,txt:`Zweistufig. Stufe 1 ist der Teilnahmeantrag: Hier zählt nur die Eignung, also Referenzen, Umsätze und Zertifikate. Stufe 2: Nur ausgewählte Bewerber (${m?'höchstens '+m:'meist 3 bis 5'}) geben ein Angebot ab${/verhandl|negotiation|flexible/.test(x)?', danach wird verhandelt':''}.`,
+     tipp:`Der Teilnahmeantrag ist das Nadelöhr: Referenzen und Eignung müssen sitzen. Wer in Stufe 2 kommt, tritt gegen ${m?'höchstens '+(m-1):'meist 2 bis 4'} Mitbewerber an.`,aufw:'Stufe 1 gering, Stufe 2 hoch'};
+  if(/dialog|innovation/.test(x))return {k:'Dialog',name:t.typ,stufen:3,txt:'Mehrstufig mit Lösungsentwicklung im Dialog mit dem Auftraggeber.',tipp:'Lange Laufzeit und hoher Aufwand, dafür viel Einfluss auf die Lösung.',aufw:'sehr hoch, über Wochen'};
+  if(/einladung|direkt|direct|ohne teilnahme|without|dynamic/.test(x))return {k:'Einladung',name:t.typ,stufen:1,txt:'Teilnahme nur auf Einladung des Auftraggebers.',tipp:'Ohne Einladung kein Angebot. Kontakt zur Vergabestelle suchen.',aufw:'gering'};
+  if(/offen|open/.test(x))return {k:'Offen',name:t.typ,stufen:1,txt:'Einstufig. Eignungsnachweise und vollständiges Angebot gehen gleichzeitig raus. Jeder darf bieten.',
+     tipp:'Mehr Wettbewerb und mehr Preisdruck. Lohnt sich bei klarem Portfolio-Fit und starkem Preis.',aufw:'hoch, alles auf einmal'};
+  return {k:'?',name:t.typ||'nicht angegeben',stufen:0,txt:'Die Verfahrensart steht nicht in den Daten.',tipp:'Bekanntmachung öffnen und Verfahrensart prüfen.',aufw:'unbekannt'};
+}
+const NUM={zwei:2,drei:3,vier:4,'fünf':5,sechs:6};
+function unterlagen(t,vf,pn){
+  const x=(t.t+' '+(t.txt||'')+' '+(t.seltxt||'')),lx=x.toLowerCase(),uk=t.src==='UK',ch=ccOf(t)==='CHE',de=ccOf(t)==='DEU',tnw=vf.k==='TNW';
+  const D=[];const add=(n,st,pt,w)=>D.push({n,st,pt,w:w||''});
+  const S1=tnw?'Teilnahmeantrag':'Angebot';
+  if(uk){add('Procurement Specific Questionnaire bzw. Selection Questionnaire',S1,1);add('Form of Tender','Angebot',.25);add('Pricing Schedule','Angebot',1);add('Method Statements (Qualitätsfragen)','Angebot',3);add('Declarations (Conflict of Interest, Modern Slavery)','Angebot',.25)}
+  else{
+    if(tnw)add('Teilnahmeantrag (Formular der Vergabestelle)','Teilnahmeantrag',.5);
+    add(ch?'Selbstdeklaration (Steuern, Sozialabgaben, Arbeitsbedingungen)':'Eigenerklärungen zur Eignung, ggf. Einheitliche Europäische Eigenerklärung (EEE)',S1,.5);
+    add(ch?'Erklärung zu Ausschlussgründen':'Erklärung zu Ausschlussgründen (§§ 123, 124 GWB) und Russland-Sanktionen',S1,.25);
+    add('Angebotsschreiben bzw. Angebotsformular','Angebot',.25);
+    add('Preisblatt','Angebot',1);
+    if(de)add('Tariftreue- und Mindestlohnerklärung (je nach Bundesland)','Angebot',.25,'wahrscheinlich');
+  }
+  const rm=lx.match(/(?:mindestens|mind\.|min\.)\s*(\d+|zwei|drei|vier|fünf|sechs)\s*(?:\(\w+\)\s*)?(?:vergleichbare\s+|geeignete\s+)?referenz/);
+  const refs=rm?(+rm[1]||NUM[rm[1]]||3):0;
+  if(refs||tnw||/referenz|reference/.test(lx)||t.sel?.tp)add(`Referenzliste${refs?` (mindestens ${refs})`:''}`,S1,refs?refs*.5:1.5);
+  if(t.sel?.ef||/umsatz|turnover/.test(lx))add('Unternehmensangaben und Umsätze der letzten 3 Jahre',S1,.5);
+  if(/versicherung|haftpflicht|insurance/.test(lx))add('Nachweis Berufs- und Betriebshaftpflicht',S1,.25);
+  const certs=[...new Set((x.match(/ISO\s?\/?\s?(?:IEC\s?)?(27001|9001|20000|14001)|BSI[- ]?C5|\bC5\b|TISAX|IT-Grundschutz/gi)||[]).map(c=>c.replace(/\s+/g,' ')))];
+  if(certs.length)add('Zertifikate: '+certs.join(', '),S1,.25*certs.length);
+  if(!uk){const kz=[...new Set((x.match(/\b[\wäöüÄÖÜß-]*konzept(?:e|es)?\b/gi)||[]).map(k=>k.replace(/(e|es)$/i,'')).filter(k=>k.length>8&&!/^(gesamt|vertrags)/i.test(k)))].slice(0,5);
+    if(kz.length)kz.forEach(k=>add(k[0].toUpperCase()+k.slice(1),'Angebot',2.5));else if(t.qual||/qualit/.test(lx))add('Lösungs- und Umsetzungskonzept','Angebot',3,'wegen Qualitätskriterien');}
+  if(/datenschutz|dsgvo|auftragsverarbeitung|gdpr|data protection/.test(lx)||['CRM','KI-Telefonassistenz','OpenText'].some(z=>t.th?.includes(z)))add('Datenschutz: Vertrag zur Auftragsverarbeitung (AVV) und TOM','Angebot',.75);
+  if(de&&[].concat(t.cpv).some(c=>/^(48|72)/.test(c)))add('EVB-IT-Vertragsanlagen ausfüllen',/evb-it/.test(lx)?'Angebot':'Angebot',1,/evb-it/.test(lx)?'':'wahrscheinlich');
+  if(/präsentation|teststellung|demo|pitch|presentation/.test(lx))add('Präsentation oder Teststellung vorbereiten','Angebot',2);
+  if(pn.need.length)add('Erklärung Bietergemeinschaft bzw. Verpflichtungserklärung Unterauftragnehmer',S1,.5);
+  const pt=Math.round(D.reduce((a,d)=>a+d.pt,0)*(t.lots>1?(1+.35*(t.lots-1)):1)*2)/2;
+  return {D,pt,lots:t.lots||1,refs};
+}
+const NEEDS=[
+ ['Rechenzentrum und Hosting',/rechenzentr|hosting|\bbetrieb\b.*(?:24\/7|rund um die uhr)|managed service|saas-betrieb|data cent/i,['hosting','rechenzentrum','betrieb','cloud','rz']],
+ ['Hardware und Geräte',/hardware|endgerät|\bserver\b|scanner|notebook|telefonanlage|\bdevices?\b/i,['hardware','geräte','server','scanner']],
+ ['Fremde Herstellerlizenzen',/microsoft|oracle|salesforce|dynamics 365|servicenow|\bibm\b|adobe/i,['lizenz','microsoft','salesforce','oracle','dynamics','servicenow']],
+ ['Telefonie und Carrier',/rufnummer|\bsip\b|telefonie|carrier|telefonanschl/i,['telefonie','carrier','sip','telekommunikation']],
+ ['Geodaten und GIS',/\bgis\b|geodaten|geoinformation/i,['gis','geodaten']],
+ ['Schulung vieler Anwender',/schulung[^.]{0,80}?\d{3,}\s*(?:anwender|nutzer|mitarbeit|beschäftigt)|\d{3,}\s*(?:anwender|nutzer|mitarbeitende)[^.]{0,80}?schul/i,['schulung','training']]
+];
+function partner(t,est){
+  const x=t.t+' '+(t.txt||'')+' '+(t.seltxt||''),need=[];
+  for(const [n,r,tags] of NEEDS)if(r.test(x))need.push({n,tags});
+  const v=t.vol||est.v||0;
+  if(v>=3e6||(t.lots||1)>=3||t.dur>=60)need.push({n:`Kapazität (${[v>=3e6?eur(v):'',(t.lots||1)>=3?t.lots+' Lose':'',t.dur>=60?Math.round(t.dur/12)+' Jahre Laufzeit':''].filter(Boolean).join(', ')})`,tags:['kapazität','bietergemeinschaft','consulting','beratung']});
+  const rm=x.toLowerCase().match(/(?:mindestens|mind\.)\s*(\d+|drei|vier|fünf|sechs)\s*(?:vergleichbare\s+)?referenz/);if(rm&&(+rm[1]||NUM[rm[1]])>=3)need.push({n:'Viele Referenzen gefordert (Eignungsleihe)',tags:['referenz','eignungsleihe']});
+  const P=(S.partners||[]).map(p=>({...p,hit:need.filter(nd=>p.k.some(k=>nd.tags.some(tg=>tg.includes(k)||k.includes(tg))||nd.n.toLowerCase().includes(k))).map(nd=>nd.n).concat((t.th||[]).filter(th=>p.k.includes(th.toLowerCase())))})).filter(p=>p.hit.length).sort((a,b)=>b.hit.length-a.hit.length);
+  const hard=need.some(n=>/Rechenzentrum|Hardware|Kapazität|Telefonie/.test(n.n));
+  return {need,P,urteil:!need.length?['Nicht nötig','ok','FINK kann das Thema allein abdecken.']:hard?['Empfohlen','hot','Ohne Partner fehlen Leistungen oder Kapazität.']:['Prüfen','warn','Teilleistungen liegen außerhalb des FINK-Portfolios.']};
+}
+function bewertung(t){const est=estimate(t),vf=verfahren(t),pn=partner(t,est),ul=unterlagen(t,vf,pn);return {est,vf,pn,ul}}
+function bwBox(t){
+  const {est,vf,pn,ul}=bewertung(t);
+  const st=[...new Set(ul.D.map(d=>d.st))];
+  return `<div class="bw"><h3>Angebotsbewertung</h3>
+   <div class="grid2">${[['Auftragswert',est.v?(est.est?'≈ ':'')+eur(est.v):'nicht schätzbar',est.est?`${est.src} · Spanne ${eur(est.lo)} bis ${eur(est.hi)}${t.fa?' · Rahmenvertrag':''}`:est.src+(t.fa?' · Rahmenvertrag':'')],
+     ['Teilnahmeart',vf.k==='TNW'?'TNW, zweistufig':vf.k==='Offen'?'Offenes Verfahren':vf.name,vf.aufw],
+     ['Unterlagen',`ca. ${ul.D.length} Dokumente`,`rund ${ul.pt.toLocaleString('de-DE')} Personentage${ul.lots>1?' für '+ul.lots+' Lose':''}`],
+     ['Partner',pn.urteil[0],pn.urteil[2]]].map(([a,b,c])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('')}</div>
+   <p style="margin:0"><strong>${esc(vf.name||'Verfahren')}:</strong> ${esc(vf.txt)} ${esc(vf.tipp)}</p>
+   ${st.map(s=>`<div><h4>${esc(s)}</h4><ul class="req">${ul.D.filter(d=>d.st===s).map(d=>`<li>${esc(d.n)}${d.w?` <small class="note">(${esc(d.w)})</small>`:''}</li>`).join('')}</ul></div>`).join('')}
+   <div><h4>Partnerbedarf</h4>${pn.need.length?`<ul class="req">${pn.need.map(n=>`<li>${esc(n.n)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Kein zusätzlicher Partnerbedarf erkennbar.</p>'}
+    ${pn.need.length?(pn.P.length?`<p style="margin:6px 0 0">Passende Partner aus Ihrer Liste: ${pn.P.map(p=>`<span class="pill ok" title="${esc(p.hit.join(', '))}">${esc(p.n)} · ${esc(p.hit.join(', '))}</span>`).join(' ')}</p>`:`<p class="note" style="margin:6px 0 0">${(S.partners||[]).length?'Kein Partner aus Ihrer Liste passt.':'Hinterlegen Sie Ihre Partner im Zielkundenprofil, dann schlägt Signalwerk sie hier vor.'}</p>`):''}</div>
+   <p class="note" style="margin:0">Schätzung aus der Bekanntmachung. Maßgeblich sind die Vergabeunterlagen.</p></div>`;
 }
 
 /* WETTBEWERB */
@@ -523,7 +625,10 @@ ${(t.req||['Eignungskriterien laut Vergabeunterlagen','Leistungsanforderungen la
 5. Projektvorgehen und Zeitplan
 6. Team und Referenzen
 7. Betrieb, Support, Datenschutz
-8. Preisblatt`;
+8. Preisblatt
+
+CHECKLISTE UNTERLAGEN (Schätzung)
+${bewertung(t).ul.D.map(d=>`[ ] ${d.st}: ${d.n}`).join('\n')}`;
 }
 
 /* LEADS */
@@ -608,6 +713,7 @@ function profil(){
   $('#kw').innerHTML=S.prof.kw.map((k,i)=>`<span class="chip">${esc(k)}<button data-kw="${i}" aria-label="${esc(k)} entfernen">×</button></span>`).join('');
   $('#regs').innerHTML=REGIONS.map(r=>`<label><input type="checkbox" data-reg="${esc(r)}" ${S.prof.regs.includes(r)?'checked':''}> ${esc(r)}</label>`).join('');
   $('#minvol').value=S.prof.minvol;
+  if(document.activeElement!==$('#partners'))$('#partners').value=(S.partners||[]).map(p=>p.n+': '+p.k.join(', ')).join('\n');
 }
 
 /* toast + undo */
@@ -687,6 +793,7 @@ $('#board').onclick=e=>{
 $('#kw').onclick=e=>{const i=e.target.dataset.kw;if(i===undefined)return;const s=snap();S.prof.kw.splice(+i,1);all();toast('Stichwort entfernt',s)};
 $('#kw-f').onsubmit=e=>{e.preventDefault();const v=$('#kw-i').value.trim();if(v&&!S.prof.kw.includes(v)){S.prof.kw.push(v);all()}$('#kw-i').value=''};
 $('#regs').onchange=e=>{const r=e.target.dataset.reg;S.prof.regs=e.target.checked?[...S.prof.regs,r]:S.prof.regs.filter(x=>x!==r);all()};
+$('#partners').onchange=e=>{S.partners=e.target.value.split('\n').map(l=>l.split(':')).filter(a=>a[0].trim()).map(([n,k=''])=>({n:n.trim(),k:k.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)}));all();toast(`${S.partners.length} Partner gespeichert`)};
 $('#minvol').onchange=e=>{S.prof.minvol=Math.max(0,+e.target.value||0);all()};
 $('#tb').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;const n=b.dataset.th;S.thOn=S.thOn.includes(n)?S.thOn.filter(x=>x!==n):[...S.thOn,n];if(!S.thOn.length)S.thOn=[n];lim=40;S.selT='';save();radar()};
 $('#tb').onchange=e=>{if(e.target.id!=='fink')return;S.fink=e.target.checked;lim=40;S.selT='';save();radar()};
