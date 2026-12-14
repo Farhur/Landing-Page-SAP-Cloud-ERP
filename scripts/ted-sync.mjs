@@ -1,0 +1,84 @@
+// Holt aktuelle Ausschreibungen von TED (ted.europa.eu) und schreibt app/data/ted.json.
+// Aufruf: node scripts/ted-sync.mjs            (Suche + Merkliste)
+//         node scripts/ted-sync.mjs 99468-2024  (zusätzlich diese Bekanntmachungen)
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'app/data/ted.json');
+const WATCH = join(ROOT, 'scripts/ted-watchlist.txt');
+const API = 'https://api.ted.europa.eu/v3/notices/search';
+
+// ERP-, Software- und IT-Dienstleistungs-CPVs
+const CPV = ['48000000', '48100000', '48400000', '48440000', '48443000', '48450000', '48451000', '48490000',
+  '72000000', '72200000', '72210000', '72212451', '72220000', '72227000', '72260000', '72261000', '72263000',
+  '72265000', '72266000', '72267000', '72500000'];
+const COUNTRIES = ['DEU', 'AUT'];
+const DAYS_BACK = 90;
+const FIELDS = ['publication-number', 'notice-title', 'title-proc', 'buyer-name', 'buyer-country', 'organisation-city-buyer',
+  'classification-cpv', 'deadline-receipt-tender-date-lot', 'deadline-receipt-request', 'estimated-value-proc',
+  'estimated-value-lot', 'estimated-value-cur-lot', 'publication-date', 'notice-type', 'procedure-type',
+  'description-proc', 'description-lot', 'place-of-performance', 'contract-nature-main-proc'];
+
+const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
+const pick = (o, langs = ['deu', 'eng']) => {
+  if (!o) return '';
+  if (typeof o === 'string') return o;
+  for (const l of langs) if (o[l]) return Array.isArray(o[l]) ? o[l][0] : o[l];
+  const v = Object.values(o)[0];
+  return Array.isArray(v) ? v[0] : v || '';
+};
+const PROC = { open: 'Offenes Verfahren', restricted: 'Nichtoffenes Verfahren', 'neg-w-call': 'Verhandlungsverfahren mit Teilnahmewettbewerb',
+  'neg-wo-call': 'Verhandlungsverfahren ohne Teilnahmewettbewerb', 'comp-dial': 'Wettbewerblicher Dialog', 'innovation': 'Innovationspartnerschaft' };
+
+async function search(query, limit = 250) {
+  const out = [];
+  let page = 1;
+  while (out.length < 1000) {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, fields: FIELDS, limit, page }) });
+    if (!r.ok) throw new Error(`TED ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    const d = await r.json();
+    out.push(...(d.notices || []));
+    if (!d.notices?.length || out.length >= d.totalNoticeCount) break;
+    page++;
+  }
+  return out;
+}
+
+function map(n, watched) {
+  const dl = [...(n['deadline-receipt-tender-date-lot'] || []), ...(n['deadline-receipt-request'] || [])].map(s => s.slice(0, 10)).sort()[0] || null;
+  const vol = Number(n['estimated-value-proc'] || (n['estimated-value-lot'] || []).reduce((a, v) => a + Number(v || 0), 0)) || 0;
+  const title = pick(n['title-proc']) || pick(n['notice-title']).split(' – ').slice(2).join(' – ') || pick(n['notice-title']);
+  const desc = [pick(n['description-proc']), ...((n['description-lot'] && (n['description-lot'].deu || n['description-lot'].eng)) || [])]
+    .filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 900);
+  const nr = n['publication-number'];
+  return {
+    id: nr, src: 'TED', t: title, org: pick(n['buyer-name']), city: pick(n['organisation-city-buyer']) || '',
+    country: (n['buyer-country'] || [])[0] || '', nuts: [...new Set((n['place-of-performance'] || []).filter(p => p.length > 3))],
+    cpv: [...new Set(n['classification-cpv'] || [])], deadline: dl, published: (n['publication-date'] || '').slice(0, 10),
+    vol, typ: PROC[n['procedure-type']] || n['procedure-type'] || '', nature: n['contract-nature-main-proc'] || '',
+    txt: desc, url: `https://ted.europa.eu/de/notice/-/detail/${nr}`, watched: !!watched
+  };
+}
+
+const today = new Date();
+const from = new Date(today); from.setDate(from.getDate() - DAYS_BACK);
+const q = `classification-cpv IN (${CPV.join(' ')}) AND buyer-country IN (${COUNTRIES.join(' ')}) ` +
+  `AND notice-type IN (cn-standard cn-social cn-desg) AND publication-date>=${ymd(from)} AND deadline-receipt-tender-date-lot>=${ymd(today)}`;
+
+const watch = new Set([
+  ...(existsSync(WATCH) ? readFileSync(WATCH, 'utf8').split(/\s+/).filter(s => /^\d+-\d{4}$/.test(s)) : []),
+  ...process.argv.slice(2).map(s => (s.match(/(\d+-\d{4})/) || [])[1]).filter(Boolean)
+]);
+
+const found = await search(q);
+const byId = new Map(found.map(n => [n['publication-number'], map(n, watch.has(n['publication-number']))]));
+const missing = [...watch].filter(id => !byId.has(id));
+if (missing.length) for (const n of await search(`publication-number IN (${missing.join(' ')})`, 50)) byId.set(n['publication-number'], map(n, true));
+
+const notices = [...byId.values()].sort((a, b) => (a.deadline || '9').localeCompare(b.deadline || '9'));
+mkdirSync(dirname(OUT), { recursive: true });
+writeFileSync(OUT, JSON.stringify({ fetched: today.toISOString(), query: q, count: notices.length, notices }, null, 0) + '\n');
+console.log(`TED: ${found.length} aus Suche, ${missing.length} von Merkliste nachgeladen -> ${notices.length} in app/data/ted.json`);

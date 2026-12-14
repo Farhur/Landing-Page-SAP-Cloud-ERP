@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signalwerk Vertriebsradar</title>
-<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit KI-Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
+<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten EU-Ausschreibungen aus TED (Deutschland, Österreich), Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -141,7 +141,8 @@ tbody tr{cursor:pointer}
       <label>Region <select id="f-reg"></select></label>
       <label>Min. Match <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
       <label>Sortierung <select id="f-sort"><option value="score">Match-Score</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
-      <span class="note">Beispieldaten, fiktive Vergabestellen</span>
+      <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Demo">Beispiele</option></select></label>
+      <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
     <div class="split">
       <div class="list" id="t-list" role="listbox" aria-label="Ausschreibungen"></div>
@@ -199,7 +200,8 @@ const today=new Date();today.setHours(0,0,0,0);
 const addD=d=>{const x=new Date(today);x.setDate(x.getDate()+d);return x};
 const dstr=d=>d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 
-const REGIONS=['Bayern','Baden-Württemberg','NRW','Hessen','Niedersachsen','Sachsen','Berlin/Brandenburg','Hamburg','Österreich','Schweiz'];
+const NUTS={DE1:'Baden-Württemberg',DE2:'Bayern',DE3:'Berlin',DE4:'Brandenburg',DE5:'Bremen',DE6:'Hamburg',DE7:'Hessen',DE8:'Mecklenburg-Vorpommern',DE9:'Niedersachsen',DEA:'NRW',DEB:'Rheinland-Pfalz',DEC:'Saarland',DED:'Sachsen',DEE:'Sachsen-Anhalt',DEF:'Schleswig-Holstein',DEG:'Thüringen'};
+const REGIONS=[...Object.values(NUTS),'Österreich','Schweiz'];
 
 const TENDERS=[
  {id:'T-2611',t:'Einführung einer Cloud-ERP-Lösung inkl. Finanzwesen und Materialwirtschaft',org:'Stadtwerke Talheim GmbH',reg:'Baden-Württemberg',vol:1850000,frist:24,cpv:'48000000 Software',typ:'Offenes Verfahren, EU-weit',
@@ -251,8 +253,23 @@ const LEADS=[
   s:[{d:-70,k:'Wachstum',t:'Umsatz +30 % zum Vorjahr laut Jahresabschluss'}]}
 ];
 const SIGW={'Stellenanzeige':26,'Wartungsende':24,'Personalwechsel':20,'Finanzierung':22,'Expansion':18,'Wachstum':14,'Compliance':14,'Event':12};
+const DAY=864e5;
+TENDERS.forEach(t=>t.src='Demo');
+let TALL=TENDERS,lim=40;
+const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':NUTS[(n.nuts[0]||'').slice(0,3)]||'Deutschland';
+  const fr=n.deadline?Math.round((new Date(n.deadline+'T00:00')-today)/DAY):-1;
+  return {...n,reg,frist:fr,cpv:n.cpv,txt:n.txt||''}};
+async function loadTed(){
+  try{const r=await fetch('data/ted.json');if(!r.ok)throw 0;const d=await r.json();
+    const T=d.notices.map(fromTed);TALL=[...T,...TENDERS];
+    const f=new Date(d.fetched);
+    $('#ted-st').textContent=`TED-Stand ${f.toLocaleDateString('de-DE')} ${f.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${T.filter(t=>t.frist>=0).length} offene Ausschreibungen aus DE/AT`;
+    if(!S.src0){S.src0=1;$('#f-src').value='TED';S.src='TED';$('#f-min').value=S.min='50';S.selT=''}
+    all();
+  }catch(e){$('#ted-st').textContent='TED-Daten nicht verfügbar, es werden Beispiele gezeigt'}
+}
 const STAGES=['Neu','Qualifiziert','Angebot','Verhandlung','Gewonnen'];
-const DEF={kw:['ERP','S/4HANA','Cloud','Finanzwesen','Materialwirtschaft','Controlling','SAP','Instandhaltung','Einkauf'],regs:['Bayern','Baden-Württemberg','NRW','Hamburg','Niedersachsen','Österreich','Sachsen'],minvol:300000};
+const DEF={kw:['ERP','S/4HANA','Cloud','Finanz','Haushalt','Buchhaltung','Materialwirtschaft','Controlling','SAP','Instandhaltung','Einkauf'],regs:['Bayern','Baden-Württemberg','NRW','Hamburg','Niedersachsen','Österreich','Sachsen'],minvol:300000};
 const CHECK=['Wir erfüllen alle Eignungskriterien (Referenzen, Zertifikate)','Passende Referenzkunden sind bereit zu bestätigen','Team ist im Projektzeitraum verfügbar','Preis ist wettbewerbsfähig bei unserer Marge','Wir kennen den Auftraggeber oder haben Vorgespräche','Kein Ausschlusskriterium in den Vergabeunterlagen'];
 
 const KEY='signalwerk.v1';
@@ -264,9 +281,10 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* scoring */
 const kwHits=txt=>S.prof.kw.filter(k=>txt.toLowerCase().includes(k.toLowerCase()));
 function tScore(t){
-  const h=kwHits(t.t+' '+t.txt);let s=Math.min(55,h.length*11);
+  const h=kwHits(t.t+' '+t.txt),ht=kwHits(t.t).length;let s=Math.min(55,h.length*11+ht*10);
+  if([].concat(t.cpv).some(c=>/^(4845|4844|72212451)/.test(c)))s+=15;
   s+=S.prof.regs.includes(t.reg)?20:0;
-  s+=t.vol>=S.prof.minvol?15:Math.round(15*t.vol/S.prof.minvol);
+  s+=!t.vol?7:t.vol>=S.prof.minvol?15:Math.round(15*t.vol/S.prof.minvol);
   s+=t.frist>=10?10:t.frist>=5?4:0;
   return {s:Math.min(99,s),h};
 }
@@ -279,14 +297,15 @@ function lScore(l){
 const col=s=>s>=85?'var(--hot)':s>=70?'var(--co2)':'var(--mut)';
 const label=s=>s>=85?['Heiß','hot']:s>=70?['Passend','']:['Beobachten','warn'];
 const fristPill=d=>d<=7?`<span class="pill hot">noch ${d} Tage</span>`:d<=14?`<span class="pill warn">noch ${d} Tage</span>`:`<span class="pill ok">noch ${d} Tage</span>`;
-const byId=id=>TENDERS.find(t=>t.id===id)||LEADS.find(l=>l.id===id);
-const valueOf=id=>{const x=byId(id);return x.vol||parseInt(x.ma)*900};
+const byId=id=>TALL.find(t=>t.id===id)||LEADS.find(l=>l.id===id);
+const valueOf=id=>{const x=byId(id);return !x?0:x.ma?parseInt(x.ma)*900:x.vol||0};
 const q=()=>$('#q').value.trim().toLowerCase();
 
 /* KPIs */
 function kpis(){
-  const hot=TENDERS.filter(t=>tScore(t).s>=70).length;
-  const soon=TENDERS.filter(t=>t.frist<=14&&tScore(t).s>=50).length;
+  const act=TALL.filter(t=>t.frist>=0);
+  const hot=act.filter(t=>tScore(t).s>=70).length;
+  const soon=act.filter(t=>t.frist<=14&&tScore(t).s>=50).length;
   const hl=LEADS.filter(l=>lScore(l)>=70).length;
   const open=S.pipe.filter(p=>p.st!=='Gewonnen');
   const pv=open.reduce((a,p)=>a+valueOf(p.id),0);
@@ -297,14 +316,16 @@ function kpis(){
 
 /* RADAR */
 function radar(){
-  const reg=$('#f-reg').value,min=+$('#f-min').value,srt=$('#f-sort').value,qq=q();
-  let L=TENDERS.map(t=>({...t,...tScore(t)})).filter(t=>t.s>=min&&(!reg||t.reg===reg)&&(!qq||(t.t+t.org+t.txt).toLowerCase().includes(qq)));
+  const reg=$('#f-reg').value,min=+$('#f-min').value,srt=$('#f-sort').value,src=$('#f-src').value,qq=q();
+  const nr=(qq.match(/\d+-\d{4}/)||[])[0];
+  let L=TALL.map(t=>({...t,...tScore(t)})).filter(t=>nr?t.id===nr:(t.frist>=0||t.watched)&&t.s>=min&&(!src||t.src===src)&&(!reg||t.reg===reg)&&(!qq||(t.id+t.t+t.org+t.city+t.txt).toLowerCase().includes(qq)));
   L.sort(srt==='frist'?(a,b)=>a.frist-b.frist:srt==='vol'?(a,b)=>b.vol-a.vol:(a,b)=>b.s-a.s);
   if(!L.find(t=>t.id===S.selT)&&L[0])S.selT=L[0].id;
+  const all=L.length;L=L.slice(0,lim);
   $('#t-list').innerHTML=L.length?L.map(t=>`<button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
     <div class="score" style="--w:${t.s}%;--c:${col(t.s)}"><span>${t.s} Match</span><i></i><span class="pill ${label(t.s)[1]}">${label(t.s)[0]}</span></div>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.reg)}</span><span>${eur(t.vol)}</span><span>Frist ${dstr(addD(t.frist))}</span></div></button>`).join('')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':''}${t.watched?'<span class="pill warn">Merkliste</span>':''}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -314,11 +335,12 @@ function tDetail(t){
   const c=S.chk[t.id]||[],ok=c.length,inP=S.pipe.some(p=>p.id===t.id);
   const v=ok>=5?['Go: Angebot vorbereiten','var(--ok)']:ok>=3?['Prüfen: Lücken schließen','var(--warn)']:['No-Go, solange offen','var(--hot)'];
   el.innerHTML=`<div class="ph"><div class="meta"><span>${t.id}</span><span>${esc(t.typ)}</span></div><h2>${esc(t.t)}</h2>
-   <div class="btns">${fristPill(t.frist)}<span class="pill">${esc(t.cpv)}</span></div></div>
+   <div class="btns">${t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
-    <div class="grid2">${[['Vergabestelle',t.org],['Region',t.reg],['Geschätzter Wert',eur(t.vol)],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
+    <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):'nicht angegeben'],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
     <div><h3>Warum es passt: ${t.s} von 100</h3><p style="margin:0">Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
-    <div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>
+    ${t.req?`<div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:`<div><h3>Leistungsbeschreibung laut TED</h3><p style="margin:0">${esc(t.txt||'Keine Beschreibung im Datensatz. Bitte die Bekanntmachung öffnen.')}</p></div>`}
+    ${t.url?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Bekanntmachung auf TED öffnen</a><a class="btn" href="${esc(t.url.replace('/-/detail/','/')+'/pdf')}" target="_blank" rel="noopener">PDF</a></div><p class="note" style="margin:0">Veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')} · ${esc(t.id)}</p>`:''}
     <div><h3>Go/No-Go-Check</h3><div class="check">${CHECK.map((k,i)=>`<label><input type="checkbox" data-c="${i}" ${c.includes(i)?'checked':''}> <span>${k}</span></label>`).join('')}</div>
      <p class="verdict" style="color:${v[1]};margin:10px 0 0">${ok}/6 · ${v[0]}</p></div>
     <div class="btns"><button class="btn p" id="t-pipe" ${inP?'disabled':''}>${inP?'Bereits in der Pipeline':'In Pipeline übernehmen'}</button><button class="btn" id="t-copy">Angebotsgerüst kopieren</button></div>
@@ -326,14 +348,14 @@ function tDetail(t){
 }
 function skeleton(t){
   return `ANGEBOT ${t.id}: ${t.t}
-Auftraggeber: ${t.org} · Frist: ${dstr(addD(t.frist))}
+Auftraggeber: ${t.org} · Frist: ${dstr(addD(t.frist))}${t.url?'\nQuelle: '+t.url:''}
 
 1. Management Summary
-   Ihr Ziel: ${t.txt.split(',')[0]}. Unser Weg: ein Cloud-ERP im Standard, live in klar getakteten Wellen, mit festem Budgetrahmen.
+   Ihr Ziel: ${t.t}. Unser Weg: ein Cloud-ERP im Standard, live in klar getakteten Wellen, mit festem Budgetrahmen.
 2. Verständnis der Ausgangslage
-3. Lösungsarchitektur (${t.txt})
+3. Lösungsarchitektur${t.req?' ('+t.txt+')':''}
 4. Erfüllung der Anforderungen
-${t.req.map((r,i)=>`   4.${i+1} ${r}\n        Nachweis: ...`).join('\n')}
+${(t.req||['Eignungskriterien laut Vergabeunterlagen','Leistungsanforderungen laut Leistungsverzeichnis','Zuschlagskriterien']).map((r,i)=>`   4.${i+1} ${r}\n        Nachweis: ...`).join('\n')}
 5. Projektvorgehen und Zeitplan
 6. Team und Referenzen
 7. Betrieb, Support, Datenschutz
@@ -412,7 +434,7 @@ function board(){
   $('#board').innerHTML=STAGES.map((st,si)=>{
     const items=S.pipe.filter(p=>p.st===st);
     const sum=items.reduce((a,p)=>a+valueOf(p.id),0);
-    return `<div class="col" data-st="${st}"><h3>${st} <small>${items.length} · ${eur(sum)}</small></h3>${items.map(p=>{const x=byId(p.id);const isT=!!x.vol;
+    return `<div class="col" data-st="${st}"><h3>${st} <small>${items.length} · ${eur(sum)}</small></h3>${items.map(p=>{const x=byId(p.id);if(!x)return '';const isT=!x.ma;
      return `<div class="card" draggable="true" data-id="${p.id}"><strong>${esc(isT?x.org:x.n)}</strong><div class="meta"><span>${isT?'Ausschreibung':'Lead'}</span><span>${eur(valueOf(p.id))}</span>${isT?`<span>Frist ${dstr(addD(x.frist))}</span>`:''}</div>
       <div class="mv"><button data-mv="-1" aria-label="Eine Stufe zurück" ${si===0?'disabled':''}>←</button><button data-mv="1" aria-label="Eine Stufe weiter" ${si===4?'disabled':''}>→</button><button class="x" data-rm aria-label="Entfernen">×</button></div></div>`}).join('')}</div>`}).join('');
 }
@@ -447,16 +469,16 @@ function all(){save();kpis();radar();leads();board();profil()}
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
 $('#f-sig').innerHTML+=Object.keys(SIGW).map(k=>`<option>${k}</option>`).join('');
 $('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${esc(b)}</option>`).join('');
-$('#f-reg').value=S.reg;$('#f-min').value=S.min;$('#f-sort').value=S.sort;
-['#f-reg','#f-min','#f-sort'].forEach(s=>$(s).onchange=()=>{S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
+$('#f-reg').value=S.reg;$('#f-src').value=S.src||'';$('#f-min').value=S.min;$('#f-sort').value=S.sort;
+['#f-reg','#f-min','#f-sort','#f-src'].forEach(s=>$(s).onchange=()=>{lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
 ['#f-sig','#f-br'].forEach(s=>$(s).onchange=leads);
 $('#q').oninput=()=>{radar();leads()};
 
 /* radar events */
-$('#t-list').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
+$('#t-list').onclick=e=>{if(e.target.id==='more'){lim+=40;radar();return}const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
 $('#t-det').onchange=e=>{const i=e.target.dataset.c;if(i===undefined)return;const c=new Set(S.chk[S.selT]||[]);e.target.checked?c.add(+i):c.delete(+i);S.chk[S.selT]=[...c];save();radar()};
 $('#t-det').onclick=e=>{
-  const t=TENDERS.find(x=>x.id===S.selT);
+  const t=TALL.find(x=>x.id===S.selT);
   if(e.target.id==='t-pipe'){const s=snap();S.pipe.push({id:t.id,st:'Neu'});all();toast('In Pipeline übernommen: '+t.org,s)}
   if(e.target.id==='t-copy')copy(skeleton(t),'Angebotsgerüst kopiert');
 };
@@ -496,7 +518,7 @@ $('#minvol').onchange=e=>{S.prof.minvol=Math.max(0,+e.target.value||0);all()};
 $('#reset').onclick=()=>{const s=snap();S.prof=structuredClone(DEF);S.pipe=[];S.chk={};all();toast('Zurückgesetzt',s)};
 
 addEventListener('hashchange',route);
-route();all();
+route();all();loadTed();
 }
 </script>
 </body>

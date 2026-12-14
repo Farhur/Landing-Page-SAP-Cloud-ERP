@@ -1,0 +1,26 @@
+name: TED-Ausschreibungen aktualisieren
+on:
+  schedule:
+    - cron: '17 4 * * *'   # täglich 05:17 MEZ
+  workflow_dispatch:
+    inputs:
+      notices:
+        description: 'Zusätzliche TED-Nummern, z. B. 99468-2024 (Leerzeichen getrennt)'
+        required: false
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/ted-sync.mjs ${{ github.event.inputs.notices }}
+      - name: Änderungen committen
+        run: |
+          git config user.name "ted-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add app/data/ted.json
+          git diff --cached --quiet || (git commit -m "TED-Daten aktualisiert" && git push)
