@@ -115,6 +115,7 @@ dialog.tpl{width:min(900px,94vw)}#tpl-x{width:100%;font:13px/1.45 ui-monospace,M
 @media(max-width:560px){.row2{grid-template-columns:1fr}}
 .bw{display:grid;gap:12px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--zone)}
 .bw h3,.bw h4{margin:0}.bw h4{font-size:15px;margin-bottom:4px}
+.mt{width:100%;border-collapse:collapse;font-size:14px}.mt th,.mt td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.mt td small{display:block;color:var(--mut);font-size:12px}.tw{overflow-x:auto}.nw{white-space:nowrap}
 .bw .fact small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 #partners{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}
 .sig{display:grid;gap:8px}
@@ -282,7 +283,7 @@ tbody tr{cursor:pointer}
     <div class="sect">
       <h2>Angebotssimulator</h2>
       <p>Damit rechnet Signalwerk den erwarteten Deckungsbeitrag: Gewinnchance mal Auftragswert mal Marge, minus Angebotskosten.</p>
-      <div class="bar"><label>Tagessatz Angebotsteam in Euro <input type="number" id="tsatz" min="0" step="50"></label><label>Zielmarge in % <input type="number" id="marge" min="0" max="100" step="1"></label></div>
+      <div class="bar"><label>Tagessatz Angebotsteam in Euro <input type="number" id="tsatz" min="0" step="50"></label><label>Zielmarge in % <input type="number" id="marge" min="0" max="100" step="1"></label><label>Tagessatz-Untergrenze in Euro <input type="number" id="tsmin" min="0" step="10"></label></div>
     </div>
     <div class="sect">
       <h2>Partner für Ausschreibungen</h2>
@@ -452,8 +453,9 @@ function indexAwards(){
 }
 const awOfBuyer=t=>(AWB.get(bkey(t.org))||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
 async function loadTed(){
-  const [d,b,c,th,at,uk,ta,fi]=await Promise.all(['ted','bund','simap','themen','at','uk','ted-awards','fink-intern'].map(n=>getJ(`data/${n}.json`)));
-  if(fi){INT=fi;BWC.clear?.();HSM.clear();$('#f-ber').innerHTML='<option value="">Alle</option>'+fi.team.map(m=>`<option>${esc(m.n)}</option>`).join('');$('#f-ber').value=S.ber||''}
+  const [d,b,c,th,at,uk,ta,fi,mo]=await Promise.all(['ted','bund','simap','themen','at','uk','ted-awards','fink-intern','module'].map(n=>getJ(`data/${n}.json`)));
+  if(mo)modInit(mo);
+  if(fi){INT=fi;BWC.clear?.();MODC.clear();HSM.clear();$('#f-ber').innerHTML='<option value="">Alle</option>'+fi.team.map(m=>`<option>${esc(m.n)}</option>`).join('');$('#f-ber').value=S.ber||''}
   if(th){THEMEN=th;if(!S.thOn||!S.thOn.length)S.thOn=Object.keys(th);const seen=new Set(S.thSeen||['SAP','OpenText','Fuhrparksoftware','CRM','BPM','EAM','KI-Telefonassistenz']);for(const k of Object.keys(th))if(!seen.has(k)){S.thOn.push(k);seen.add(k)}S.thSeen=[...seen];buildTh()}
   AW=[...(ta?.awards||[]),...(b?.awards||[]).map(a=>({...a,src:'Bund'})),...(at?.awards||[]),...(uk?.awards||[])].filter(a=>a.winners?.length);
   const ak=new Set();AW=AW.filter(a=>{const k=bkey(a.buyer)+'|'+norm(a.t).slice(0,60)+'|'+wkey(a.winners[0]);if(ak.has(k))return false;ak.add(k);return true});
@@ -549,7 +551,7 @@ function kpis(){
   const nw=TALL.filter(t=>t.th?.length&&isNew(t,S.lastSeen||'9')).length;
   const pins=TALL.filter(t=>t.pin&&t.th.length).length;
   const sl=act.filter(t=>!t.pin&&t.th.length&&t.frist>=5).map(t=>({t,e:empf(t),f:fScore(t).f})).filter(x=>x.e[1]==='ok').sort((a,b)=>b.e[3]-a.e[3]||b.f-a.f).slice(0,5);
-  $('#short').innerHTML=sl.length?`<h3>Shortlist für heute</h3><ol>${sl.map(x=>`<li><button data-sl="${esc(x.t.id)}">${amp('ok')} <strong>${esc(x.t.t.slice(0,90))}</strong> <small>${esc(x.t.org)} · FINK ${x.f} · Frist ${dstr(addD(x.t.frist))}</small></button></li>`).join('')}</ol>`:'';
+  $('#short').innerHTML=sl.length?`<h3>Shortlist für heute</h3><ol>${sl.map(x=>`<li><button data-sl="${esc(x.t.id)}">${amp('ok')} <strong>${esc(x.t.t.slice(0,90))}</strong> <small>${esc(x.t.org)} · FINK ${x.f} · Frist ${dstr(addD(x.t.frist))}${(()=>{const ts=tagessatz(x.t);return ts?` · Module ${esc(ts.rows.filter(m=>m.k!=='PL').slice(0,4).map(m=>m.kz).join(', '))} · ≈ ${eurD(ts.mix)}/Tag`:''})()}</small></button></li>`).join('')}</ol>`:'';
   $('#kpis').innerHTML=[['FINK-Treffer offen',fk,1],['Empfehlung: bieten',bid,1],['Fristen diese Woche',wk],['Neu seit letztem Besuch',nw,1],['Frühindikatoren',pins],['Offene Pipeline',eur(pv)]]
    .map(([k,v,a])=>`<div class="kpi"><span>${k}</span><strong class="${a?'a':''}">${v}</strong></div>`).join('');
   $('#n-radar').textContent=hot;$('#n-leads').textContent=hl;$('#n-aw').textContent=AW.length?AW.length.toLocaleString('de-DE'):'';$('#n-pipe').textContent=S.pipe.length;
@@ -657,6 +659,10 @@ function proCon(t){
   if(!t.pin){if(t.frist>=14)pro.push(`${t.frist} Tage bis zur Frist, genug Zeit für ein sauberes Angebot`);else if(t.frist>=0)con.push(`Nur ${t.frist} Tage bis zur Frist`)}
   if(sm.p>=.25)pro.push(`Gute Gewinnchance: ca. ${Math.round(sm.p*100)} % bei rund ${sm.n} Wettbewerbern`);else if(sm.p<.15)con.push(`Niedrige Gewinnchance: ca. ${Math.round(sm.p*100)} % bei rund ${sm.n} Wettbewerbern`);
   if(sm.v&&sm.db>0)pro.push(`Erwarteter Deckungsbeitrag: + ${eur(sm.db)}`);else if(sm.v&&sm.db<0)con.push('Angebotskosten höher als der erwartete Ertrag');
+  {const ts=tagessatz(t);if(ts){const g=ts.rows.filter(m=>m.src==='genannt');
+    if(g.length&&g.every(m=>m.team.length))pro.push(`Alle genannten Module mit FINK-Beratern besetzbar: ${g.map(m=>m.kz).join(', ')}`);
+    if(ts.gap.length)con.push(`Ohne eigenen Berater: ${ts.gap.map(m=>m.kz).join(', ')} (Partner oder Freelancer)`);
+    if(ts.under)con.push(`Gewinn-Tagessatz ca. ${eurD(ts.mix)} liegt unter Ihrer Untergrenze von ${eurD(ts.floor)}`)}}
   if(t.qual===true)pro.push('Qualität zählt mit: Konzepte und Referenzen bringen Punkte');
   if(sg.k==='ALLEIN')pro.push('FINK kann allein bieten, kein Partner nötig');else con.push(`${sg.lab} nötig${sg.p?': '+sg.p.n:''}`);
   ck.risk.filter(r=>!/Tage bis zur Frist/.test(r)).forEach(r=>con.push(r));
@@ -675,6 +681,7 @@ function entscheidung(t){
    <div class="grid2"><div><h4>Warum es passt</h4>${pc.pro.length?`<ul class="pc pro">${pc.pro.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Keine starken Argumente gefunden.</p>'}</div>
     <div><h4>Was dagegen spricht</h4>${pc.con.length?`<ul class="pc con">${pc.con.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">Nichts Wesentliches.</p>'}</div></div>
    ${(()=>{const d=hsMatch(t);return d?`<p style="margin:0">${hsPill(d)} <a href="${esc(d.url)}" target="_blank" rel="noopener">Deal in HubSpot öffnen</a> <small class="note">${esc(d.n)}</small></p>`:''})()}
+   ${(()=>{const ts=tagessatz(t);return ts?`<p style="margin:0"><strong>Module:</strong> ${esc(ts.rows.map(m=>m.kz+(m.src==='vermutet'?'?':'')).join(', '))} · <strong>Gewinn-Tagessatz:</strong> ca. ${eurD(ts.mix)} (${eurD(ts.lo)} bis ${eurD(ts.hi)})</p>`:''})()}
    <p style="margin:0"><strong>Bietstrategie:</strong> ${esc(pc.sg.lab)}${pc.sg.p?' mit '+esc(pc.sg.p.n):''} · <strong>Aufwand:</strong> ${esc(pc.ul.lvl[0])}, ca. ${pc.ul.D.length} Dokumente</p>
    <div class="btns">${d?.d==='bieten'?`<button class="btn p" data-open-bid="${esc(t.id)}">Angebotsmappe öffnen</button>`:`<button class="btn p" data-bid="${esc(t.id)}">Wir bieten: Angebotsmappe starten</button>`}
     ${d?.d==='nein'?`<button class="btn" data-undec="${esc(t.id)}">Entscheidung zurücknehmen</button>`:`<details class="nb"><summary class="btn">Nicht bieten</summary><div class="nbr"><span class="note">Grund wählen:</span>${NB.map(g=>`<button class="btn" data-nb="${esc(g)}">${esc(g)}</button>`).join('')}</div></details>`}</div>
@@ -721,11 +728,11 @@ function vorlage(t,typ,titel){
   case 'aus':return `ERKLÄRUNG ZU AUSSCHLUSSGRÜNDEN\n\n${kopf}${bieter}Wir erklären, dass\n1. keine zwingenden Ausschlussgründe nach § 123 GWB vorliegen,\n2. keine fakultativen Ausschlussgründe nach § 124 GWB vorliegen, insbesondere keine Insolvenz, keine schwere Verfehlung und keine erhebliche Schlechtleistung bei früheren Aufträgen,\n3. Steuern, Abgaben und Sozialversicherungsbeiträge ordnungsgemäß gezahlt wurden,\n4. kein Bezug zu Russland im Sinne von Art. 5k der Verordnung (EU) Nr. 833/2014 besteht, auch nicht bei Unterauftragnehmern mit mehr als 10 % Anteil,\n5. kein Eintrag im Wettbewerbsregister vorliegt.${unter}${hinweis}`;
   case 'ref':{const n=Math.max(3,ul.refs||0),L=rf.slice(0,n);
     return `REFERENZLISTE\n\n${kopf}Nr | Projekt | Auftraggeber | Zeitraum | Umfang | Bezug zur Ausschreibung\n${L.map((r,i)=>`${i+1} | ${r.t} | ${r.kunde||'[Auftraggeber]'}${r.oeff?' (öffentlich)':''} | ${r.zeit||'[Zeitraum]'} | ${r.pt?r.pt+' PT':'[Umfang]'} | ${r.h.join(', ')}`).join('\n')||'1 | [Projekt] | [Auftraggeber] | [Zeitraum] | [Umfang] | [Bezug]'}${L.length<n?`\n\nAchtung: ${n} Referenzen sinnvoll oder gefordert, ${L.length} passend gefunden. Lücke über Partner oder Eignungsleihe schließen.`:''}\n\nVor Abgabe prüfen: Freigabe zur Nennung beim Kunden, Ansprechpartner mit Kontaktdaten aus der Referenzliste in Google Drive ergänzen, Bezug zu den Mindestanforderungen je Referenz ausdrücklich herstellen.`;}
-  case 'team':return `PERSONALEINSATZKONZEPT\n\n${kopf}Rolle | Name | Schwerpunkt | Profil\nProjektleitung | ${team[0]?.n||'[Name]'} | ${team[0]?.rolle||''} | ${team[0]?.cv||'[CV]'}\n${team.slice(1).map(m=>`Fachberatung | ${m.n} | ${m.rolle} | ${m.cv}`).join('\n')}\nVertretung | [Name] | [Schwerpunkt] | [CV]\n\nVerfügbarkeit: Das Team steht ab Zuschlag mit [x] Personentagen pro Monat zur Verfügung.\nQualifikation: Die Berater bringen Erfahrung in ${(t.th||[]).join(', ')||'den ausgeschriebenen Themen'} mit, siehe beigefügte Profile.\nVertretungsregel: Bei Ausfall stellt ${F.name} gleichwertig qualifiziertes Personal nach Abstimmung mit dem Auftraggeber.\n\nCVs vor Abgabe auf die Ausschreibung zuschneiden: Projekte mit gleichem Thema nach oben, Zertifikate nennen.`;
+  case 'team':return `PERSONALEINSATZKONZEPT\n\n${kopf}${module(t).length?`Besetzung je Modul\nModul | Rolle | FINK-Berater\n${module(t).map(m=>`${m.n} | ${m.rolle} | ${m.team.slice(0,2).join(', ')||'[Partner oder Freelancer]'}`).join('\n')}\n\n`:''}Rolle | Name | Schwerpunkt | Profil\nProjektleitung | ${team[0]?.n||'[Name]'} | ${team[0]?.rolle||''} | ${team[0]?.cv||'[CV]'}\n${team.slice(1).map(m=>`Fachberatung | ${m.n} | ${m.rolle} | ${m.cv}`).join('\n')}\nVertretung | [Name] | [Schwerpunkt] | [CV]\n\nVerfügbarkeit: Das Team steht ab Zuschlag mit [x] Personentagen pro Monat zur Verfügung.\nQualifikation: Die Berater bringen Erfahrung in ${(t.th||[]).join(', ')||'den ausgeschriebenen Themen'} mit, siehe beigefügte Profile.\nVertretungsregel: Bei Ausfall stellt ${F.name} gleichwertig qualifiziertes Personal nach Abstimmung mit dem Auftraggeber.\n\nCVs vor Abgabe auf die Ausschreibung zuschneiden: Projekte mit gleichem Thema nach oben, Zertifikate nennen.`;
   case 'biege':return sg.k==='BIEGE'?`BIETERGEMEINSCHAFTSERKLÄRUNG\n\n${kopf}Mitglieder der Bietergemeinschaft:\n1. ${F.name}, ${ph(F.ort,'Ort')} (federführend)\n2. ${sg.p?.n||'[Partner]'}, [Ort]\n\nDie Mitglieder bilden für dieses Verfahren eine Bietergemeinschaft und haften im Auftragsfall gesamtschuldnerisch.\nBevollmächtigter Vertreter gegenüber dem Auftraggeber: ${F.name}, vertreten durch ${ph(F.gf,'Name')}.\nAufteilung der Leistungen: ${F.name}: ${(t.th||[]).join(', ')||'[Leistung]'} · ${sg.p?.n||'Partner'}: [Leistung]\n\nUnterschriften aller Mitglieder:${unter}\n\n______________________________\n${sg.p?.n||'[Partner]'}${hinweis}`
     :`VERPFLICHTUNGSERKLÄRUNG DES UNTERAUFTRAGNEHMERS\n\n${kopf}Unterauftragnehmer: ${sg.p?.n||'[Partner]'}, [Anschrift]\nHauptauftragnehmer: ${F.name}\n\nWir verpflichten uns, dem Bieter ${F.name} im Auftragsfall die folgenden Leistungen und Mittel zur Verfügung zu stellen: [Leistung, z. B. Rechenzentrum, Hardware, Lizenzen].\nAnteil am Auftrag: ca. [x] %.\nUnsere Eignungsnachweise liegen bei.\n\n[Ort, Datum]\n______________________________\n${sg.p?.n||'[Partner]'}${hinweis}`;
-  case 'preis':{const v=est.v||0,ps=S.psatz||1100,pt=v?Math.round(v/ps):0;
-    return `PREISBLATT: KALKULATIONSHILFE\n\n${kopf}Auftragswert (${est.est?'Schätzung':'laut Bekanntmachung'}): ${v?eur(v):'unbekannt'}\nProjekt-Tagessatz: ${eur(ps)} · daraus ca. ${pt.toLocaleString('de-DE')} Personentage\n\nPosition | Anteil | Personentage | Betrag\nAnalyse und Konzeption | 20 % | ${Math.round(pt*.2)} | ${eur(v*.2)}\nUmsetzung und Customizing | 45 % | ${Math.round(pt*.45)} | ${eur(v*.45)}\nTest und Go-Live | 20 % | ${Math.round(pt*.2)} | ${eur(v*.2)}\nSchulung und Hypercare | 10 % | ${Math.round(pt*.1)} | ${eur(v*.1)}\nProjektmanagement | 5 % | ${Math.round(pt*.05)} | ${eur(v*.05)}\n${lz.k==='mit'?'Lizenzen, Wartung, Subskription | separat | – | [Herstellerangebot]\n':''}\nPrüfen: Preis ist ${t.qual===false?'das einzige Zuschlagskriterium, also scharf kalkulieren':'nur ein Teil der Wertung, Qualität zählt mit'}. Reisekosten, Rabatte und Laufzeitoptionen gemäß Preisblatt der Vergabestelle eintragen.`;}
+  case 'preis':{const v=est.v||0,ps=TSX(t),ts=tagessatz(t),pt=v?Math.round(v/ps):0;
+    return `PREISBLATT: KALKULATIONSHILFE\n\n${kopf}Auftragswert (${est.est?'Schätzung':'laut Bekanntmachung'}): ${v?eur(v):'unbekannt'}\nEmpfohlener Mischsatz: ${eurD(ps)}${ts?` (Korridor ${eurD(ts.lo)} bis ${eurD(ts.hi)})`:''} · daraus ca. ${pt.toLocaleString('de-DE')} Personentage\n${ts?`\nTagessätze je Modul\nModul | Rolle | Markt | Angebot\n${ts.rows.map(m=>`${m.n} | ${m.rolle} | ${eurD(m.m[0])} bis ${eurD(m.m[2])} | ${eurD(m.rec)}`).join('\n')}\n${ts.f.length?'Begründung: '+ts.f.join(', ')+'\n':''}`:''}\nPosition | Anteil | Personentage | Betrag\nAnalyse und Konzeption | 20 % | ${Math.round(pt*.2)} | ${eur(v*.2)}\nUmsetzung und Customizing | 45 % | ${Math.round(pt*.45)} | ${eur(v*.45)}\nTest und Go-Live | 20 % | ${Math.round(pt*.2)} | ${eur(v*.2)}\nSchulung und Hypercare | 10 % | ${Math.round(pt*.1)} | ${eur(v*.1)}\nProjektmanagement | 5 % | ${Math.round(pt*.05)} | ${eur(v*.05)}\n${lz.k==='mit'?'Lizenzen, Wartung, Subskription | separat | – | [Herstellerangebot]\n':''}\nPrüfen: Preis ist ${t.qual===false?'das einzige Zuschlagskriterium, also scharf kalkulieren':'nur ein Teil der Wertung, Qualität zählt mit'}. Reisekosten, Rabatte und Laufzeitoptionen gemäß Preisblatt der Vergabestelle eintragen.`;}
   case 'schreiben':return `${vf.k==='TNW'?'ANSCHREIBEN ZUM TEILNAHMEANTRAG':'ANGEBOTSSCHREIBEN'}\n\n${bieter}An: ${t.org}\n${kopf}Sehr geehrte Damen und Herren,\n\nwir bedanken uns für die Möglichkeit, uns an diesem Verfahren zu beteiligen, und reichen ${vf.k==='TNW'?'unseren Teilnahmeantrag':'unser Angebot'} fristgerecht ein. ${F.name} begleitet seit vielen Jahren Projekte in ${(t.th||[]).join(', ')||'den ausgeschriebenen Themen'}, unter anderem für ${rf.slice(0,2).map(r=>r.kunde).filter(Boolean).join(' und ')||'[Referenzkunden]'}.\n\nAnlagen:\n${ul.D.map(d=>'- '+d.n).join('\n')}\n\nDas Angebot ist bis zum Ende der Bindefrist gültig. Ansprechpartner für Rückfragen: ${F.tel}, ${F.mail}.\n\nMit freundlichen Grüßen${unter}`;
   case 'konzept':return `${(titel||'Lösungs- und Umsetzungskonzept').toUpperCase()}: GLIEDERUNG\n\n${kopf}1. Ausgangslage und unser Verständnis\n   ${(t.txt||'').slice(0,400)}${(t.txt||'').length>400?' …':''}\n   [In eigenen Worten: Ziele des Auftraggebers, Rahmenbedingungen, Erfolgskriterien]\n\n2. Lösungsansatz\n${(t.th||[]).map(x=>`   - ${x}: ${(V[x]||V0).weg}`).join('\n')||'   - [Lösungsbausteine]'}\n\n3. Vorgehen und Phasen\n   Analyse und Feinkonzept · Umsetzung · Test und Abnahme · Go-Live · Hypercare und Übergabe in den Betrieb\n\n4. Projektorganisation und Team\n   ${team.map(m=>m.n+' ('+m.rolle+')').join(', ')||'[Team]'}${sg.k!=='ALLEIN'?` · ${sg.lab}${sg.p?' mit '+sg.p.n:''}`:''}\n\n5. Qualitätssicherung und Risikomanagement\n${ck.risk.length?ck.risk.map(r=>'   - Risiko: '+r+' → [Maßnahme]').join('\n'):'   - [Risiken und Maßnahmen]'}\n\n6. Referenzen mit gleichem Thema\n${rf.slice(0,3).map(r=>'   - '+refLab(r)).join('\n')||'   - [Referenzen]'}\n\n7. Zeitplan und Meilensteine\n\nTipp: Jedes Kapitel an den Wertungskriterien der Vergabestelle ausrichten und deren Begriffe wörtlich übernehmen.`;
   case 'avv':return `DATENSCHUTZ: AVV UND TOM\n\n${kopf}${bieter}- Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO: Muster der Vergabestelle verwenden, sonst FINK-Standard-AVV\n- Technische und organisatorische Maßnahmen: Zutritt, Zugang, Zugriff, Weitergabe, Eingabe, Verfügbarkeit, Trennung\n- Unterauftragsverarbeiter: ${sg.p?.n||'keine'} · Rechenzentrum: [Standort EU]\n- Datenschutzbeauftragter: [Name, Kontakt]`;
@@ -817,6 +824,62 @@ const refLab=r=>r.kunde?`${r.kunde}: ${r.t}${r.zeit?' ('+r.zeit+')':''}`:r.t;
 function teamFor(t){const th=specTh(t);
   return (INT.team||[]).map(m=>{const h=thOf(m.skills+' '+m.rolle).filter(x=>th.includes(x));return {...m,h,sc:h.length}}).filter(m=>m.h.length).sort((a,b)=>b.sc-a.sc).slice(0,3)}
 
+/* MODULE UND TAGESSÄTZE */
+let MODK=null;const MODC=new Map();
+const MKZ={S4:'S/4HANA',SCHUL:'Schulung',BASIS:'Basis/Betrieb',EAKTE:'E-Akte',XECM:'xECM',ARCH:'Archiv/ILM',PSM:'PSM-FM',FICA:'FI-CA',REFX:'RE-FX',ARIBA:'Ariba',SIGN:'Signavio',FIORI:'Fiori',INT:'CPI/Integration',KI:'Voicebot',ATL:'Jira/Confluence',HUB:'HubSpot',CRMX:'CRM',BPMX:'BPM',MW:'Middleware',FUHR:'Fuhrpark',NEP:'Neptune',EAMX:'EAM',ERECH:'E-Rechnung',GR:'Group Reporting',BW:'BW/SAC',SF:'SuccessFactors',PL:'Projektleitung',TRM:'Treasury',ISU:'IS-U',PM:'EAM/PM',EWM:'EWM'};
+function modInit(m){MODK=m;MODC.clear();const kr=s=>s?new RegExp('(^|[^\\p{L}])(?:'+s+')','iu'):null;
+  for(const L of [m.sap,m.andere])for(const x of L){x.kz=MKZ[x.k]||x.k;x.rc=x.code?new RegExp(x.code):null;x.rk=kr(x.kw);x.rs=new RegExp(x.skill,'i')}}
+const MODTH={'SAP VIM':['VIM','FI'],'SAP DRC':['DRC','FI','SD'],'SAP EAM/PM':['PM','MM'],'SAP BTP':['BTP','FIORI'],'SAP Archiv':['ARCH'],'SAP Integration Suite':['INT'],'Neptune':['FIORI']};
+const modTxt=t=>t.t+' '+(t.txt||'')+' '+(t.seltxt||'')+' '+(t.req||[]).join(' ');
+function module(t){
+  if(!MODK)return [];if(MODC.has(t.id))return MODC.get(t.id);
+  const x=modTxt(t),th=t.th||[],out=[],S0=MODK.sap,has=k=>out.some(o=>o.k===k);
+  const isSap=!/non[- ]?sap/i.test(x)&&(th.some(z=>/^SAP/.test(z))||/(^|[^A-Za-z])SAP([^A-Za-z]|$)|S\/4/.test(x));
+  if(isSap)for(const m of S0)if(m.rc?.test(x)||m.rk?.test(x))out.push({...m,src:'genannt'});
+  for(const m of MODK.andere)if(th.includes(m.th)&&m.rk.test(x))out.push({...m,src:'genannt'});
+  const add=(k,why,L=S0)=>{if(has(k))return;const m=L.find(z=>z.k===k);if(m)out.push({...m,src:'vermutet',why})};
+  if(isSap){
+    for(const z of th)(MODTH[z]||[]).forEach(k=>add(k,'typisch für '+z));
+    if(!out.some(o=>!['PL','SCHUL','S4'].includes(o.k))){
+      (btOf(t)==='oeff'?['FI','CO','PSM','MM']:['FI','CO','MM','SD']).forEach(k=>add(k,btOf(t)==='oeff'?'Kernmodule öffentlicher SAP-Kunden':'Kernmodule im SAP-Mittelstand'))}
+    if(has('S4')){add('FI','S/4-Projekte starten fast immer im Finanzwesen');add('ABAP','Eigenentwicklungen müssen angepasst werden')}
+    if(out.filter(o=>o.k!=='SCHUL').length>=3)add('PL','mehrere Module brauchen eine Projektleitung');
+  }else for(const z of th){const m=MODK.andere.find(a=>a.th===z);if(m)add(m.k,'Kernleistung im Thema '+z,MODK.andere)}
+  const tm=INT.team||[];
+  const r=out.map(m=>({...m,team:tm.filter(p=>m.rs.test(p.skills+' '+p.rolle)).map(p=>p.n)}));
+  MODC.set(t.id,r);return r;
+}
+const TSX=t=>tagessatz(t)?.mix||S.psatz||1100;
+const eurD=n=>Math.round(n).toLocaleString('de-DE')+' €';
+const LIEF=t=>/hardware|server|lizenz|softwarepflege|pflege und support|lieferung|wartungsvertrag|subskription/i.test(t.t)&&!/beratung|dienstleist|implement|einführung|migration|unterstützung|projekt|transformation|betrieb/i.test(t.t);
+const r10=v=>Math.round(v/10)*10;
+function tagessatz(t){
+  const M=module(t);if(!M.length||!MODK||LIEF(t))return null;
+  const F=MODK.faktoren,f=[],x=modTxt(t);let k=1;
+  const fx=(v,lab)=>{k*=v;f.push(`${lab} ${v<1?'−':'+'}${Math.round(Math.abs(v-1)*100)} %`)};
+  const pw=+((x.match(/preis\D{0,30}?(\d{2,3})\s?(%|prozent)/i)||[])[1]||0);
+  if(t.qual===false)fx(F.nurPreis,'nur der Preis zählt');else if(pw>=50&&pw<=100)fx(F.preisHoch,`Preis ${pw} % der Wertung`);else if(pw&&pw<=30)fx(F.preisNiedrig,`Preis nur ${pw} % der Wertung`);
+  const bt=btOf(t);if(bt==='oeff')fx(F.oeff,'öffentlicher Auftraggeber');else if(bt==='freelance')fx(F.freelance,'Freelancer-Markt');
+  const n=sim(t).n;if(n>=6)fx(F.vielWettbewerb,`ca. ${n} Wettbewerber`);else if(n<=3)fx(F.wenigWettbewerb,`nur ca. ${n} Wettbewerber`);
+  if(t.fa||/rahmen/i.test(t.t))fx(F.rahmen,'Rahmenvertrag mit Volumen');
+  const h=awOfBuyer(t);if(h.some(a=>a.winners.some(isFink)))fx(F.finkKunde,'FINK ist beim Kunden bekannt');else if(h.some(a=>a.th?.some(z=>(t.th||[]).includes(z))))fx(F.amtsinhaber,'Amtsinhaber im Thema');
+  const lf=F.land[ccOf(t)]??1;if(lf!==1)fx(lf,{CHE:'Schweizer Marktniveau',GBR:'UK-Marktniveau',AUT:'österreichisches Niveau'}[ccOf(t)]||'Länderniveau');
+  const rows=M.map(m=>({...m,rec:r10(Math.max(m.m[0]*.92,Math.min(m.m[2]*(lf>1?lf:1),m.m[1]*k)))}));
+  let sw=0,sv=0;for(const m of rows){const w=m.k==='PL'?.5:m.src==='genannt'?1:.6;sw+=w;sv+=w*m.rec}
+  const mix=r10(sv/sw),floor=S.tsMin||900;
+  return {rows,mix,lo:r10(mix*.95),hi:r10(mix*1.04),k,f,floor,under:mix<floor,gap:rows.filter(m=>!m.team.length)};
+}
+function modPill(t){const M=module(t);if(!M.length)return '';const g=M.filter(m=>m.src==='genannt'),L=(g.length?g:M).filter(m=>m.k!=='PL').slice(0,5),ts=tagessatz(t);if(!L.length)return '';
+  return `<span class="pill" title="${esc(M.map(m=>m.n+(m.src==='vermutet'?' (vermutet)':'')).join(' | '))}">Module: ${esc(L.map(m=>m.kz).join(' · '))}${g.length?'':' (vermutet)'}</span>${ts?`<span class="pill ${ts.under?'warn':'ok'}" title="Empfohlener Mischsatz, Korridor ${eurD(ts.lo)} bis ${eurD(ts.hi)}">≈ ${eurD(ts.mix)} / Tag</span>`:''}`}
+function modBox(t){
+  const ts=tagessatz(t);if(!ts)return '';
+  return `<div class="bw"><h3>Module und Tagessätze</h3>
+   <div class="grid2"><div class="fact"><span>Empfohlener Mischsatz zum Gewinnen</span><strong>${eurD(ts.mix)} pro Tag</strong><small>Verhandlungskorridor ${eurD(ts.lo)} bis ${eurD(ts.hi)}${ts.under?` · liegt unter Ihrer Untergrenze von ${eurD(ts.floor)}`:''}</small></div>
+    <div class="fact"><span>Warum dieser Satz</span><strong>${ts.k<1?'unter':ts.k>1?'über':'auf'} Marktmitte (${ts.k>=1?'+':'−'}${Math.round(Math.abs(ts.k-1)*100)} %)</strong><small>${esc(ts.f.join(' · ')||'keine Besonderheiten, Marktmitte ansetzen')}</small></div></div>
+   <div class="tw"><table class="mt"><thead><tr><th>Modul</th><th>Quelle</th><th>FINK-Berater</th><th>Markt</th><th>Angebot</th></tr></thead><tbody>${ts.rows.map(m=>`<tr><td><strong>${esc(m.n)}</strong><small>${esc(m.rolle)}</small></td><td>${m.src==='genannt'?'<span class="pill ok">genannt</span>':`<span class="pill" title="${esc(m.why||'')}">vermutet</span>`}</td><td>${m.team.length?esc(m.team.slice(0,2).map(n=>n.split(' ')[0]+' '+n.split(' ').at(-1)[0]+'.').join(', ')+(m.team.length>2?' +'+(m.team.length-2):'')):'<span class="pill warn">Partner oder Freelancer</span>'}</td><td class="nw">${eurD(m.m[0]).replace(' €','')}–${eurD(m.m[2])}</td><td class="nw"><strong>${eurD(m.rec)}</strong></td></tr>`).join('')}</tbody></table></div>
+   <p class="note" style="margin:0">${ts.gap.length?`Ohne eigenen Berater: ${esc(ts.gap.map(m=>m.kz).join(', '))}. Diese Rollen über den Partner oder Freelancer besetzen und mit Aufschlag kalkulieren. `:'Alle Module mit FINK-Beratern besetzbar. '}${esc(MODK.hinweis)}</p></div>`;
+}
+
 /* RADAR */
 function tbar(){
   agents();flLinks();
@@ -836,7 +899,7 @@ function radar(){
     <div class="score" style="--w:${t.f}%;--c:${fcol(t.f)}"><span>FINK ${t.f}</span><i></i>${amp(t.em[1],t.em[0])}<span class="pill ${t.em[1]}">${esc(t.em[0])}</span></div>
     <p class="why">${esc(t.em[2])}</p>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:estimate(t).v?`<span title="geschätzt">≈ ${eur(estimate(t).v)}</span>`:''}${verfahren(t).k==='TNW'?'<span class="pill warn">TNW</span>':''}${(()=>{const g=strategie(t);return g.k==='ALLEIN'?'':`<span class="pill ${g.k==='UAN'?'warn':'ok'}" title="${esc(g.p?g.p.n:'')}">${g.k==='GU'?'als GU':g.k==='BIEGE'?'Bietergemeinschaft':'als UAN'}${g.p?' · '+esc(g.p.n.slice(0,28)):''}</span>`})()}${(()=>{const u=bewertung(t).ul;return `<span class="pill ${u.lvl[1]}">Aufwand ${u.lvl[0]}</span><span class="pill">ca. ${u.D.length} Dok.</span>${u.lz.k==='mit'?'<span class="pill">mit Lizenzen</span>':''}`})()}${btOf(t)==='firma'?'<span class="pill">Unternehmen</span>':btOf(t)==='privat'?'<span class="pill ok">Private RFP</span>':btOf(t)==='freelance'?'<span class="pill ok">Freelancer</span>':''}<span>${t.pin?'Vorinformation vom '+dstr(new Date(t.published+'T00:00')):t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${isNew(t,S.lastSeen||'9')?'<span class="pill hot">neu</span>':''}${t.pin?'<span class="pill warn">Frühindikator</span>':''}${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${hsPill(hsMatch(t))}${(()=>{const m=teamFor(t);return m.length?`<span class="pill ok" title="${esc(m.map(x=>x.n+': '+x.rolle).join(' | '))}">Berater: ${esc(m.slice(0,2).map(x=>x.n.split(' ')[0]+' '+x.n.split(' ').at(-1)[0]+'.').join(', '))}${m.length>2?' +'+(m.length-2):''}</span>`:''})()}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:estimate(t).v?`<span title="geschätzt">≈ ${eur(estimate(t).v)}</span>`:''}${verfahren(t).k==='TNW'?'<span class="pill warn">TNW</span>':''}${(()=>{const g=strategie(t);return g.k==='ALLEIN'?'':`<span class="pill ${g.k==='UAN'?'warn':'ok'}" title="${esc(g.p?g.p.n:'')}">${g.k==='GU'?'als GU':g.k==='BIEGE'?'Bietergemeinschaft':'als UAN'}${g.p?' · '+esc(g.p.n.slice(0,28)):''}</span>`})()}${(()=>{const u=bewertung(t).ul;return `<span class="pill ${u.lvl[1]}">Aufwand ${u.lvl[0]}</span><span class="pill">ca. ${u.D.length} Dok.</span>${u.lz.k==='mit'?'<span class="pill">mit Lizenzen</span>':''}`})()}${btOf(t)==='firma'?'<span class="pill">Unternehmen</span>':btOf(t)==='privat'?'<span class="pill ok">Private RFP</span>':btOf(t)==='freelance'?'<span class="pill ok">Freelancer</span>':''}<span>${t.pin?'Vorinformation vom '+dstr(new Date(t.published+'T00:00')):t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${isNew(t,S.lastSeen||'9')?'<span class="pill hot">neu</span>':''}${t.pin?'<span class="pill warn">Frühindikator</span>':''}${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${hsPill(hsMatch(t))}${(()=>{const m=teamFor(t);return m.length?`<span class="pill ok" title="${esc(m.map(x=>x.n+': '+x.rolle).join(' | '))}">Berater: ${esc(m.slice(0,2).map(x=>x.n.split(' ')[0]+' '+x.n.split(' ').at(-1)[0]+'.').join(', '))}${m.length>2?' +'+(m.length-2):''}</span>`:''})()}${modPill(t)}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -849,6 +912,7 @@ function tDetail(t){
    <div class="btns">${t.pin?'<span class="pill warn">Geplant · Vorinformation</span>':t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
     ${entscheidung(t)}
+    ${modBox(t)}
     <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):estimate(t).v?'≈ '+eur(estimate(t).v)+' (Schätzung)':'nicht angegeben'],['Angebotsfrist',t.pin?'noch nicht festgelegt':dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
     <details class="more"><summary>Bewertung im Detail: FINK-Score, Auftragswert, Verfahren, Dokumente, Partner, Referenzen, Wettbewerb</summary>
     <div><h3>FINK-Score: ${t.f} von 100</h3><div class="fb">${t.fb.map(([k,m,v,w])=>`<div><span>${esc(k)}</span><i style="--w:${Math.round(100*v/m)}%"></i><b>${v}/${m}</b><small>${esc(w)}</small></div>`).join('')}</div></div>
@@ -1038,7 +1102,7 @@ function bwBox(t){
      ['Partner',pn.urteil[0],pn.urteil[2]],
      ['Zuschlagskriterien',t.src==='Privat'?'frei verhandelbar':t.qual===true?'Preis und Qualität':t.qual===false?'nur Preis':'nicht in den Daten',t.qual===true?'Konzepte entscheiden mit':t.qual===false?'Preis entscheidet allein':''],
      ['Gewinnchance (Simulator)',`ca. ${Math.round(sm.p*100)} %`,`bei rund ${sm.n} Wettbewerbern${sm.v?' · lohnt ab '+Math.round(sm.breakEven*100)+' %':''}`],
-     ['Preisbeispiel',est.v?`ca. ${Math.round(est.v/(S.psatz||1100)).toLocaleString('de-DE')} Beratertage`:'nicht berechenbar',est.v?`${eur(est.v)} geteilt durch ${eur(S.psatz||1100)} Projekt-Tagessatz${est.v/(S.psatz||1100)>2000?' · eher Lizenz- oder Rahmenvolumen':''}`:''],
+     ['Preisbeispiel',est.v?`ca. ${Math.round(est.v/TSX(t)).toLocaleString('de-DE')} Beratertage`:'nicht berechenbar',est.v?`${eur(est.v)} geteilt durch ${eurD(TSX(t))} empfohlenen Mischsatz${est.v/TSX(t)>2000?' · eher Lizenz- oder Rahmenvolumen':''}`:''],
      ['Erwarteter Deckungsbeitrag',sm.v?(sm.db>=0?'+ ':'− ')+eur(Math.abs(sm.db)):'nicht berechenbar',`Angebotskosten ${eur(sm.cost)} (${ul.pt.toLocaleString('de-DE')} PT × ${eur(S.tsatz||0)}), Marge ${S.marge||0} %`],
      ['Passende Referenzen',allRefs().length?`${rf.length}${ul.refs?' bei '+ul.refs+' geforderten':''}`:'keine hinterlegt',allRefs().length?(rf.length?(rf.filter(r=>r.oeff).length+' davon öffentliche Auftraggeber'):'keine Referenz im Thema'):'im Zielkundenprofil eintragen']].map(([a,b,c])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('')}</div>
    ${rf.length||tm.length?`<div class="grid2">
@@ -1190,7 +1254,7 @@ function profil(){
   $('#minvol').value=S.prof.minvol;
   const Fm=firma();$('#firma').innerHTML=FIRMA_F.map(([k,l])=>`<label>${esc(l)} <input type="text" data-firma="${k}" value="${esc(Fm[k]||'')}"></label>`).join('');
   if(document.activeElement!==$('#refs'))$('#refs').value=(S.refs||[]).join('\n');
-  $('#tsatz').value=S.tsatz??1000;$('#marge').value=S.marge??20;
+  $('#tsatz').value=S.tsatz??1000;$('#tsmin').value=S.tsMin??900;$('#marge').value=S.marge??20;
   if(document.activeElement!==$('#partners'))$('#partners').value=(S.partners||[]).map(p=>p.n+': '+p.k.join(', ')).join('\n');
 }
 
@@ -1318,6 +1382,7 @@ $('#regs').onchange=e=>{const r=e.target.dataset.reg;S.prof.regs=e.target.checke
 $('#firma').onchange=e=>{const k=e.target.dataset.firma;if(!k)return;S.firma={...(S.firma||{}),[k]:e.target.value.trim()};save();toast('Firmendaten gespeichert')};
 $('#refs').onchange=e=>{S.refs=e.target.value.split('\n').map(x=>x.trim()).filter(Boolean);all();toast(`${S.refs.length} Referenzen gespeichert`)};
 $('#tsatz').onchange=e=>{S.tsatz=Math.max(0,+e.target.value||0);all()};
+$('#tsmin').onchange=e=>{S.tsMin=Math.max(0,+e.target.value||0);all()};
 $('#marge').onchange=e=>{S.marge=Math.max(0,Math.min(100,+e.target.value||0));all()};
 $('#partners').onchange=e=>{S.partners=e.target.value.split('\n').map(l=>l.split(':')).filter(a=>a[0].trim()).map(([n,k=''])=>({n:n.trim(),k:k.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)}));all();toast(`${S.partners.length} Partner gespeichert`)};
 $('#minvol').onchange=e=>{S.prof.minvol=Math.max(0,+e.target.value||0);all()};

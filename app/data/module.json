@@ -1,0 +1,637 @@
+{
+ "stand": "2026-12",
+ "hinweis": "Marktspannen sind Richtwerte für Beratertage (netto, 8 h) im DACH-Markt, Schwerpunkt öffentliche Auftraggeber. Mit eigenen Gewinn- und Verlustpreisen kalibrieren.",
+ "sap": [
+  {
+   "k": "S4",
+   "n": "S/4HANA-Transformation und Architektur",
+   "code": "",
+   "kw": "s/?4\\s?hana|s4h|conversion|brownfield|greenfield|bluefield|rise with sap|grow with sap|migration.{0,40}(ecc|r/3)|(ecc|r/3).{0,40}migration",
+   "rolle": "Lösungsarchitekt S/4HANA",
+   "m": [
+    1250,
+    1380,
+    1550
+   ],
+   "skill": "S/4HANA"
+  },
+  {
+   "k": "FI",
+   "n": "Finanzbuchhaltung (FI)",
+   "code": "(?<![A-Za-z])(FI|FICO|FI/CO|FI-CO)(?![A-Za-z])",
+   "kw": "finanzbuchhaltung|hauptbuch|kreditorenbuchhaltung|debitorenbuchhaltung|anlagenbuchhaltung|financial accounting|sap financ",
+   "rolle": "Berater SAP FI",
+   "m": [
+    1050,
+    1180,
+    1350
+   ],
+   "skill": "SAP FI"
+  },
+  {
+   "k": "CO",
+   "n": "Controlling (CO)",
+   "code": "(?<![A-Za-z])(CO|FICO|FI/CO|FI-CO|CO-PA)(?![A-Za-z0-9])",
+   "kw": "kostenrechnung|kostenstellen|controlling|ergebnisrechnung|profit.?center",
+   "rolle": "Berater SAP CO",
+   "m": [
+    1050,
+    1180,
+    1350
+   ],
+   "skill": "SAP CO"
+  },
+  {
+   "k": "PSM",
+   "n": "Haushaltsmanagement PSM-FM / Kameralistik / Doppik",
+   "code": "(?<![A-Za-z])(PSM|PSM-FM|FI-FM|IS-PS)(?![A-Za-z])",
+   "kw": "haushaltsmanagement|haushaltsplan|haushaltswesen|haushaltsvollzug|kameral|doppik|mittelbewirtschaftung|funds management|public sector management",
+   "rolle": "Berater SAP PSM-FM",
+   "m": [
+    1100,
+    1250,
+    1400
+   ],
+   "skill": "PSM|Funds Management|Haushalt"
+  },
+  {
+   "k": "FICA",
+   "n": "Vertragskontokorrent FI-CA / PSCD",
+   "code": "(?<![A-Za-z])(FI-CA|PSCD|FICA)(?![A-Za-z])",
+   "kw": "vertragskontokorrent|abgabenmanagement|steuern und abgaben",
+   "rolle": "Berater SAP FI-CA/PSCD",
+   "m": [
+    1150,
+    1280,
+    1450
+   ],
+   "skill": "FI-CA|PSCD"
+  },
+  {
+   "k": "MM",
+   "n": "Materialwirtschaft und Einkauf (MM)",
+   "code": "(?<![A-Za-z])(MM|SAP MM)(?![A-Za-z])",
+   "kw": "materialwirtschaft|einkaufsprozess|bestellwesen|bestellanforderung|procurement|purchase to pay|p2p",
+   "rolle": "Berater SAP MM",
+   "m": [
+    1000,
+    1130,
+    1300
+   ],
+   "skill": "SAP MM"
+  },
+  {
+   "k": "SD",
+   "n": "Vertrieb und Fakturierung (SD)",
+   "code": "(?<![A-Za-z])(SD|SAP SD|O2C)(?![A-Za-z])",
+   "kw": "vertrieb und fakturierung|fakturierung|auftragsabwicklung|order to cash|sales and distribution",
+   "rolle": "Berater SAP SD",
+   "m": [
+    1000,
+    1130,
+    1300
+   ],
+   "skill": "SAP SD|O2C"
+  },
+  {
+   "k": "PP",
+   "n": "Produktionsplanung (PP)",
+   "code": "(?<![A-Za-z])(PP|PP-PI)(?![A-Za-z])",
+   "kw": "produktionsplanung|fertigungssteuerung|production planning",
+   "rolle": "Berater SAP PP",
+   "m": [
+    1000,
+    1130,
+    1300
+   ],
+   "skill": "SAP PP"
+  },
+  {
+   "k": "PM",
+   "n": "Instandhaltung EAM / PM",
+   "code": "(?<![A-Za-z])(PM|EAM|SAP PM|SAP EAM)(?![A-Za-z])",
+   "kw": "instandhaltung|asset management|wartungsplanung|plant maintenance",
+   "rolle": "Berater SAP EAM/PM",
+   "m": [
+    1000,
+    1150,
+    1300
+   ],
+   "skill": "SAP PM|EAM"
+  },
+  {
+   "k": "PS",
+   "n": "Projektsystem (PS)",
+   "code": "(?<![A-Za-z])(SAP PS|PS-Modul)(?![A-Za-z])",
+   "kw": "projektsystem|investitionsmanagement|im/ps|projektcontrolling",
+   "rolle": "Berater SAP PS",
+   "m": [
+    1050,
+    1180,
+    1350
+   ],
+   "skill": "SAP PS"
+  },
+  {
+   "k": "QM",
+   "n": "Qualitätsmanagement (QM)",
+   "code": "(?<![A-Za-z])(QM|SAP QM)(?![A-Za-z])",
+   "kw": "qualitätsmanagement|qualitätsprüfung",
+   "rolle": "Berater SAP QM",
+   "m": [
+    1000,
+    1120,
+    1250
+   ],
+   "skill": "SAP QM"
+  },
+  {
+   "k": "EWM",
+   "n": "Lager und Logistik (EWM/WM)",
+   "code": "(?<![A-Za-z])(EWM|WM)(?![A-Za-z])",
+   "kw": "lagerverwaltung|extended warehouse|lagerlogistik|warehouse",
+   "rolle": "Berater SAP EWM",
+   "m": [
+    1100,
+    1230,
+    1400
+   ],
+   "skill": "EWM"
+  },
+  {
+   "k": "TM",
+   "n": "Transportmanagement (TM)",
+   "code": "(?<![A-Za-z])(SAP TM)(?![A-Za-z])",
+   "kw": "transportmanagement|transportation management",
+   "rolle": "Berater SAP TM",
+   "m": [
+    1100,
+    1250,
+    1400
+   ],
+   "skill": "SAP TM"
+  },
+  {
+   "k": "HCM",
+   "n": "Personalwirtschaft HCM / Abrechnung",
+   "code": "(?<![A-Za-z])(HCM|SAP HR|HR)(?![A-Za-z])",
+   "kw": "personalwirtschaft|personalabrechnung|entgeltabrechnung|zeitwirtschaft|personaladministration|bezügeabrechnung|tvöd|human capital",
+   "rolle": "Berater SAP HCM",
+   "m": [
+    1050,
+    1200,
+    1350
+   ],
+   "skill": "HCM|HR"
+  },
+  {
+   "k": "SF",
+   "n": "SuccessFactors",
+   "code": "",
+   "kw": "successfactors|employee central|sap sf",
+   "rolle": "Berater SuccessFactors",
+   "m": [
+    1100,
+    1230,
+    1400
+   ],
+   "skill": "SuccessFactors"
+  },
+  {
+   "k": "ISU",
+   "n": "Versorgungswirtschaft IS-U / Utilities",
+   "code": "(?<![A-Za-z])(IS-U|ISU|IS-Utilities)(?![A-Za-z])",
+   "kw": "versorgungswirtschaft|energieabrechnung|sap utilities|zählerstand|marktkommunikation",
+   "rolle": "Berater SAP IS-U",
+   "m": [
+    1150,
+    1300,
+    1450
+   ],
+   "skill": "IS-U"
+  },
+  {
+   "k": "REFX",
+   "n": "Immobilienmanagement RE-FX",
+   "code": "(?<![A-Za-z])(RE-FX|REFX|RE FX)(?![A-Za-z])",
+   "kw": "immobilienmanagement|flexible real estate|mietvertragsverwaltung|liegenschaft",
+   "rolle": "Berater SAP RE-FX",
+   "m": [
+    1050,
+    1180,
+    1350
+   ],
+   "skill": "RE-FX"
+  },
+  {
+   "k": "TRM",
+   "n": "Treasury und Cash Management",
+   "code": "(?<![A-Za-z])(TRM)(?![A-Za-z])",
+   "kw": "treasury|cash management|liquiditätsplanung|zahlungsverkehr|bank communication",
+   "rolle": "Berater SAP Treasury",
+   "m": [
+    1200,
+    1330,
+    1500
+   ],
+   "skill": "Treasury"
+  },
+  {
+   "k": "GR",
+   "n": "Konsolidierung Group Reporting / BPC",
+   "code": "(?<![A-Za-z])(BPC|BCS)(?![A-Za-z])",
+   "kw": "group reporting|konsolidierung|konzernabschluss|gesamtabschluss",
+   "rolle": "Berater SAP Group Reporting",
+   "m": [
+    1150,
+    1300,
+    1450
+   ],
+   "skill": "Group Reporting|BPC"
+  },
+  {
+   "k": "BW",
+   "n": "Reporting BW/4HANA, SAC, Datasphere",
+   "code": "(?<![A-Za-z])(BW|BW/4|SAC|BI)(?![A-Za-z])",
+   "kw": "business warehouse|bw/4hana|analytics cloud|datasphere|data warehouse|berichtswesen",
+   "rolle": "Berater SAP Analytics",
+   "m": [
+    1000,
+    1150,
+    1300
+   ],
+   "skill": "BW|SAC|Analytics|Datasphere"
+  },
+  {
+   "k": "MDG",
+   "n": "Stammdaten MDG",
+   "code": "(?<![A-Za-z])(MDG)(?![A-Za-z])",
+   "kw": "master data governance|stammdatenmanagement|stammdaten",
+   "rolle": "Berater SAP MDG",
+   "m": [
+    1100,
+    1250,
+    1400
+   ],
+   "skill": "MDG"
+  },
+  {
+   "k": "GRC",
+   "n": "Berechtigungen, GRC, Security",
+   "code": "(?<![A-Za-z])(GRC|IAG|IAM)(?![A-Za-z])",
+   "kw": "berechtigung|rollenkonzept|sap security|access control|identity",
+   "rolle": "Berater SAP Berechtigungen",
+   "m": [
+    1050,
+    1180,
+    1350
+   ],
+   "skill": "GRC|Berechtigung|Security"
+  },
+  {
+   "k": "BASIS",
+   "n": "Basis, Betrieb, Hosting",
+   "code": "(?<![A-Za-z])(AMS)(?![A-Za-z])",
+   "kw": "sap.?basis|systembetrieb|managed service|hosting|rechenzentrum|application management|betriebsunterstützung|2nd.level|3rd.level",
+   "rolle": "SAP Basis / Betrieb",
+   "m": [
+    900,
+    1030,
+    1180
+   ],
+   "skill": "Basis|Betrieb"
+  },
+  {
+   "k": "ABAP",
+   "n": "Entwicklung ABAP, Formulare, RAP",
+   "code": "(?<![A-Za-z])(ABAP|RAP|CDS|Adobe Forms|SmartForms)(?![A-Za-z])",
+   "kw": "eigenentwicklung|abap-entwicklung|schnittstellenprogrammierung",
+   "rolle": "Entwickler ABAP",
+   "m": [
+    850,
+    980,
+    1120
+   ],
+   "skill": "ABAP"
+  },
+  {
+   "k": "FIORI",
+   "n": "Oberflächen Fiori / UI5",
+   "code": "(?<![A-Za-z])(UI5|SAPUI5|Fiori)(?![A-Za-z])",
+   "kw": "benutzeroberfläche|launchpad",
+   "rolle": "Entwickler Fiori/UI5",
+   "m": [
+    900,
+    1050,
+    1200
+   ],
+   "skill": "UI5|Fiori"
+  },
+  {
+   "k": "BTP",
+   "n": "SAP BTP, Build, CAP",
+   "code": "(?<![A-Za-z])(BTP|CAP|SCP)(?![A-Za-z])",
+   "kw": "business technology platform|sap build|low.?code|side.?by.?side|cloud platform",
+   "rolle": "Berater SAP BTP",
+   "m": [
+    1000,
+    1150,
+    1300
+   ],
+   "skill": "BTP|Build"
+  },
+  {
+   "k": "INT",
+   "n": "Integration Suite, CPI, PI/PO",
+   "code": "(?<![A-Za-z])(CPI|PI/PO|IDoc|EDI)(?![A-Za-z])",
+   "kw": "integration suite|schnittstelle|middleware|process integration|api management",
+   "rolle": "Berater SAP Integration",
+   "m": [
+    1000,
+    1150,
+    1300
+   ],
+   "skill": "Integration Suite|CPI|Middleware"
+  },
+  {
+   "k": "VIM",
+   "n": "Rechnungseingang VIM / OpenText",
+   "code": "(?<![A-Za-z])(VIM)(?![A-Za-z])",
+   "kw": "vendor invoice|rechnungseingang|rechnungsworkflow|eingangsrechnung|business center",
+   "rolle": "Berater SAP VIM",
+   "m": [
+    1050,
+    1180,
+    1330
+   ],
+   "skill": "VIM"
+  },
+  {
+   "k": "DRC",
+   "n": "E-Rechnung, DRC, XRechnung",
+   "code": "(?<![A-Za-z])(DRC|PEPPOL|ZUGFeRD)(?![A-Za-z])",
+   "kw": "e-rechnung|xrechnung|document and reporting compliance|elektronische rechnung",
+   "rolle": "Berater SAP DRC",
+   "m": [
+    1050,
+    1180,
+    1330
+   ],
+   "skill": "DRC|E-Rechnung"
+  },
+  {
+   "k": "ARCH",
+   "n": "Archivierung, ILM, DMS",
+   "code": "(?<![A-Za-z])(ILM|DMS|ArchiveLink)(?![A-Za-z])",
+   "kw": "archivierung|datenarchiv|information lifecycle|aufbewahrung|dokumentenmanagement",
+   "rolle": "Berater SAP Archivierung",
+   "m": [
+    1000,
+    1130,
+    1280
+   ],
+   "skill": "Archiv|ILM|OpenText|ECM"
+  },
+  {
+   "k": "ARIBA",
+   "n": "Ariba / Beschaffungsplattform",
+   "code": "",
+   "kw": "ariba|fieldglass|business network",
+   "rolle": "Berater SAP Ariba",
+   "m": [
+    1100,
+    1250,
+    1400
+   ],
+   "skill": "Ariba"
+  },
+  {
+   "k": "CX",
+   "n": "CRM / CX / Service Cloud",
+   "code": "(?<![A-Za-z])(C4C|CX|CRM)(?![A-Za-z])",
+   "kw": "sales cloud|service cloud|customer experience|kundenservice",
+   "rolle": "Berater SAP CX",
+   "m": [
+    1000,
+    1150,
+    1300
+   ],
+   "skill": "CRM|CX"
+  },
+  {
+   "k": "SIGN",
+   "n": "Prozessmanagement Signavio / LeanIX",
+   "code": "",
+   "kw": "signavio|leanix|process mining|prozessmodell|prozessanalyse",
+   "rolle": "Berater Signavio/BPM",
+   "m": [
+    1050,
+    1180,
+    1350
+   ],
+   "skill": "Signavio|BPM"
+  },
+  {
+   "k": "PL",
+   "n": "Projektleitung und PMO",
+   "code": "(?<![A-Za-z])(PMO)(?![A-Za-z])",
+   "kw": "projektleitung|projektmanagement|projektsteuerung|gesamtprojektleitung",
+   "rolle": "Projektleitung",
+   "m": [
+    1150,
+    1300,
+    1450
+   ],
+   "skill": "Projektleitung|Projektmanagement"
+  },
+  {
+   "k": "SCHUL",
+   "n": "Schulung, Test, Hypercare",
+   "code": "",
+   "kw": "schulung|training|anwenderbetreuung|testmanagement|hypercare|key.?user",
+   "rolle": "Trainer / Testmanager",
+   "m": [
+    850,
+    980,
+    1120
+   ],
+   "skill": "Schulung|Test"
+  }
+ ],
+ "andere": [
+  {
+   "k": "XECM",
+   "th": "OpenText",
+   "n": "OpenText Extended ECM / Content Server",
+   "kw": "opentext|extended ecm|xecm|content server|documentum",
+   "rolle": "Berater OpenText",
+   "m": [
+    1000,
+    1150,
+    1300
+   ],
+   "skill": "OpenText|ECM"
+  },
+  {
+   "k": "EAKTE",
+   "th": "OpenText",
+   "n": "E-Akte, DMS, Workflow",
+   "kw": "e-akte|elektronische akte|dms|dokumentenmanagement|vorgangsbearbeitung",
+   "rolle": "Berater DMS/E-Akte",
+   "m": [
+    900,
+    1050,
+    1200
+   ],
+   "skill": "ECM|DMS|OpenText"
+  },
+  {
+   "k": "ATL",
+   "th": "Atlassian",
+   "n": "Atlassian Jira / Confluence",
+   "kw": "jira|confluence|atlassian|jsm|service management",
+   "rolle": "Berater Atlassian",
+   "m": [
+    900,
+    1030,
+    1180
+   ],
+   "skill": "Atlassian|Jira"
+  },
+  {
+   "k": "HUB",
+   "th": "HubSpot",
+   "n": "HubSpot CRM / Marketing",
+   "kw": "hubspot|marketing automation",
+   "rolle": "Berater HubSpot",
+   "m": [
+    850,
+    980,
+    1120
+   ],
+   "skill": "HubSpot"
+  },
+  {
+   "k": "CRMX",
+   "th": "CRM",
+   "n": "CRM-Einführung (Dynamics, Salesforce u. a.)",
+   "kw": "crm|dynamics|salesforce|kundenbeziehung",
+   "rolle": "Berater CRM",
+   "m": [
+    950,
+    1080,
+    1230
+   ],
+   "skill": "CRM"
+  },
+  {
+   "k": "BPMX",
+   "th": "BPM",
+   "n": "Prozessmanagement und Prozessmodellierung",
+   "kw": "bpmn|prozessmanagement|prozessmodell|signavio|aris",
+   "rolle": "Berater BPM",
+   "m": [
+    950,
+    1100,
+    1250
+   ],
+   "skill": "BPM|Signavio"
+  },
+  {
+   "k": "MW",
+   "th": "Middleware",
+   "n": "Middleware und Schnittstellen",
+   "kw": "middleware|esb|schnittstellenplattform|api.?management|integrationsplattform",
+   "rolle": "Berater Integration",
+   "m": [
+    950,
+    1080,
+    1230
+   ],
+   "skill": "Middleware|Integration"
+  },
+  {
+   "k": "KI",
+   "th": "KI-Telefonassistenz",
+   "n": "KI-Telefonassistenz / Voicebot",
+   "kw": "voicebot|telefonassist|sprachdialog|chatbot|künstliche intelligenz|ki-gestützt|ki-basiert",
+   "rolle": "Berater KI / Voicebot",
+   "m": [
+    950,
+    1100,
+    1250
+   ],
+   "skill": "KI|Voice"
+  },
+  {
+   "k": "FUHR",
+   "th": "Fuhrparksoftware",
+   "n": "Fuhrparkmanagement-Software",
+   "kw": "fuhrpark|flotten|fahrzeugverwaltung",
+   "rolle": "Berater Fuhrpark",
+   "m": [
+    850,
+    980,
+    1120
+   ],
+   "skill": "Fuhrpark"
+  },
+  {
+   "k": "NEP",
+   "th": "Neptune",
+   "n": "Neptune DXP / Apps",
+   "kw": "neptune|dxp|mobile app",
+   "rolle": "Entwickler Neptune",
+   "m": [
+    950,
+    1080,
+    1230
+   ],
+   "skill": "Neptune"
+  },
+  {
+   "k": "EAMX",
+   "th": "EAM",
+   "n": "Instandhaltung / EAM-Software",
+   "kw": "instandhaltung|asset management|wartungsplanung",
+   "rolle": "Berater EAM",
+   "m": [
+    900,
+    1050,
+    1200
+   ],
+   "skill": "EAM|PM"
+  },
+  {
+   "k": "ERECH",
+   "th": "E-Rechnung",
+   "n": "E-Rechnung / XRechnung",
+   "kw": "e-rechnung|xrechnung|zugferd|peppol",
+   "rolle": "Berater E-Rechnung",
+   "m": [
+    950,
+    1080,
+    1230
+   ],
+   "skill": "E-Rechnung|DRC"
+  }
+ ],
+ "faktoren": {
+  "nurPreis": 0.92,
+  "preisHoch": 0.95,
+  "preisNiedrig": 1.02,
+  "oeff": 0.96,
+  "freelance": 0.85,
+  "vielWettbewerb": 0.96,
+  "wenigWettbewerb": 1.03,
+  "rahmen": 0.96,
+  "amtsinhaber": 0.97,
+  "finkKunde": 1.03,
+  "land": {
+   "CHE": 1.4,
+   "GBR": 1.1,
+   "AUT": 0.98,
+   "DEU": 1
+  }
+ }
+}
