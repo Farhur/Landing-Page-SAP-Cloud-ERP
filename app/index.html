@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signalwerk Vertriebsradar</title>
-<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED, nationalen Vergabeportalen wie DTVP und simap.ch (Deutschland, Österreich, Schweiz), Themenfiltern für SAP, OpenText, Fuhrparksoftware, CRM, BPM, EAM und KI-Telefonassistenz, Match-Score und Go/No-Go-Check, Ausschreibungen aus Österreich (Kerndaten) und UK (Find a Tender), ein FINK-Score von 0 bis 100 mit Aufschlüsselung, ein Wettbewerbsarchiv mit über 1.800 Zuschlägen (wer hat welche Ausschreibung gewonnen), ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
+<meta name="claude:search" content="Signalwerk ist die Ausschreibungsplattform und das Vertriebsradar für das ganze Portfolio von FINK IT und FINK Digital (SAP, OpenText, Fuhrparksoftware, CRM, BPM, EAM, KI-Telefonassistenz): ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED, nationalen Vergabeportalen wie DTVP und simap.ch (Deutschland, Österreich, Schweiz), Themenfiltern für SAP, OpenText, Fuhrparksoftware, CRM, BPM, EAM und KI-Telefonassistenz, Match-Score und Go/No-Go-Check, Ausschreibungen aus Österreich (Kerndaten) und UK (Find a Tender), ein FINK-Score von 0 bis 100 mit Aufschlüsselung, ein Wettbewerbsarchiv mit über 1.800 Zuschlägen (wer hat welche Ausschreibung gewonnen), ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -136,7 +136,7 @@ tbody tr{cursor:pointer}
   <div class="top">
     <div class="brand">
       <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="#fff" stroke-width="2.5" opacity=".5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#fff" stroke-width="2.5" opacity=".8"/><path d="M20 20 L34 9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="25" r="3.5" fill="#fff"/></svg>
-      <div><h1>Signalwerk</h1><p>Ausschreibungen und Kaufsignale für SAP Cloud ERP, an einem Ort</p></div>
+      <div><h1>Signalwerk</h1><p>Ausschreibungen und Kaufsignale für das ganze Portfolio von FINK IT und FINK Digital</p></div>
     </div>
     <input id="q" type="search" placeholder="Suchen: Behörde, Firma, Stichwort" aria-label="Suchen">
   </div>
@@ -156,7 +156,7 @@ tbody tr{cursor:pointer}
     <div class="bar">
       <label>Region <select id="f-reg"></select></label>
       <label>Min. FINK-Score <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
-      <label>Sortierung <select id="f-sort"><option value="score">FINK-Score</option><option value="match">ERP-Match</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
+      <label>Sortierung <select id="f-sort"><option value="score">FINK-Score</option><option value="match">Profil-Match</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
       <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="AT">Österreich national (Kerndaten)</option><option value="UK">UK (Find a Tender)</option><option value="Demo">Beispiele</option></select></label>
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
@@ -170,6 +170,7 @@ tbody tr{cursor:pointer}
   <section id="v-leads" hidden>
     <div class="bar">
       <label>Signal <select id="f-sig"><option value="">alle</option></select></label>
+      <label>FINK-Thema <select id="f-lth"><option value="">alle</option></select></label>
       <label>Branche <select id="f-br"><option value="">alle</option></select></label>
       <button class="btn" id="csv">Leads als CSV kopieren</button>
       <span class="note">Beispieldaten, fiktive Unternehmen</span>
@@ -276,25 +277,44 @@ const TENDERS=[
 ];
 
 const LEADS=[
- {id:'L-01',n:'Kessler Antriebstechnik GmbH',br:'Maschinenbau',reg:'Bayern',ma:640,um:'120 Mio. €',sys:'SAP ECC 6.0',
-  s:[{d:-3,k:'Stellenanzeige',t:'Sucht "SAP S/4HANA Projektleiter (m/w/d)" für Transformationsprogramm'},{d:-21,k:'Personalwechsel',t:'Neuer CFO seit Oktober, vorher Finanzleitung bei einem Konzern mit Cloud-ERP'},{d:-60,k:'Wartungsende',t:'ECC-Mainstream-Wartung endet 2027, kein Migrationspartner bekannt'}]},
- {id:'L-02',n:'Nordlicht Logistik AG',br:'Logistik',reg:'Hamburg',ma:1100,um:'310 Mio. €',sys:'Eigenentwicklung',
-  s:[{d:-5,k:'Expansion',t:'Neuer Standort in Polen angekündigt, Mehrgesellschaftsfähigkeit gefragt'},{d:-14,k:'Stellenanzeige',t:'Sucht "ERP-Architekt Cloud" und "Head of Finance Systems"'}]},
- {id:'L-03',n:'Brauhaus Ebner KG',br:'Lebensmittel',reg:'Bayern',ma:180,um:'38 Mio. €',sys:'SAP Business One',
-  s:[{d:-9,k:'Wachstum',t:'Übernahme einer zweiten Brauerei, Konsolidierung der Buchhaltung offen'},{d:-40,k:'Stellenanzeige',t:'Sucht Controller mit "Erfahrung in ERP-Einführung"'}]},
- {id:'L-04',n:'Medivo Laborsysteme GmbH',br:'Medizintechnik',reg:'Baden-Württemberg',ma:420,um:'95 Mio. €',sys:'Microsoft Dynamics NAV',
-  s:[{d:-2,k:'Finanzierung',t:'Series-C-Runde über 45 Mio. € abgeschlossen, Internationalisierung geplant'},{d:-30,k:'Compliance',t:'MDR-Rückverfolgbarkeit verlangt Chargenverwaltung im ERP'}]},
- {id:'L-05',n:'Feldmann Kunststoffe GmbH',br:'Kunststofftechnik',reg:'NRW',ma:310,um:'72 Mio. €',sys:'SAP ECC 6.0',
-  s:[{d:-12,k:'Wartungsende',t:'IT-Leiter spricht im Fachartikel über "ERP-Entscheidung bis Mitte 2027"'},{d:-25,k:'Event',t:'Hat Webinar zu "RISE with SAP" besucht'}]},
- {id:'L-06',n:'Lindqvist Food GmbH',br:'Lebensmittel',reg:'Niedersachsen',ma:520,um:'140 Mio. €',sys:'Infor',
-  s:[{d:-45,k:'Personalwechsel',t:'Neue CIO, Fokus laut Profil: "Cloud first, Standard vor Individual"'}]},
- {id:'L-07',n:'Hanse Elektro Großhandel GmbH',br:'Großhandel',reg:'Hamburg',ma:260,um:'210 Mio. €',sys:'SAP ECC 6.0',
-  s:[{d:-7,k:'Stellenanzeige',t:'Sucht "Inhouse Consultant SAP SD/MM mit S/4-Erfahrung"'},{d:-19,k:'Wartungsende',t:'ECC-Betrieb beim Hoster läuft 2026 aus'}]},
- {id:'L-08',n:'Alpina Bauelemente AG',br:'Baustoffe',reg:'Österreich',ma:890,um:'260 Mio. €',sys:'SAP R/3',
+ {id:'L-01',n:'Kessler Antriebstechnik GmbH',br:'Maschinenbau',reg:'Bayern',ma:640,um:'120 Mio. €',th:'SAP',sys:'SAP ECC 6.0',
+  s:[{d:-3,k:'Stellenanzeige',t:'Sucht "SAP S/4HANA Projektleiter (m/w/d)" für Transformationsprogramm'},{d:-21,k:'Personalwechsel',t:'Neuer CFO seit Oktober, vorher Finanzleitung bei einem Konzern mit S/4HANA'},{d:-60,k:'Wartungsende',t:'ECC-Mainstream-Wartung endet 2027, kein Migrationspartner bekannt'}]},
+ {id:'L-02',n:'Nordlicht Logistik AG',br:'Logistik',reg:'Hamburg',ma:1100,um:'310 Mio. €',th:'Fuhrparksoftware',sys:'Excel-Listen',
+  s:[{d:-5,k:'Expansion',t:'Neuer Standort in Polen, Flotte wächst auf 380 Fahrzeuge'},{d:-14,k:'Stellenanzeige',t:'Sucht "Fuhrparkmanager (m/w/d)" mit Erfahrung in Flottensoftware'}]},
+ {id:'L-03',n:'Brauhaus Ebner KG',br:'Lebensmittel',reg:'Bayern',ma:180,um:'38 Mio. €',th:'CRM',sys:'Outlook und Excel',
+  s:[{d:-9,k:'Wachstum',t:'Übernahme einer zweiten Brauerei, gemeinsamer Außendienst für 1.200 Gastronomiekunden'},{d:-40,k:'Stellenanzeige',t:'Sucht "Key Account Manager Gastronomie" mit CRM-Erfahrung'}]},
+ {id:'L-04',n:'Medivo Laborsysteme GmbH',br:'Medizintechnik',reg:'Baden-Württemberg',ma:420,um:'95 Mio. €',th:'BPM',sys:'Visio-Prozessdokumentation',
+  s:[{d:-2,k:'Finanzierung',t:'Series-C-Runde über 45 Mio. € abgeschlossen, Internationalisierung geplant'},{d:-30,k:'Compliance',t:'MDR-Audit verlangt dokumentierte und gelebte Prozesse'}]},
+ {id:'L-05',n:'Feldmann Kunststoffe GmbH',br:'Kunststofftechnik',reg:'NRW',ma:310,um:'72 Mio. €',th:'EAM',sys:'Papier und Excel',
+  s:[{d:-12,k:'Stellenanzeige',t:'Sucht "Instandhaltungsplaner (m/w/d)" mit CMMS-Erfahrung'},{d:-25,k:'Event',t:'Hat Webinar zu vorausschauender Instandhaltung besucht'}]},
+ {id:'L-06',n:'Lindqvist Food GmbH',br:'Lebensmittel',reg:'Niedersachsen',ma:520,um:'140 Mio. €',th:'KI-Telefonassistenz',sys:'Telefonie ohne Automatisierung',
+  s:[{d:-8,k:'Wachstum',t:'Hotline-Volumen +40 % seit Start des Onlineshops'},{d:-45,k:'Personalwechsel',t:'Neue Leiterin Kundenservice, Ziel laut Profil: "Erreichbarkeit rund um die Uhr ohne Personalaufbau"'}]},
+ {id:'L-07',n:'Hanse Elektro Großhandel GmbH',br:'Großhandel',reg:'Hamburg',ma:260,um:'210 Mio. €',th:'OpenText',sys:'Papierarchiv und Fileshares',
+  s:[{d:-7,k:'Compliance',t:'E-Rechnungspflicht: Eingangsrechnungen müssen revisionssicher verarbeitet und archiviert werden'},{d:-19,k:'Stellenanzeige',t:'Sucht "Projektleiter Dokumentenmanagement / ECM (m/w/d)"'}]},
+ {id:'L-08',n:'Alpina Bauelemente AG',br:'Baustoffe',reg:'Österreich',ma:890,um:'260 Mio. €',th:'SAP',sys:'SAP R/3',
   s:[{d:-33,k:'Expansion',t:'Zwei Werke in Tschechien übernommen'}]},
- {id:'L-09',n:'Vierling Präzisionsteile GmbH',br:'Maschinenbau',reg:'Sachsen',ma:150,um:'29 Mio. €',sys:'Sage',
-  s:[{d:-70,k:'Wachstum',t:'Umsatz +30 % zum Vorjahr laut Jahresabschluss'}]}
+ {id:'L-09',n:'Stadtwerke Lindenau GmbH',br:'Energieversorgung',reg:'Sachsen',ma:350,um:'110 Mio. €',th:'KI-Telefonassistenz',sys:'Telefonie über externes Callcenter',
+  s:[{d:-70,k:'Wachstum',t:'Wechselwelle: 6.000 Neukunden seit Jahresbeginn, Hotline am Limit'}]}
 ];
+/* Nutzenversprechen je FINK-Thema: für Outreach-Entwürfe und Angebotsgerüst */
+const V={
+ SAP:{feld:'Ihre SAP-Transformation',ziel:'SAP S/4HANA Cloud',zu:'SAP S/4HANA Cloud',erfolg:'in 9 bis 12 Monaten auf SAP S/4HANA Cloud gebracht, ohne Big-Bang-Drama',weg:'SAP im Standard, live in klar getakteten Wellen, mit festem Budgetrahmen',
+  nutzen:['Monatsabschluss von 10 auf 4 Tage','eine Datenbasis für Finance, Einkauf und Produktion','Release-Wechsel ohne Projektmarathon, weil Cloud-Standard']},
+ OpenText:{feld:'Ihr Dokumentenmanagement',ziel:'OpenText',zu:'OpenText',erfolg:'mit OpenText vom Papierstapel zur digitalen Akte gebracht, revisionssicher und an SAP angebunden',weg:'OpenText als revisionssichere Plattform für Dokumente und E-Akte, nahtlos an die Fachverfahren angebunden',
+  nutzen:['Rechnungen in Tagen statt Wochen freigegeben','jedes Dokument in Sekunden gefunden, auch im Audit','revisionssicher archiviert nach GoBD']},
+ Fuhrparksoftware:{feld:'Ihr Fuhrparkmanagement',ziel:'eine Fuhrparksoftware',zu:'einer Fuhrparksoftware',erfolg:'den Fuhrpark von der Excel-Liste in eine Fuhrparksoftware gebracht, in wenigen Wochen statt Monaten',weg:'eine Fuhrparksoftware, die Fahrzeuge, Kosten und Pflichtprüfungen an einem Ort bündelt',
+  nutzen:['Kosten pro Fahrzeug und Kilometer auf Knopfdruck','Führerscheinkontrolle und UVV-Prüfungen automatisch im Blick','Poolfahrzeuge online buchbar statt per Zuruf']},
+ CRM:{feld:'Ihren Vertrieb und Kundenservice',ziel:'ein modernes CRM',zu:'einem modernen CRM',erfolg:'auf ein CRM gebracht, das der Außendienst wirklich nutzt',weg:'ein CRM, das Vertrieb, Service und Marketing auf eine gemeinsame Kundensicht bringt',
+  nutzen:['jeder Kundenkontakt an einem Ort statt in fünf Postfächern','Pipeline und Forecast ohne Excel-Pflege','Außendienst mobil mit allen Kundendaten']},
+ BPM:{feld:'Ihr Prozessmanagement',ziel:'gelebtes Prozessmanagement',zu:'gelebtem Prozessmanagement',erfolg:'von verstaubten Prozessbildern zu gelebten, auditfesten Prozessen gebracht',weg:'Prozessmanagement mit klaren Modellen, gelebten Abläufen und messbaren Verbesserungen',
+  nutzen:['Prozesse einmal modelliert, überall verstanden','Audit-Nachweise direkt aus dem Prozessmodell','Engpässe per Process Mining sichtbar statt vermutet']},
+ EAM:{feld:'Ihre Instandhaltung',ziel:'ein EAM-System',zu:'einem EAM-System',erfolg:'die Instandhaltung von Papier auf ein mobiles EAM-System gebracht',weg:'ein EAM-System, das Instandhaltung planbar, mobil und nachweisbar macht',
+  nutzen:['ungeplante Stillstände spürbar seltener','Wartungsaufträge mobil statt auf Papier','Ersatzteile da, wenn sie gebraucht werden']},
+ 'KI-Telefonassistenz':{feld:'Ihren Kundenservice am Telefon',ziel:'eine KI-Telefonassistenz',zu:'einer KI-Telefonassistenz',erfolg:'mit einer KI-Telefonassistenz rund um die Uhr erreichbar gemacht, ohne zusätzliches Personal',weg:'eine KI-Telefonassistenz, die Anrufe rund um die Uhr annimmt, Standardanliegen löst und sauber an das Team übergibt',
+  nutzen:['rund um die Uhr erreichbar, ohne Warteschleife','Standardanliegen automatisch gelöst, das Team hat Zeit für die kniffligen Fälle','jedes Gespräch sauber dokumentiert im CRM']}
+};
+const V0={feld:'Ihre Digitalisierung',ziel:'die passende Lösung aus dem FINK-Portfolio',zu:'der passenden Lösung aus dem FINK-Portfolio',erfolg:'mit Lösungen aus dem FINK-Portfolio digitaler und schneller gemacht',weg:'die passende Lösung aus dem FINK-Portfolio, im Standard eingeführt, mit festem Budgetrahmen',nutzen:['schnellere Abläufe','eine saubere Datenbasis','weniger Handarbeit']};
+
 const SIGW={'Stellenanzeige':26,'Wartungsende':24,'Personalwechsel':20,'Finanzierung':22,'Expansion':18,'Wachstum':14,'Compliance':14,'Event':12};
 const DAY=864e5;
 TENDERS.forEach(t=>t.src='Demo');
@@ -344,20 +364,22 @@ async function loadTed(){
   all();
 }
 const STAGES=['Neu','Qualifiziert','Angebot','Verhandlung','Gewonnen'];
-const DEF={kw:['ERP','S/4HANA','Cloud','Finanz','Haushalt','Buchhaltung','Materialwirtschaft','Controlling','SAP','Instandhaltung','Einkauf'],regs:['Bayern','Baden-Württemberg','NRW','Hamburg','Niedersachsen','Österreich','Sachsen'],minvol:300000};
+const OLDKW=['ERP','S/4HANA','Cloud','Finanz','Haushalt','Buchhaltung','Materialwirtschaft','Controlling','SAP','Instandhaltung','Einkauf'];
+const DEF={kw:['SAP','S/4HANA','OpenText','E-Akte','Dokumentenmanagement','Fuhrpark','CRM','Prozessmanagement','Instandhaltung','Contact Center','Voicebot','Digitalisierung','Cloud'],regs:['Bayern','Baden-Württemberg','NRW','Hamburg','Niedersachsen','Österreich','Sachsen'],minvol:300000};
 const CHECK=['Wir erfüllen alle Eignungskriterien (Referenzen, Zertifikate)','Passende Referenzkunden sind bereit zu bestätigen','Team ist im Projektzeitraum verfügbar','Preis ist wettbewerbsfähig bei unserer Marge','Wir kennen den Auftraggeber oder haben Vorgespräche','Kein Ausschlusskriterium in den Vergabeunterlagen'];
 
 const KEY='signalwerk.v1';
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 S=Object.assign({prof:structuredClone(DEF),pipe:[{id:'T-2611',st:'Qualifiziert'},{id:'L-01',st:'Neu'},{id:'L-04',st:'Angebot'},{id:'T-2577',st:'Verhandlung'}],chk:{'T-2611':[0,2,5]},selT:'T-2611',selL:'L-01',tone:0,reg:'',min:'70',sort:'score'},S||{});
+if((S.pv||0)<2){if(JSON.stringify(S.prof.kw)===JSON.stringify(OLDKW))S.prof.kw=structuredClone(DEF.kw);S.pv=2}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* scoring */
 const kwHits=txt=>S.prof.kw.filter(k=>txt.toLowerCase().includes(k.toLowerCase()));
 function tScore(t){
   const h=kwHits(t.t+' '+t.txt),ht=kwHits(t.t).length,th=t.th||[];let s=Math.min(55,h.length*11+ht*10+th.length*20);
-  if([].concat(t.cpv).some(c=>/^(4845|4844|72212451)/.test(c)))s+=15;
+  if([].concat(t.cpv).some(c=>/^(48|72)/.test(c)))s+=15;
   s+=S.prof.regs.includes(t.reg)?20:0;
   s+=!t.vol?7:t.vol>=S.prof.minvol?15:Math.round(15*t.vol/S.prof.minvol);
   s+=t.frist>=10?10:t.frist>=5?4:0;
@@ -382,7 +404,7 @@ function fScore(t){
 function lScore(l){
   let s=0;for(const x of l.s){const age=Math.max(0,1+x.d/90);s+=(SIGW[x.k]||10)*age*1.25}
   s+=S.prof.regs.includes(l.reg)?12:0;
-  s+=/ECC|R\/3/.test(l.sys)?14:/One|NAV|Sage|Eigen/.test(l.sys)?8:0;
+  s+=/ECC|R\/3|Excel|Papier/.test(l.sys)?14:l.sys?8:0;
   return Math.min(99,Math.round(s));
 }
 const fcol=s=>s>=75?'var(--hot)':s>=60?'var(--co2)':'var(--mut)';
@@ -439,7 +461,7 @@ function tDetail(t){
     <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):'nicht angegeben'],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
     <div><h3>FINK-Score: ${t.f} von 100</h3><div class="fb">${t.fb.map(([k,m,v,w])=>`<div><span>${esc(k)}</span><i style="--w:${Math.round(100*v/m)}%"></i><b>${v}/${m}</b><small>${esc(w)}</small></div>`).join('')}</div></div>
     ${awBox(t)}
-    <div><h3>ERP-Match: ${t.s} von 100</h3><p style="margin:0">${t.th.length?'FINK-Themen: '+t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')+'<br>':''}Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
+    <div><h3>Profil-Match: ${t.s} von 100</h3><p style="margin:0">${t.th.length?'FINK-Themen: '+t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')+'<br>':''}Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
     ${t.req?`<div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:`<div><h3>Leistungsbeschreibung laut Bekanntmachung</h3><p style="margin:0">${esc(t.txt||'Keine Beschreibung im Datensatz. Bitte die Bekanntmachung öffnen.')}</p></div>`}
     ${t.src==='Bund'?`<div class="btns">${t.portal?`<a class="btn" href="${esc(t.portal)}" target="_blank" rel="noopener">Im Vergabeportal öffnen (${esc(t.host)})</a>`:''}</div><p class="note" style="margin:0">Quelle: Datenservice Öffentlicher Einkauf · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
     ${t.src==='simap'?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Auf simap.ch öffnen</a></div><p class="note" style="margin:0">Quelle: simap.ch · Kanton ${esc(t.canton||'k. A.')} · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
@@ -493,7 +515,7 @@ function skeleton(t){
 Auftraggeber: ${t.org} · Frist: ${dstr(addD(t.frist))}${t.url?'\nQuelle: '+t.url:''}
 
 1. Management Summary
-   Ihr Ziel: ${t.t}. Unser Weg: ein Cloud-ERP im Standard, live in klar getakteten Wellen, mit festem Budgetrahmen.
+   Ihr Ziel: ${t.t}. Unser Weg: ${(V[(t.th||[])[0]]||V0).weg}.
 2. Verständnis der Ausgangslage
 3. Lösungsarchitektur${t.req?' ('+t.txt+')':''}
 4. Erfüllung der Anforderungen
@@ -506,49 +528,47 @@ ${(t.req||['Eignungskriterien laut Vergabeunterlagen','Leistungsanforderungen la
 
 /* LEADS */
 function leads(){
-  const sg=$('#f-sig').value,br=$('#f-br').value,qq=q();
+  const sg=$('#f-sig').value,br=$('#f-br').value,lth=$('#f-lth').value,qq=q();
   const L=LEADS.map(l=>({...l,sc:lScore(l),top:[...l.s].sort((a,b)=>(SIGW[b.k]||0)-(SIGW[a.k]||0))[0]}))
-   .filter(l=>(!sg||l.s.some(x=>x.k===sg))&&(!br||l.br===br)&&(!qq||(l.n+l.br+l.s.map(x=>x.t).join(' ')).toLowerCase().includes(qq)))
+   .filter(l=>(!sg||l.s.some(x=>x.k===sg))&&(!br||l.br===br)&&(!lth||l.th===lth)&&(!qq||(l.n+l.br+l.th+l.sys+l.s.map(x=>x.t).join(' ')).toLowerCase().includes(qq)))
    .sort((a,b)=>b.sc-a.sc);
   if(!L.find(l=>l.id===S.selL)&&L[0])S.selL=L[0].id;
-  $('#l-tab tbody').innerHTML=L.map(l=>`<tr data-l="${l.id}" class="${l.id===S.selL?'sel':''}" tabindex="0"><td><strong>${esc(l.n)}</strong><div class="meta"><span>${esc(l.br)}</span><span>${esc(l.reg)}</span></div></td><td><span class="pill">${esc(l.top.k)}</span><div class="note">vor ${-l.top.d} Tagen</div></td><td><div class="score" style="--w:${l.sc}%;--c:${col(l.sc)}"><span>${l.sc}</span><i></i></div></td></tr>`).join('')
+  $('#l-tab tbody').innerHTML=L.map(l=>`<tr data-l="${l.id}" class="${l.id===S.selL?'sel':''}" tabindex="0"><td><strong>${esc(l.n)}</strong><div class="meta"><span class="pill th">${esc(l.th)}</span><span>${esc(l.br)}</span><span>${esc(l.reg)}</span></div></td><td><span class="pill">${esc(l.top.k)}</span><div class="note">vor ${-l.top.d} Tagen</div></td><td><div class="score" style="--w:${l.sc}%;--c:${col(l.sc)}"><span>${l.sc}</span><i></i></div></td></tr>`).join('')
    ||'<tr><td colspan="3"><div class="empty">Kein Lead mit diesen Filtern.</div></td></tr>';
   lDetail(L.find(l=>l.id===S.selL));
 }
 const TONES=['Erstkontakt E-Mail','LinkedIn-Nachricht','Follow-up nach 7 Tagen'];
 function draft(l,i){
-  const s=[...l.s].sort((a,b)=>a.d-b.d).reverse()[0];
-  const hook={'Stellenanzeige':`Sie suchen gerade Verstärkung für Ihre ERP-Transformation. Das heißt meistens: Die Entscheidung ist gefallen, jetzt geht es ums Wie.`,
-   'Wartungsende':`${l.sys} läuft aus, und die Uhr tickt lauter als jede Werkssirene. Wer 2027 entspannt sein will, plant 2026.`,
+  const s=[...l.s].sort((a,b)=>a.d-b.d).reverse()[0],v=V[l.th]||V0;
+  const hook={'Stellenanzeige':`Sie suchen gerade Verstärkung für ${v.feld}. Das heißt meistens: Die Entscheidung ist gefallen, jetzt geht es ums Wie.`,
+   'Wartungsende':`${l.sys} läuft aus, und die Uhr tickt lauter als jede Werkssirene. Wer 2027 entspannt sein will, plant jetzt.`,
    'Personalwechsel':`Neue Führung, neue Prioritäten. Die ersten 100 Tage sind das beste Fenster, Systeme auf den Prüfstand zu stellen.`,
-   'Finanzierung':`Glückwunsch zur Finanzierungsrunde! Jetzt skaliert alles, und die Finanzprozesse sollten nicht die Bremse sein.`,
-   'Expansion':`Neue Standorte, neue Gesellschaften, neue Währungen. Genau da zeigt sich, ob ein ERP mitwächst oder mitbremst.`,
-   'Wachstum':`Starkes Wachstum ist die schönste Art von Problem. Nur Excel sieht das meist anders.`,
-   'Compliance':`Neue Nachweispflichten landen am Ende immer im ERP. Besser vorbereitet als nachgebessert.`,
-   'Event':`Sie haben sich zuletzt mit RISE with SAP beschäftigt. Gute Wahl, das Thema hat es in sich.`}[s.k]||'';
-  if(i===1)return `Hallo [Vorname], ${hook} Wir haben ${l.br}-Unternehmen Ihrer Größe in 9 bis 12 Monaten auf SAP Cloud ERP gebracht, ohne Big-Bang-Drama. Lust auf 20 Minuten Austausch?`;
-  if(i===2)return `Betreff: Kurz nachgehakt: ${l.n} und Cloud ERP
+   'Finanzierung':`Glückwunsch zur Finanzierungsrunde! Jetzt skaliert alles, und die Abläufe sollten nicht die Bremse sein.`,
+   'Expansion':`Neue Standorte, neue Gesellschaften, neue Abläufe. Genau da zeigt sich, ob ${v.feld} mitwächst oder mitbremst.`,
+   'Wachstum':`Starkes Wachstum ist die schönste Art von Problem. Nur ${l.sys} sieht das meist anders.`,
+   'Compliance':`Neue Nachweispflichten treffen ${v.feld} zuerst. Besser vorbereitet als nachgebessert.`,
+   'Event':`Sie haben sich zuletzt intensiv mit dem Thema beschäftigt. Gute Wahl, es hat es in sich.`}[s.k]||'';
+  if(i===1)return `Hallo [Vorname], ${hook} Wir haben ${l.br}-Unternehmen Ihrer Größe ${v.erfolg}. Lust auf 20 Minuten Austausch?`;
+  if(i===2)return `Betreff: Kurz nachgehakt: ${l.n} und ${v.ziel}
 
 Hallo [Vorname],
 
-ich weiß, Ihr Posteingang ist kein Ponyhof. Darum ganz kurz: Ich habe drei Fragen vorbereitet, mit denen ${l.br}-Teams in 30 Minuten wissen, ob sich der Umstieg von ${l.sys} jetzt rechnet. Ergebnis gehört Ihnen, auch wenn wir nie zusammenarbeiten.
+ich weiß, Ihr Posteingang ist kein Ponyhof. Darum ganz kurz: Ich habe drei Fragen vorbereitet, mit denen ${l.br}-Teams in 30 Minuten wissen, ob sich der Umstieg von ${l.sys} auf ${v.ziel} jetzt rechnet. Das Ergebnis gehört Ihnen, auch wenn wir nie zusammenarbeiten.
 
 Passt Dienstag oder Donnerstag?
 
 Beste Grüße
 [Ihr Name]`;
-  return `Betreff: ${l.n}: ${s.k} und was das für Ihr ERP heißt
+  return `Betreff: ${l.n}: ${s.k} und was das für ${v.feld} heißt
 
 Hallo [Vorname],
 
 ${hook}
 
 Was wir bei vergleichbaren ${l.br}-Unternehmen (${l.ma} Mitarbeitende, ${l.um} Umsatz) sehen:
-• Monatsabschluss von 10 auf 4 Tage
-• eine Datenbasis für Finance, Einkauf und Produktion
-• Release-Wechsel ohne Projektmarathon, weil Cloud-Standard
+${v.nutzen.map(x=>'• '+x).join('\n')}
 
-Mein Vorschlag: 30 Minuten, in denen wir Ihren Weg von ${l.sys} zu SAP Cloud ERP grob skizzieren, inklusive Zeitplan und Budgetrahmen. Unverbindlich, aber nicht unverbindlich gedacht.
+Mein Vorschlag: 30 Minuten, in denen wir Ihren Weg von ${l.sys} zu ${v.zu} grob skizzieren, inklusive Zeitplan und Budgetrahmen. Unverbindlich, aber nicht unverbindlich gedacht.
 
 Wann passt es Ihnen in den nächsten zwei Wochen?
 
@@ -562,7 +582,7 @@ function lDetail(l){
   el.innerHTML=`<div class="ph"><div class="meta"><span>${esc(l.br)}</span><span>${esc(l.reg)}</span></div><h2>${esc(l.n)}</h2>
    <div class="score" style="--w:${l.sc}%;--c:${col(l.sc)}"><span>Kaufbereitschaft ${l.sc}</span><i></i><span class="pill ${label(l.sc)[1]}">${label(l.sc)[0]}</span></div></div>
    <div class="pb">
-    <div class="grid2">${[['Mitarbeitende',l.ma],['Umsatz',l.um],['Aktuelles ERP',l.sys]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
+    <div class="grid2">${[['FINK-Thema',l.th],['Heutige Lösung',l.sys],['Mitarbeitende',l.ma],['Umsatz',l.um]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
     <div><h3>Signale</h3><div class="sig">${[...l.s].sort((a,b)=>b.d-a.d).map(x=>`<div><time>${dstr(addD(x.d))}</time><span><span class="pill">${esc(x.k)}</span> ${esc(x.t)}</span></div>`).join('')}</div></div>
     <div><h3>Outreach-Entwurf</h3><div class="tabs">${TONES.map((t,i)=>`<button data-tone="${i}" aria-pressed="${S.tone===i}">${t}</button>`).join('')}</div>
      <textarea id="draft" style="margin-top:10px" aria-label="Entwurf"></textarea></div>
@@ -616,7 +636,8 @@ $('#f-sig').innerHTML+=Object.keys(SIGW).map(k=>`<option>${k}</option>`).join(''
 $('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${esc(b)}</option>`).join('');
 $('#f-reg').value=S.reg;$('#f-src').value=S.src||'';$('#f-min').value=S.min;$('#f-sort').value=S.sort;
 ['#f-reg','#f-min','#f-sort','#f-src'].forEach(s=>$(s).onchange=()=>{lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
-['#f-sig','#f-br'].forEach(s=>$(s).onchange=leads);
+$('#f-lth').innerHTML+=Object.keys(V).map(k=>`<option>${esc(k)}</option>`).join('');
+['#f-sig','#f-br','#f-lth'].forEach(s=>$(s).onchange=leads);
 $('#q').oninput=()=>{radar();leads();wettbewerb()};
 $('#w-th').innerHTML+=Object.keys(THEMEN).map(k=>`<option>${esc(k)}</option>`).join('');
 $('#w-land').innerHTML+=Object.entries(LAND).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
@@ -646,7 +667,7 @@ $('#l-det').onclick=e=>{
   if(e.target.id==='l-pipe'){const s=snap();S.pipe.push({id:l.id,st:'Neu'});all();toast('In Pipeline übernommen: '+l.n,s)}
 };
 $('#csv').onclick=()=>{
-  const rows=[['Unternehmen','Branche','Region','Mitarbeitende','ERP','Score','Signale']].concat(LEADS.map(l=>[l.n,l.br,l.reg,l.ma,l.sys,lScore(l),l.s.map(x=>x.k+': '+x.t).join(' | ')]));
+  const rows=[['Unternehmen','Branche','Region','Mitarbeitende','FINK-Thema','Heutige Lösung','Score','Signale']].concat(LEADS.map(l=>[l.n,l.br,l.reg,l.ma,l.th,l.sys,lScore(l),l.s.map(x=>x.k+': '+x.t).join(' | ')]));
   copy(rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n'),'CSV kopiert, in Excel einfügen');
 };
 
