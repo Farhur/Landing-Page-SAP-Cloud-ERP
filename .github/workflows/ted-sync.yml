@@ -1,4 +1,4 @@
-name: Ausschreibungen aktualisieren (TED + national)
+name: Ausschreibungen aktualisieren (TED, national, simap)
 on:
   schedule:
     - cron: '17 4 * * *'   # täglich 05:17 MEZ
@@ -19,9 +19,10 @@ jobs:
           node-version: 22
       - run: node scripts/ted-sync.mjs ${{ github.event.inputs.notices }}
       - run: node scripts/bund-sync.mjs 21
+      - run: node scripts/simap-sync.mjs 60
       - name: Änderungen committen
         run: |
           git config user.name "ted-sync"
           git config user.email "actions@users.noreply.github.com"
-          git add app/data/ted.json app/data/bund.json
+          git add app/data/ted.json app/data/bund.json app/data/simap.json
           git diff --cached --quiet || (git commit -m "Ausschreibungsdaten aktualisiert" && git push)

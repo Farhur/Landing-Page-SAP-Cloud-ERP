@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signalwerk Vertriebsradar</title>
-<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED und nationalen Vergabeportalen wie DTVP (Deutschland, Österreich), Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
+<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED, nationalen Vergabeportalen wie DTVP und simap.ch (Deutschland, Österreich, Schweiz), Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -141,7 +141,7 @@ tbody tr{cursor:pointer}
       <label>Region <select id="f-reg"></select></label>
       <label>Min. Match <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
       <label>Sortierung <select id="f-sort"><option value="score">Match-Score</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
-      <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="Demo">Beispiele</option></select></label>
+      <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="Demo">Beispiele</option></select></label>
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
     <div class="split">
@@ -256,21 +256,23 @@ const SIGW={'Stellenanzeige':26,'Wartungsende':24,'Personalwechsel':20,'Finanzie
 const DAY=864e5;
 TENDERS.forEach(t=>t.src='Demo');
 let TALL=TENDERS,lim=40;
-const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':NUTS[(n.nuts[0]||'').slice(0,3)]||'Deutschland';
+const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':n.country==='CHE'?'Schweiz':NUTS[(n.nuts[0]||'').slice(0,3)]||'Deutschland';
   const fr=n.deadline?Math.round((new Date(n.deadline+'T00:00')-today)/DAY):-1;
   return {...n,reg,frist:fr,cpv:n.cpv,txt:n.txt||''}};
 const getJ=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
 async function loadTed(){
-  const [d,b]=await Promise.all([getJ('data/ted.json'),getJ('data/bund.json')]);
-  if(!d&&!b){$('#ted-st').textContent='Live-Daten nicht verfügbar, es werden Beispiele gezeigt';return}
+  const [d,b,c]=await Promise.all([getJ('data/ted.json'),getJ('data/bund.json'),getJ('data/simap.json')]);
+  if(!d&&!b&&!c){$('#ted-st').textContent='Live-Daten nicht verfügbar, es werden Beispiele gezeigt';return}
   const T=d?d.notices.map(fromTed):[];
   const seen=new Set(T.map(t=>norm(t.t)));
   const B=b?b.notices.map(fromTed).filter(t=>!seen.has(norm(t.t))):[];
-  TALL=[...T,...B,...TENDERS];
-  const f=new Date((d||b).fetched),st=[];
+  const C=c?c.notices.map(fromTed):[];
+  TALL=[...T,...B,...C,...TENDERS];
+  const f=new Date((d||b||c).fetched),st=[];
   if(d)st.push(`${T.filter(t=>t.frist>=0).length} aus TED`);
   if(b)st.push(`${B.length} national, davon ${B.filter(t=>/dtvp/.test(t.host)).length} über DTVP`);
+  if(c)st.push(`${C.length} aus der Schweiz (simap)`);
   $('#ted-st').textContent=`Stand ${f.toLocaleDateString('de-DE')} ${f.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${st.join(' · ')}`;
   if(!S.src0){S.src0=1;$('#f-min').value=S.min='50';S.selT=''}
   all();
@@ -332,7 +334,7 @@ function radar(){
   $('#t-list').innerHTML=L.length?L.map(t=>`<button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
     <div class="score" style="--w:${t.s}%;--c:${col(t.s)}"><span>${t.s} Match</span><i></i><span class="pill ${label(t.s)[1]}">${label(t.s)[0]}</span></div>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':''}${t.watched?'<span class="pill warn">Merkliste</span>':''}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -348,6 +350,7 @@ function tDetail(t){
     <div><h3>Warum es passt: ${t.s} von 100</h3><p style="margin:0">Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
     ${t.req?`<div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:`<div><h3>Leistungsbeschreibung laut Bekanntmachung</h3><p style="margin:0">${esc(t.txt||'Keine Beschreibung im Datensatz. Bitte die Bekanntmachung öffnen.')}</p></div>`}
     ${t.src==='Bund'?`<div class="btns">${t.portal?`<a class="btn" href="${esc(t.portal)}" target="_blank" rel="noopener">Im Vergabeportal öffnen (${esc(t.host)})</a>`:''}</div><p class="note" style="margin:0">Quelle: Datenservice Öffentlicher Einkauf · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
+    ${t.src==='simap'?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Auf simap.ch öffnen</a></div><p class="note" style="margin:0">Quelle: simap.ch · Kanton ${esc(t.canton||'k. A.')} · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
     ${t.src==='TED'?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Bekanntmachung auf TED öffnen</a><a class="btn" href="${esc(t.url.replace('/-/detail/','/')+'/pdf')}" target="_blank" rel="noopener">PDF</a></div><p class="note" style="margin:0">Veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')} · ${esc(t.id)}</p>`:''}
     <div><h3>Go/No-Go-Check</h3><div class="check">${CHECK.map((k,i)=>`<label><input type="checkbox" data-c="${i}" ${c.includes(i)?'checked':''}> <span>${k}</span></label>`).join('')}</div>
      <p class="verdict" style="color:${v[1]};margin:10px 0 0">${ok}/6 · ${v[0]}</p></div>
