@@ -1,4 +1,4 @@
-name: Ausschreibungen und Zuschläge aktualisieren (TED, DE, CH, AT, UK, USA)
+name: Ausschreibungen und Zuschläge aktualisieren (TED, DE, CH, AT, UK)
 on:
   schedule:
     - cron: '17 4 * * *'   # täglich 05:17 MEZ
@@ -37,11 +37,6 @@ jobs:
         continue-on-error: true
       - name: UK (Find a Tender)
         run: node scripts/uk-sync.mjs 90
-        continue-on-error: true
-      - name: USA (USAspending, SAM.gov)
-        env:
-          SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
-        run: node scripts/us-sync.mjs 12
         continue-on-error: true
       - name: Änderungen committen
         run: |
