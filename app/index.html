@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Signalwerk Vertriebsradar</title>
-<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED, nationalen Vergabeportalen wie DTVP und simap.ch (Deutschland, Österreich, Schweiz), Themenfiltern für SAP, OpenText, Fuhrparksoftware, CRM, BPM, EAM und KI-Telefonassistenz, Match-Score und Go/No-Go-Check, ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
+<meta name="claude:search" content="Signalwerk ist ein Vertriebsradar für B2B-Teams: ein Ausschreibungs-Radar mit echten Ausschreibungen aus TED, nationalen Vergabeportalen wie DTVP und simap.ch (Deutschland, Österreich, Schweiz), Themenfiltern für SAP, OpenText, Fuhrparksoftware, CRM, BPM, EAM und KI-Telefonassistenz, Match-Score und Go/No-Go-Check, Ausschreibungen aus Österreich (Kerndaten), UK (Find a Tender) und den USA, ein FINK-Score von 0 bis 100 mit Aufschlüsselung, ein Wettbewerbsarchiv mit über 2.000 Zuschlägen (wer hat welche Ausschreibung gewonnen), ein Lead-Radar mit Kaufsignalen und Outreach-Entwürfen sowie ein Pipeline-Board. Man filtert öffentliche Ausschreibungen und Firmen nach eigenem Zielkundenprofil, kopiert Angebots- und Mailentwürfe und schiebt Chancen durch die Pipeline. Kobaltblaue Titelleiste, weiße Arbeitsflächen, dichtes Datenblatt-Layout. Ähnlich zu Tender-Suchportalen und Lead-Intelligence-Tools.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -78,6 +78,14 @@ textarea{width:100%;min-height:230px;border:1px solid var(--line);border-radius:
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;min-height:44px;font-size:14px}
 .tabs button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.fb{display:grid;gap:6px}
+.fb div{display:grid;grid-template-columns:150px 1fr 48px;gap:4px 10px;align-items:center;font-size:14px}
+.fb i{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.fb i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--co2)}
+.fb b{text-align:right;font-variant-numeric:tabular-nums}
+.fb small{grid-column:1/-1;color:var(--mut);margin-top:-4px}
+.sig a{color:inherit}
+.nw{white-space:nowrap}
 .sig{display:grid;gap:8px}
 .sig div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;font-size:15px}
 .sig time{color:var(--mut);font-size:13px;padding-top:2px}
@@ -135,6 +143,7 @@ tbody tr{cursor:pointer}
   <nav aria-label="Bereiche">
     <a href="#radar" data-v="radar">Ausschreibungen<b id="n-radar"></b></a>
     <a href="#leads" data-v="leads">Lead-Signale<b id="n-leads"></b></a>
+    <a href="#wettbewerb" data-v="wettbewerb">Wettbewerb<b id="n-aw"></b></a>
     <a href="#pipeline" data-v="pipeline">Pipeline<b id="n-pipe"></b></a>
     <a href="#profil" data-v="profil">Zielkundenprofil</a>
   </nav>
@@ -146,9 +155,9 @@ tbody tr{cursor:pointer}
   <section id="v-radar">
     <div class="bar">
       <label>Region <select id="f-reg"></select></label>
-      <label>Min. Match <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
-      <label>Sortierung <select id="f-sort"><option value="score">Match-Score</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
-      <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="Demo">Beispiele</option></select></label>
+      <label>Min. FINK-Score <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
+      <label>Sortierung <select id="f-sort"><option value="score">FINK-Score</option><option value="match">ERP-Match</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
+      <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="AT">Österreich national (Kerndaten)</option><option value="UK">UK (Find a Tender)</option><option value="US">USA (SAM.gov)</option><option value="Demo">Beispiele</option></select></label>
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
     <div class="tb" id="tb" aria-label="Themenfilter FINK-Portfolio"></div>
@@ -168,6 +177,20 @@ tbody tr{cursor:pointer}
     <div class="split">
       <div class="scroll"><table class="stack" id="l-tab"><thead><tr><th>Unternehmen</th><th>Stärkstes Signal</th><th>Score</th></tr></thead><tbody></tbody></table></div>
       <article class="panel" id="l-det"></article>
+    </div>
+  </section>
+
+  <section id="v-wettbewerb" hidden>
+    <div class="bar">
+      <label>Thema <select id="w-th"><option value="">alle FINK-Themen</option><option value="*">alle IT-Zuschläge</option></select></label>
+      <label>Land <select id="w-land"><option value="">alle</option></select></label>
+      <label>Zeitraum <select id="w-zeit"><option value="365">12 Monate</option><option value="180">6 Monate</option><option value="90">90 Tage</option><option value="0">alles</option></select></label>
+      <button class="btn" id="w-csv">Gewinner als CSV kopieren</button>
+      <span class="note" id="w-st"></span>
+    </div>
+    <div class="split">
+      <div class="scroll"><table class="stack" id="w-tab"><thead><tr><th>Gewinner</th><th>Zuschläge</th><th>Volumen</th></tr></thead><tbody></tbody></table></div>
+      <article class="panel" id="w-det"></article>
     </div>
   </section>
 
@@ -214,13 +237,14 @@ const addD=d=>{const x=new Date(today);x.setDate(x.getDate()+d);return x};
 const dstr=d=>d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 
 const NUTS={DE1:'Baden-Württemberg',DE2:'Bayern',DE3:'Berlin',DE4:'Brandenburg',DE5:'Bremen',DE6:'Hamburg',DE7:'Hessen',DE8:'Mecklenburg-Vorpommern',DE9:'Niedersachsen',DEA:'NRW',DEB:'Rheinland-Pfalz',DEC:'Saarland',DED:'Sachsen',DEE:'Sachsen-Anhalt',DEF:'Schleswig-Holstein',DEG:'Thüringen'};
-const REGIONS=[...Object.values(NUTS),'Österreich','Schweiz'];
+const REGIONS=[...Object.values(NUTS),'Österreich','Schweiz','Vereinigtes Königreich','USA'];
+const LAND={DEU:'Deutschland',AUT:'Österreich',CHE:'Schweiz',GBR:'Vereinigtes Königreich',USA:'USA'};
 let THEMEN={SAP:['SAP','S/4HANA'],OpenText:['OpenText','xECM'],Fuhrparksoftware:['Fuhrpark'],CRM:['CRM'],BPM:['BPM'],EAM:['EAM'],'KI-Telefonassistenz':['Voicebot','Telefonassistent']};
 let THRX={};
 const rxEsc=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function buildTh(){const src={...THEMEN,...(S.thKw||{})};THRX=Object.fromEntries(Object.entries(src).map(([t,ks])=>[t,ks.filter(Boolean).map(k=>/^[A-Z0-9/]{2,5}$/.test(k)?new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}(?![\\p{L}\\d])`,'u'):new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}`,'iu'))]))}
 const thOf=x=>Object.keys(THRX).filter(t=>THRX[t].some(r=>r.test(x)));
-const themeT=t=>{const it=t.src==='Demo'||[].concat(t.cpv).some(c=>/^(48|72)/.test(c))||t.src==='simap';return it?thOf(t.t+' '+(t.txt||'')):thOf(t.t)};
+const themeT=t=>{const it=t.src==='Demo'||[].concat(t.cpv).some(c=>/^(48|72)/.test(c))||t.src==='simap'||t.src==='US';return it?thOf(t.t+' '+(t.txt||'')):thOf(t.t)};
 
 const TENDERS=[
  {id:'T-2611',t:'Einführung einer Cloud-ERP-Lösung inkl. Finanzwesen und Materialwirtschaft',org:'Stadtwerke Talheim GmbH',reg:'Baden-Württemberg',vol:1850000,frist:24,cpv:'48000000 Software',typ:'Offenes Verfahren, EU-weit',
@@ -275,27 +299,50 @@ const SIGW={'Stellenanzeige':26,'Wartungsende':24,'Personalwechsel':20,'Finanzie
 const DAY=864e5;
 TENDERS.forEach(t=>t.src='Demo');
 let TALL=TENDERS,lim=40;
-const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':n.country==='CHE'?'Schweiz':NUTS[(n.nuts[0]||'').slice(0,3)]||'Deutschland';
+const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':n.country==='CHE'?'Schweiz':n.country==='GBR'?'Vereinigtes Königreich':n.country==='USA'?'USA':NUTS[(n.nuts[0]||'').slice(0,3)]||'Deutschland';
   const fr=n.deadline?Math.round((new Date(n.deadline+'T00:00')-today)/DAY):-1;
   return {...n,reg,frist:fr,cpv:n.cpv,txt:n.txt||''}};
 const getJ=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
 const norm=x=>x.toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
+/* Zuschläge: wer hat was gewonnen */
+let AW=[],AWB=new Map(),AWF={};
+const LEGAL=/\b(gmbh|mbh|ag|se|kg|co|ohg|kgaa|e ?v|gbr|ug|llc|ltd|limited|inc|corp|corporation|plc|l ?l ?c|sa|sarl|bv|nv|spa|srl)\b/g;
+const wkey=n=>norm(n).replace(LEGAL,' ').replace(/\s+/g,' ').trim();
+const bkey=n=>norm(n).split(' ').filter(w=>w.length>2).slice(0,4).join(' ');
+const isFink=n=>/\bFINK\b|\bFink (IT|Digital)/.test(n);
+function indexAwards(){
+  AWB=new Map();
+  for(const a of AW){const k=bkey(a.buyer);if(!k)continue;if(!AWB.has(k))AWB.set(k,[]);AWB.get(k).push(a)}
+}
+const awOfBuyer=t=>(AWB.get(bkey(t.org))||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
 async function loadTed(){
-  const [d,b,c,th]=await Promise.all([getJ('data/ted.json'),getJ('data/bund.json'),getJ('data/simap.json'),getJ('data/themen.json')]);
+  const [d,b,c,th,at,uk,us,ta]=await Promise.all(['ted','bund','simap','themen','at','uk','us','ted-awards'].map(n=>getJ(`data/${n}.json`)));
   if(th){THEMEN=th;if(!S.thOn||!S.thOn.length)S.thOn=Object.keys(th);buildTh()}
-  if(!d&&!b&&!c){$('#ted-st').textContent='Live-Daten nicht verfügbar, es werden Beispiele gezeigt';return}
+  AW=[...(ta?.awards||[]),...(b?.awards||[]).map(a=>({...a,src:'Bund'})),...(at?.awards||[]),...(uk?.awards||[]),...(us?.awards||[])].filter(a=>a.winners?.length);
+  const ak=new Set();AW=AW.filter(a=>{const k=bkey(a.buyer)+'|'+norm(a.t).slice(0,60)+'|'+wkey(a.winners[0]);if(ak.has(k))return false;ak.add(k);return true});
+  indexAwards();
+  if(!d&&!b&&!c&&!at&&!uk&&!us){$('#ted-st').textContent='Live-Daten nicht verfügbar, es werden Beispiele gezeigt';all();return}
   const T=d?d.notices.map(fromTed):[];
   const seen=new Set(T.map(t=>norm(t.t)));
   const B=b?b.notices.map(fromTed).filter(t=>!seen.has(norm(t.t))):[];
+  B.forEach(t=>seen.add(norm(t.t)));
   const C=c?c.notices.map(fromTed):[];
-  TALL=[...T,...B,...C,...TENDERS];
-  const f=new Date((d||b||c).fetched),st=[];
+  const A=at?at.notices.map(fromTed).filter(t=>!seen.has(norm(t.t))):[];
+  const U=uk?uk.notices.map(fromTed):[];
+  const V=us?us.notices.map(fromTed):[];
+  TALL=[...T,...B,...C,...A,...U,...V,...TENDERS];
+  const f=new Date((d||b||c||at||uk||us).fetched),st=[];
   if(d)st.push(`${T.filter(t=>t.frist>=0).length} aus TED`);
   if(b)st.push(`${B.length} national, davon ${B.filter(t=>/dtvp/.test(t.host)).length} über DTVP`);
   if(c)st.push(`${C.length} aus der Schweiz (simap)`);
+  if(at)st.push(`${A.length} Österreich national`);
+  if(uk)st.push(`${U.length} aus UK`);
+  if(us)st.push(us.sam==='ok'?`${V.length} aus den USA`:'USA: nur Zuschläge');
+  st.push(`${AW.length.toLocaleString('de-DE')} Zuschläge`);
   $('#ted-st').textContent=`Stand ${f.toLocaleDateString('de-DE')} ${f.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · ${st.join(' · ')}`;
   if(!S.src0){S.src0=1;$('#f-min').value=S.min='50';S.selT=''}
-  if(!S.fink0){S.fink0=1;S.fink=true;$('#f-min').value=S.min='0';S.sort='frist';$('#f-sort').value='frist';S.selT=''}
+  if(!S.fs0){S.fs0=1;S.sort='score';$('#f-sort').value='score';$('#f-min').value=S.min='0'}
+  if(!S.fink0){S.fink0=1;S.fink=true;$('#f-min').value=S.min='0';S.sort='score';$('#f-sort').value='score';S.selT=''}
   all();
 }
 const STAGES=['Neu','Qualifiziert','Angebot','Verhandlung','Gewonnen'];
@@ -318,12 +365,30 @@ function tScore(t){
   s+=t.frist>=10?10:t.frist>=5?4:0;
   return {s:Math.min(99,s),h};
 }
+/* FINK-Score: wie gut passt die Ausschreibung zum FINK-Portfolio und wie gewinnbar ist sie? */
+const PROC=t=>{const x=(t.typ||'').toLowerCase();return /nichtoffen|nicht offen|restricted|selective|beschränkt/.test(x)?[6,'nicht offenes Verfahren']:/einladung|direkt|direct|ohne teilnahme|without/.test(x)?[3,'Einladung oder Direktvergabe']:/verhandl|negot|competitive|wettbewerb|dialog/.test(x)?[8,'Verhandlung mit Wettbewerb']:/offen|open/.test(x)?[10,'offenes Verfahren']:[5,'Verfahren nicht angegeben']};
+function fScore(t){
+  const th=t.th||[],tt=thOf(t.t),it=[].concat(t.cpv).some(c=>/^(48|72)/.test(c));
+  const b=[];
+  b.push(['Portfolio-Fit',35,!th.length?0:Math.min(35,(tt.length?28:20)+(th.length>1?7:0)),th.length?(tt.length?'Thema im Titel: ':'Thema in der Beschreibung: ')+th.join(', '):'kein FINK-Thema']);
+  b.push(['IT-Bezug (CPV 48/72)',10,it||t.src==='Demo'?10:0,it?'IT-CPV vorhanden':'kein IT-CPV']);
+  const dach=['Österreich','Schweiz'].includes(t.reg)||!['Vereinigtes Königreich','USA'].includes(t.reg);
+  b.push(['Region',15,S.prof.regs.includes(t.reg)?15:dach?11:t.reg==='Vereinigtes Königreich'?5:2,S.prof.regs.includes(t.reg)?'im Vertriebsgebiet':dach?'DACH, außerhalb des Gebiets':'international']);
+  b.push(['Fristpuffer',10,t.frist>=21?10:t.frist>=10?7:t.frist>=5?3:0,t.frist<0?'abgelaufen':`${t.frist} Tage`]);
+  b.push(['Volumen',10,!t.vol?5:t.vol>=S.prof.minvol?10:Math.round(10*t.vol/S.prof.minvol),t.vol?eur(t.vol):'nicht angegeben']);
+  const p=PROC(t);b.push(['Verfahren',10,p[0],p[1]]);
+  const h=awOfBuyer(t),own=h.some(a=>a.winners.some(isFink)),inc=h.filter(a=>a.th?.some(x=>th.includes(x)));
+  b.push(['Wettbewerbslage',10,own?10:inc.length?4:h.length?6:7,own?'FINK hat hier schon gewonnen':inc.length?`Amtsinhaber im Thema: ${[...new Set(inc.flatMap(a=>a.winners))].slice(0,2).join(', ')}`:h.length?`${h.length} frühere Zuschläge, keiner im Thema`:'keine Zuschläge bekannt']);
+  return {f:Math.min(100,b.reduce((a,x)=>a+x[2],0)),fb:b,hist:h};
+}
 function lScore(l){
   let s=0;for(const x of l.s){const age=Math.max(0,1+x.d/90);s+=(SIGW[x.k]||10)*age*1.25}
   s+=S.prof.regs.includes(l.reg)?12:0;
   s+=/ECC|R\/3/.test(l.sys)?14:/One|NAV|Sage|Eigen/.test(l.sys)?8:0;
   return Math.min(99,Math.round(s));
 }
+const fcol=s=>s>=75?'var(--hot)':s>=60?'var(--co2)':'var(--mut)';
+const flabel=s=>s>=75?['Top-Chance','hot']:s>=60?['Gute Chance','']:['Beobachten','warn'];
 const col=s=>s>=85?'var(--hot)':s>=70?'var(--co2)':'var(--mut)';
 const label=s=>s>=85?['Heiß','hot']:s>=70?['Passend','']:['Beobachten','warn'];
 const fristPill=d=>d<=7?`<span class="pill hot">noch ${d} Tage</span>`:d<=14?`<span class="pill warn">noch ${d} Tage</span>`:`<span class="pill ok">noch ${d} Tage</span>`;
@@ -334,15 +399,15 @@ const q=()=>$('#q').value.trim().toLowerCase();
 /* KPIs */
 function kpis(){
   const act=TALL.filter(t=>t.frist>=0);
-  const hot=act.filter(t=>tScore(t).s>=70).length;
-  const soon=act.filter(t=>t.frist<=14&&tScore(t).s>=50).length;
+  const hot=act.filter(t=>t.th.length&&fScore(t).f>=60).length;
+  const soon=act.filter(t=>t.frist<=14&&t.th.length).length;
   const hl=LEADS.filter(l=>lScore(l)>=70).length;
   const open=S.pipe.filter(p=>p.st!=='Gewonnen');
   const pv=open.reduce((a,p)=>a+valueOf(p.id),0);
   const fk=act.filter(t=>t.th.length).length;
-  $('#kpis').innerHTML=[['FINK-Themen-Treffer',fk,1],['Passende Ausschreibungen',hot,1],['Fristen in 14 Tagen',soon],['Heiße Leads',hl,1],['Offene Pipeline',eur(pv)]]
+  $('#kpis').innerHTML=[['FINK-Themen-Treffer',fk,1],['FINK-Score ab 60',hot,1],['FINK-Fristen in 14 Tagen',soon],['Zuschläge im Archiv',AW.length.toLocaleString('de-DE')],['Offene Pipeline',eur(pv)]]
    .map(([k,v,a])=>`<div class="kpi"><span>${k}</span><strong class="${a?'a':''}">${v}</strong></div>`).join('');
-  $('#n-radar').textContent=hot;$('#n-leads').textContent=hl;$('#n-pipe').textContent=S.pipe.length;
+  $('#n-radar').textContent=hot;$('#n-leads').textContent=hl;$('#n-aw').textContent=AW.length?AW.length.toLocaleString('de-DE'):'';$('#n-pipe').textContent=S.pipe.length;
 }
 
 /* RADAR */
@@ -354,14 +419,14 @@ function radar(){
   tbar();
   const reg=$('#f-reg').value,min=+$('#f-min').value,srt=$('#f-sort').value,src=$('#f-src').value,qq=q();
   const nr=(qq.match(/\d+-\d{4}/)||[])[0];
-  let L=TALL.map(t=>({...t,...tScore(t)})).filter(t=>nr?t.id===nr:(t.frist>=0||t.watched)&&t.s>=min&&(!src||t.src===src)&&(!S.fink||t.th.some(x=>S.thOn.includes(x)))&&(!reg||t.reg===reg)&&(!qq||(t.id+t.t+t.org+t.city+t.txt).toLowerCase().includes(qq)));
-  L.sort(srt==='frist'?(a,b)=>a.frist-b.frist:srt==='vol'?(a,b)=>b.vol-a.vol:(a,b)=>b.s-a.s);
+  let L=TALL.map(t=>({...t,...tScore(t),...fScore(t)})).filter(t=>nr?t.id===nr:(t.frist>=0||t.watched)&&t.f>=min&&(!src||t.src===src)&&(!S.fink||t.th.some(x=>S.thOn.includes(x)))&&(!reg||t.reg===reg)&&(!qq||(t.id+t.t+t.org+t.city+t.txt).toLowerCase().includes(qq)));
+  L.sort(srt==='frist'?(a,b)=>a.frist-b.frist:srt==='vol'?(a,b)=>b.vol-a.vol:srt==='match'?(a,b)=>b.s-a.s:(a,b)=>b.f-a.f||a.frist-b.frist);
   if(!L.find(t=>t.id===S.selT)&&L[0])S.selT=L[0].id;
   const all=L.length;L=L.slice(0,lim);
   $('#t-list').innerHTML=L.length?L.map(t=>`<button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
-    <div class="score" style="--w:${t.s}%;--c:${col(t.s)}"><span>${t.s} Match</span><i></i><span class="pill ${label(t.s)[1]}">${label(t.s)[0]}</span></div>
+    <div class="score" style="--w:${t.f}%;--c:${fcol(t.f)}"><span>FINK ${t.f}</span><i></i><span class="pill ${flabel(t.f)[1]}">${flabel(t.f)[0]}</span></div>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:''}<span>${t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':t.src==='US'?'<span class="pill">USA</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -374,14 +439,55 @@ function tDetail(t){
    <div class="btns">${t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
     <div class="grid2">${[['Vergabestelle',t.org],['Ort / Region',(t.city?t.city+', ':'')+t.reg],['Geschätzter Wert',t.vol?eur(t.vol):'nicht angegeben'],['Angebotsfrist',dstr(addD(t.frist))]].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
-    <div><h3>Warum es passt: ${t.s} von 100</h3><p style="margin:0">${t.th.length?'FINK-Themen: '+t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')+'<br>':''}Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
+    <div><h3>FINK-Score: ${t.f} von 100</h3><div class="fb">${t.fb.map(([k,m,v,w])=>`<div><span>${esc(k)}</span><i style="--w:${Math.round(100*v/m)}%"></i><b>${v}/${m}</b><small>${esc(w)}</small></div>`).join('')}</div></div>
+    ${awBox(t)}
+    <div><h3>ERP-Match: ${t.s} von 100</h3><p style="margin:0">${t.th.length?'FINK-Themen: '+t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')+'<br>':''}Treffer im Profil: ${t.h.length?t.h.map(h=>`<span class="pill">${esc(h)}</span>`).join(' '):'keine Stichworte'} ${S.prof.regs.includes(t.reg)?'· im Vertriebsgebiet':'· außerhalb Ihres Gebiets'}</p></div>
     ${t.req?`<div><h3>Kernanforderungen aus den Unterlagen</h3><ul class="req">${t.req.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:`<div><h3>Leistungsbeschreibung laut Bekanntmachung</h3><p style="margin:0">${esc(t.txt||'Keine Beschreibung im Datensatz. Bitte die Bekanntmachung öffnen.')}</p></div>`}
     ${t.src==='Bund'?`<div class="btns">${t.portal?`<a class="btn" href="${esc(t.portal)}" target="_blank" rel="noopener">Im Vergabeportal öffnen (${esc(t.host)})</a>`:''}</div><p class="note" style="margin:0">Quelle: Datenservice Öffentlicher Einkauf · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
     ${t.src==='simap'?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Auf simap.ch öffnen</a></div><p class="note" style="margin:0">Quelle: simap.ch · Kanton ${esc(t.canton||'k. A.')} · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}</p>`:''}
+    ${['AT','UK','US'].includes(t.src)?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">${t.src==='AT'?'Bekanntmachung öffnen':t.src==='UK'?'Auf Find a Tender öffnen':'Auf SAM.gov öffnen'}</a></div><p class="note" style="margin:0">Quelle: ${esc(t.platform||{AT:'Kerndaten Österreich',UK:'Find a Tender Service',US:'SAM.gov'}[t.src])} · veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')}${t.cur&&t.cur!=='EUR'?' · Volumen umgerechnet aus '+esc(t.cur):''}</p>`:''}
     ${t.src==='TED'?`<div class="btns"><a class="btn" href="${esc(t.url)}" target="_blank" rel="noopener">Bekanntmachung auf TED öffnen</a><a class="btn" href="${esc(t.url.replace('/-/detail/','/')+'/pdf')}" target="_blank" rel="noopener">PDF</a></div><p class="note" style="margin:0">Veröffentlicht ${esc(t.published?dstr(new Date(t.published+'T00:00')):'')} · ${esc(t.id)}</p>`:''}
     <div><h3>Go/No-Go-Check</h3><div class="check">${CHECK.map((k,i)=>`<label><input type="checkbox" data-c="${i}" ${c.includes(i)?'checked':''}> <span>${k}</span></label>`).join('')}</div>
      <p class="verdict" style="color:${v[1]};margin:10px 0 0">${ok}/6 · ${v[0]}</p></div>
     <div class="btns"><button class="btn p" id="t-pipe" ${inP?'disabled':''}>${inP?'Bereits in der Pipeline':'In Pipeline übernehmen'}</button><button class="btn" id="t-copy">Angebotsgerüst kopieren</button></div>
+   </div>`;
+}
+function awLine(a){return `<div><time>${a.date?dstr(new Date(a.date+'T00:00')):''}</time><span><strong>${esc(a.winners.join(', '))}</strong>${a.value>=1000?' · '+eur(a.value):''}<br><small>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.t)}</a>`:esc(a.t)}</small></span></div>`}
+function awBox(t){
+  const h=t.hist.slice(0,5);
+  const land=t.country||({'Österreich':'AUT','Schweiz':'CHE','Vereinigtes Königreich':'GBR','USA':'USA'}[t.reg]||'DEU');
+  const top=topWinners(AW.filter(a=>a.th?.some(x=>t.th.includes(x))&&(a.country===land||(land==='DEU'&&!a.country)))).slice(0,5);
+  return `<div><h3>Wer hat bei diesem Auftraggeber gewonnen?</h3>${h.length?`<div class="sig">${h.map(awLine).join('')}</div>`:'<p class="note" style="margin:0">Keine früheren Zuschläge dieses Auftraggebers im Archiv.</p>'}</div>
+   ${t.th.length&&top.length?`<div><h3>Stärkste Wettbewerber im Thema (${esc(LAND[land]||land)})</h3><div class="sig">${top.map(w=>`<div><time>${w.n}×</time><span><a href="#wettbewerb" data-win="${esc(w.k)}">${esc(w.name)}</a>${w.v>=1000?' · '+eur(w.v):''}<br><small>${esc(w.th.join(', '))}</small></span></div>`).join('')}</div></div>`:''}`;
+}
+function topWinners(list){
+  const m=new Map();
+  for(const a of list)for(const n of a.winners){const k=wkey(n);if(!k)continue;const w=m.get(k)||{k,name:n,n:0,v:0,th:new Set(),buy:new Set(),last:'',aw:[]};
+    w.n++;w.v+=a.value/a.winners.length;(a.th||[]).forEach(x=>w.th.add(x));w.buy.add(a.buyer);if(a.date>w.last)w.last=a.date;w.aw.push(a);m.set(k,w)}
+  return [...m.values()].map(w=>({...w,th:[...w.th],buy:[...w.buy]})).sort((a,b)=>b.n-a.n||b.v-a.v);
+}
+
+/* WETTBEWERB */
+function awFilter(){
+  const th=$('#w-th').value,land=$('#w-land').value,z=+$('#w-zeit').value,qq=q();
+  const ab=z?new Date(today.getTime()-z*DAY).toISOString().slice(0,10):'';
+  return AW.filter(a=>(th==='*'||a.th?.length)&&(!th||th==='*'||a.th.includes(th))&&(!land||a.country===land)&&(!ab||a.date>=ab)&&(!qq||(a.t+' '+a.buyer+' '+a.winners.join(' ')).toLowerCase().includes(qq)));
+}
+function wettbewerb(){
+  const L=awFilter(),W=topWinners(L);
+  $('#w-st').textContent=AW.length?`${L.length.toLocaleString('de-DE')} Zuschläge${$('#w-th').value==='*'?' (IT gesamt)':' zu FINK-Themen'} · ${W.length.toLocaleString('de-DE')} Gewinner · Quellen: TED, Bund, Kerndaten AT, Find a Tender, USAspending`:'Noch keine Zuschlagsdaten geladen';
+  if(!W.find(w=>w.k===S.selW)&&W[0])S.selW=W[0].k;
+  $('#w-tab tbody').innerHTML=W.length?W.slice(0,150).map(w=>`<tr tabindex="0" data-w="${esc(w.k)}" class="${w.k===S.selW?'sel':''}"><td><strong>${esc(w.name)}</strong>${w.aw.some(a=>a.winners.some(isFink))?' <span class="pill ok">FINK</span>':''}<div class="meta">${w.th.slice(0,3).map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}<span>zuletzt ${w.last?dstr(new Date(w.last+'T00:00')):'k. A.'}</span></div></td><td>${w.n}</td><td class="nw">${w.v>=1000?eur(w.v):'k. A.'}</td></tr>`).join('')
+    :'<tr><td colspan="3"><div class="empty">Keine Zuschläge zu diesen Filtern.</div></td></tr>';
+  const w=W.find(x=>x.k===S.selW),el=$('#w-det');
+  if(!w){el.innerHTML='<div class="pb"><div class="empty">Wählen Sie links einen Gewinner.</div></div>';return}
+  const byB=new Map();w.aw.forEach(a=>byB.set(a.buyer,(byB.get(a.buyer)||0)+1));
+  el.innerHTML=`<div class="ph"><div class="meta"><span>Wettbewerber</span><span>${esc(w.th.join(' · '))}</span></div><h2>${esc(w.name)}</h2></div>
+   <div class="pb">
+    <div class="grid2">${[['Zuschläge',w.n],['Volumen (anteilig)',w.v>=1000?eur(w.v):'nicht angegeben'],['Auftraggeber',w.buy.length],['Letzter Zuschlag',w.last?dstr(new Date(w.last+'T00:00')):'k. A.']].map(([a,b])=>`<div class="fact"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('')}</div>
+    <div><h3>Wichtigste Auftraggeber</h3><p style="margin:0">${[...byB].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([b,n])=>`<span class="pill">${esc(b.slice(0,60))} · ${n}</span>`).join(' ')}</p></div>
+    <div><h3>Gewonnene Ausschreibungen</h3><div class="sig">${w.aw.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,25).map(a=>awLine({...a,winners:[a.buyer]})).join('')}</div></div>
+    <p class="note" style="margin:0">Volumen wird bei Bietergemeinschaften gleichmäßig verteilt. UK- und US-Werte grob in Euro umgerechnet. Namen werden ohne Rechtsform zusammengeführt.</p>
    </div>`;
 }
 function skeleton(t){
@@ -497,14 +603,14 @@ $('#undo').onclick=()=>{if(!undoSnap)return;Object.assign(S,JSON.parse(undoSnap)
 async function copy(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg)}catch(e){toast('Kopieren nicht erlaubt. Text bitte markieren und manuell kopieren.')}}
 
 /* view routing */
-const VIEWS=['radar','leads','pipeline','profil'];
+const VIEWS=['radar','leads','wettbewerb','pipeline','profil'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
 function retheme(){for(const t of TALL)t.th=themeT(t)}
-function all(){retheme();save();kpis();radar();leads();board();profil()}
+function all(){retheme();save();kpis();radar();leads();wettbewerb();board();profil()}
 
 /* filters setup */
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
@@ -513,7 +619,13 @@ $('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${
 $('#f-reg').value=S.reg;$('#f-src').value=S.src||'';$('#f-min').value=S.min;$('#f-sort').value=S.sort;
 ['#f-reg','#f-min','#f-sort','#f-src'].forEach(s=>$(s).onchange=()=>{lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
 ['#f-sig','#f-br'].forEach(s=>$(s).onchange=leads);
-$('#q').oninput=()=>{radar();leads()};
+$('#q').oninput=()=>{radar();leads();wettbewerb()};
+$('#w-th').innerHTML+=Object.keys(THEMEN).map(k=>`<option>${esc(k)}</option>`).join('');
+$('#w-land').innerHTML+=Object.entries(LAND).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+['#w-th','#w-land','#w-zeit'].forEach(s=>$(s).onchange=wettbewerb);
+$('#w-tab').onclick=e=>{const r=e.target.closest('[data-w]');if(!r)return;S.selW=r.dataset.w;save();wettbewerb();if(innerWidth<860)$('#w-det').scrollIntoView({block:'start'})};
+$('#w-tab').onkeydown=e=>{if(e.key==='Enter')$('#w-tab').onclick(e)};
+$('#w-csv').onclick=()=>{const W=topWinners(awFilter());copy([['Gewinner','Zuschläge','Volumen EUR','Themen','Letzter Zuschlag','Auftraggeber']].concat(W.map(w=>[w.name,w.n,Math.round(w.v),w.th.join(', '),w.last,w.buy.slice(0,5).join(' | ')])).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n'),'Gewinnerliste kopiert, in Excel einfügen')};
 
 /* radar events */
 $('#t-list').onclick=e=>{if(e.target.id==='more'){lim+=40;radar();return}const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
@@ -522,6 +634,7 @@ $('#t-det').onclick=e=>{
   const t=TALL.find(x=>x.id===S.selT);
   if(e.target.id==='t-pipe'){const s=snap();S.pipe.push({id:t.id,st:'Neu'});all();toast('In Pipeline übernommen: '+t.org,s)}
   if(e.target.id==='t-copy')copy(skeleton(t),'Angebotsgerüst kopiert');
+  const w=e.target.closest('[data-win]');if(w){S.selW=w.dataset.win;$('#w-th').value='';$('#w-land').value='';$('#w-zeit').value='0';save();wettbewerb()}
 };
 
 /* lead events */
