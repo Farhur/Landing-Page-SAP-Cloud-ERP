@@ -460,6 +460,7 @@ const privT=()=>(S.priv||[]).map(p=>({...p,src:'Privat',cpv:[],nuts:[],btype:p.k
 const isPriv=t=>t.src==='Privat'||t.src==='FM';
 const fmT=d=>(d?.projects||[]).map(p=>{const dl=new Date(Date.parse(p.published+'T00:00')+14*DAY);return {...p,src:'FM',kind:'freelance',btype:'freelance',typ:'Freelancer-Projekt',cpv:[],nuts:[],reg:'',vol:0,pin:false,lots:0,deadline:iso10(dl),frist:Math.round((dl-today)/DAY)}});
 let FMT=[];
+const AUSX=t=>{const a=MODK?.ausschluss;if(!a)return false;if(t.src==='FM'&&t.typ0&&!a.freelance_typen.includes(t.typ0))return true;return (AUSX.rx||(AUSX.rx=new RegExp(a.titel,'iu'))).test(t.t||'')};
 const setPriv=()=>{TALL=[...TALL.filter(t=>t.src!=='Privat'),...privT()]};
 const STALE=/nicht meh?r aktuell|aufgehoben|storniert|zurückgezogen/i;
 const fromTed=n=>{const reg=n.country==='AUT'?'Österreich':n.country==='CHE'?'Schweiz':n.country==='GBR'?'Vereinigtes Königreich':NUTS[(n.nuts[0]||'').slice(0,3)]||'Deutschland';
@@ -496,7 +497,7 @@ async function loadTed(){
   const A=at?at.notices.map(fromTed).filter(t=>!seen.has(norm(t.t))):[];
   const U=uk?uk.notices.map(fromTed):[];
   const pk=new Set(),pinOK=t=>{if(!t.pin)return true;if(STALE.test(t.t)||(today-new Date(t.published+'T00:00'))/DAY>180)return false;const k=norm(t.t).slice(0,80)+'|'+bkey(t.org);if(pk.has(k))return false;pk.add(k);return true};
-  TALL=[...T,...B,...C,...A,...U,...FMT,...privT(),...TENDERS].filter(pinOK);
+  TALL=[...T,...B,...C,...A,...U,...FMT,...privT(),...TENDERS].filter(pinOK).filter(t=>!AUSX(t));
   const f=new Date((d||b||c||at||uk).fetched),st=[];
   if(d)st.push(`${T.filter(t=>t.frist>=0).length} aus TED`);
   if(b)st.push(`${B.length} national, davon ${B.filter(t=>/dtvp/.test(t.host)).length} über DTVP`);

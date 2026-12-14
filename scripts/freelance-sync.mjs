@@ -3,7 +3,7 @@
 // Gespeichert werden nur Titel, Anbieter, Ort, Start, Laufzeit, ein kurzer Auszug und der Link zum Projekt.
 // GULP und freelance.de untersagen automatisches Auslesen und werden deshalb NICHT abgefragt.
 // Aufruf: node scripts/freelance-sync.mjs [TageZurück=21]
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { themen } from './themen.mjs';
@@ -14,6 +14,7 @@ const DAYS = Number(process.argv[2] || 21);
 const BASE = 'https://www.freelancermap.de';
 const QUERIES = ['SAP FI', 'SAP CO', 'SAP S/4HANA', 'SAP VIM', 'SAP DRC', 'E-Rechnung SAP', 'SAP BTP', 'SAP Integration Suite', 'SAP CPI',
   'SAP PM', 'SAP Archivierung', 'SAP ABAP', 'OpenText', 'Atlassian Jira', 'HubSpot', 'Neptune DXP', 'Signavio', 'SAP Basis'];
+const AUS = new RegExp(JSON.parse(readFileSync(join(ROOT, 'app/data/module.json'), 'utf8')).ausschluss.titel, 'iu');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const strip = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const since = Date.now() - DAYS * 864e5;
@@ -37,12 +38,14 @@ for (const q of QUERIES) {
       const txt = strip(p.description).slice(0, 900);
       const th = themen(`${p.title} ${txt}`);
       if (!th.length) continue;
+      if ((p.projectContractType?.type || 'contracting') !== 'contracting' || AUS.test(p.title)) continue;
       const rem = p.projectContractType?.remoteInPercent;
       seen.set(p.id, {
         id: 'FM-' + p.id, t: p.title, org: p.company || 'Projektanbieter (anonym)', city: p.city || p.locations?.[0]?.name || '',
         country: p.country?.iso2 === 'CH' ? 'CHE' : p.country?.iso2 === 'AT' ? 'AUT' : 'DEU',
         published: p.created.slice(0, 10), start: p.beginningText || (p.beginningMonth ? `${p.beginningMonth}/${p.beginningYear}` : ''),
         dur: p.durationText || '', remote: typeof rem === 'number' ? rem : null, endkunde: !!p.endcustomer,
+        typ0: p.projectContractType?.type || '',
         url: BASE + (p.links?.project || '/projekt/' + p.slug), txt, q
       });
     }

@@ -172,32 +172,6 @@
    "skill": "SAP TM"
   },
   {
-   "k": "HCM",
-   "n": "Personalwirtschaft HCM / Abrechnung",
-   "code": "(?<![A-Za-z])(HCM|SAP HR|HR)(?![A-Za-z])",
-   "kw": "personalwirtschaft|personalabrechnung|entgeltabrechnung|zeitwirtschaft|personaladministration|bezügeabrechnung|tvöd|human capital",
-   "rolle": "Berater SAP HCM",
-   "m": [
-    1050,
-    1200,
-    1350
-   ],
-   "skill": "HCM|HR"
-  },
-  {
-   "k": "SF",
-   "n": "SuccessFactors",
-   "code": "",
-   "kw": "successfactors|employee central|sap sf",
-   "rolle": "Berater SuccessFactors",
-   "m": [
-    1100,
-    1230,
-    1400
-   ],
-   "skill": "SuccessFactors"
-  },
-  {
    "k": "ISU",
    "n": "Versorgungswirtschaft IS-U / Utilities",
    "code": "(?<![A-Za-z])(IS-U|ISU|IS-Utilities)(?![A-Za-z])",
@@ -633,5 +607,12 @@
    "AUT": 0.98,
    "DEU": 1
   }
+ },
+ "ausschluss": {
+  "hinweis": "Keine Festanstellung oder Arbeitnehmerüberlassung, keine SAP-HR-Themen",
+  "titel": "festanstellung|inhouse|unbefristet|direktvermittlung|arbeitnehmerüberlassung|(^|[^A-Za-z])(HCM|HR|PY|HXM)([^A-Za-z]|$)|successfactors|personalabrechnung|entgeltabrechnung|bezügeabrechnung|lohnabrechnung|zeitwirtschaft|payroll|personalwirtschaft|personalmanagement|reisekosten|human capital|employee central|personaladministration",
+  "freelance_typen": [
+   "contracting"
+  ]
  }
 }

@@ -43,6 +43,7 @@ for (const [f, lab] of Object.entries(SRC)) {
     if (!n.published || n.published < since) continue;
     const th = thOf(`${n.t} ${n.txt || ''}`);
     if (!th.length) continue;
+    if (MODK?.ausschluss && new RegExp(MODK.ausschluss.titel, 'iu').test(n.t)) continue;
     if (!n.pin && (!n.deadline || n.deadline < today)) continue;
     const k = (n.t + '|' + n.org).toLowerCase().replace(/\W+/g, ' ').slice(0, 120);
     if (seen.has(k)) continue; seen.add(k);
