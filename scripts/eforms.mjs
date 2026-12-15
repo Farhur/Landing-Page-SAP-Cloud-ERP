@@ -39,6 +39,8 @@ export function parseEforms(x, { src, prefix, country, today, ignoreHosts = /(oe
   if (!isIT(cpv) && !th.length) return null;
   const uris = all(x, /<cbc:URI>([^<]+)</g).filter(u => /^https?:/.test(u));
   const portal = uris.find(u => !ignoreHosts.test(u)) || '';
+  const docs = [...x.matchAll(/<cac:CallForTendersDocumentReference>([\s\S]*?)<\/cac:CallForTendersDocumentReference>/g)]
+    .map(m => (m[1].match(/<cbc:URI>(https:[^<]+)</) || [])[1]).find(Boolean)?.replace(/&amp;/g, '&') || '';
   const id = one(x, re(`<cbc:ID schemeName='Q'notice-id'Q'>([^<]+)<`));
   return {
     id: prefix + id.slice(0, 8), uuid: id, src, t, th,
@@ -47,7 +49,7 @@ export function parseEforms(x, { src, prefix, country, today, ignoreHosts = /(oe
     nuts: [one(org, /<cbc:CountrySubentityCode[^>]*>([^<]+)</)].filter(Boolean), cpv, deadline,
     published: one(x, /<cbc:IssueDate>([\d-]{10})/), vol: Number(one(x, /<cbc:EstimatedOverallContractAmount[^>]*>([\d.]+)</)) || 0,
     typ: PROC[one(x, re(`<cbc:ProcedureCode listName='Q'procurement-procedure-type'Q'>([^<]+)<`))] || '',
-    pin, txt, portal, host: (portal.match(/^https?:\/\/([^/]+)/) || [])[1] || '', url: portal, ...details(x)
+    pin, txt, portal, host: (portal.match(/^https?:\/\/([^/]+)/) || [])[1] || '', url: portal, docs, ...details(x)
   };
 }
 

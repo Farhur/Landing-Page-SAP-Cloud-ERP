@@ -44,6 +44,10 @@ main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 48px}
 select,input[type=number],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;font-size:16px}
 .split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:861px){.split>.list{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;align-content:start;padding:2px 8px 2px 2px;scrollbar-gutter:stable}
+.split>.panel{max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}}
+.docl{display:inline-flex;align-items:center;gap:6px}
+a.lnk{color:var(--co);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 .list{display:grid;gap:8px}
 .item{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .item[aria-selected=true]{border-color:var(--co2);background:var(--zone);box-shadow:inset 4px 0 0 var(--co2)}
@@ -818,7 +822,7 @@ function bidDet(t){
   const fe=ul.D.filter((d,i)=>(b.docs[i]?.st||0)===2).length,pr=Math.round(100*fe/Math.max(1,ul.D.length));
   const nx=ms.find(m=>!m.done);
   $('#b-det').innerHTML=`<div class="ph"><div class="meta"><span>${esc(t.id)}</span><span>${esc(t.org)}</span></div><h2>${esc(t.t)}</h2>
-   <div class="btns">${t.frist>=0?fristPill(t.frist):'<span class="pill hot">Frist vorbei</span>'}<span class="pill ok">${esc(sg.lab)}${sg.p?' · '+esc(sg.p.n):''}</span><span class="pill">${pr} % der Dokumente fertig</span></div>${b.by&&TS.db?`<p class="note" style="margin:6px 0 0">Zuletzt bearbeitet${tsWho(b,1)}</p>`:''}</div>
+   <div class="btns">${t.frist>=0?fristPill(t.frist):'<span class="pill hot">Frist vorbei</span>'}<span class="pill ok">${esc(sg.lab)}${sg.p?' · '+esc(sg.p.n):''}</span><span class="pill">${pr} % der Dokumente fertig</span>${docBtn(t,'btn')}</div>${b.by&&TS.db?`<p class="note" style="margin:6px 0 0">Zuletzt bearbeitet${tsWho(b,1)}</p>`:''}</div>
    <div class="pb">
     <div class="prog" role="progressbar" aria-valuenow="${pr}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt"><i style="width:${pr}%"></i></div>
     ${nx?`<p class="verdict" style="margin:0">${amp(nx.d<today?'hot':(nx.d-today)/DAY<3?'warn':'ok')} <strong>Nächster Schritt:</strong> ${esc(nx.n)} bis ${dstr(nx.d)}</p>`:''}
@@ -950,7 +954,7 @@ function schnell(){
   <div class="qs-card qs-${em[1]}" id="qs-card" data-id="${esc(t.id)}">
    <div class="qs-em">${amp(em[1],em[0])}<strong>Empfehlung: ${esc(em[0])}</strong><span class="pill">FINK ${fScore(t).f}</span>${fristPill(t.frist)}</div>
    <h2>${esc(t.t)}</h2>
-   <p class="qs-meta">${esc(t.org)}${t.city?' · '+esc(t.city):''}${t.vol?' · '+eur(t.vol):est.v?' · ≈ '+eur(est.v):''} · ${esc(verfahren(t).k==='TNW'?'Teilnahmewettbewerb':verfahren(t).name||verfahren(t).k)}</p>
+   <p class="qs-meta">${esc(t.org)}${t.city?' · '+esc(t.city):''}${t.vol?' · '+eur(t.vol):est.v?' · ≈ '+eur(est.v):''} · ${esc(verfahren(t).k==='TNW'?'Teilnahmewettbewerb':verfahren(t).name||verfahren(t).k)}${docU(t)?' · '+docBtn(t,'lnk'):''}</p>
    ${ts?`<p class="qs-mod"><b>Module:</b> ${esc(ts.rows.filter(m=>m.k!=='PL').map(m=>m.kz+(m.src==='vermutet'?'?':'')).slice(0,6).join(', '))} · <b>Tagessatz</b> ≈ ${eurD(ts.mix)}</p>`:''}
    ${t.src==='FM'?`<p class="qs-mod"><span class="pill ok">Freelancer-Projekt</span> <b>Passt zu:</b> ${esc(fmMatch(t).slice(0,3).join(', '))}${t.start?' · Start '+esc(t.start):''}${t.dur?' · '+esc(t.dur):''}${t.remote!=null?' · '+t.remote+' % remote':''}</p>`:`<p class="qs-mod"><b>Strategie:</b> ${esc(sg.lab)}${sg.p?' mit '+esc(sg.p.n):''}</p>`}
    <div class="grid2"><ul class="pc pro">${pc.pro.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Keine starken Argumente</li>'}</ul><ul class="pc con">${pc.con.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Nichts Wesentliches</li>'}</ul></div>
@@ -993,12 +997,18 @@ function radar(){
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
+const httpsU=u=>/^https:\/\//.test(u||'')?u.replace(/&amp;/g,'&'):'';
+function docU(t){if(!t||isPriv(t))return null;const d=httpsU(t.docs);if(d)return {u:d,l:'Vergabeunterlagen öffnen'};
+  const p=httpsU(t.portal)||(['UK','AT','simap'].includes(t.src)?httpsU(t.url):'');if(p)return {u:p,l:'Vergabeunterlagen im Portal'};
+  const u=httpsU(t.url);return u?{u,l:'Bekanntmachung mit Unterlagen-Link'}:null}
+const docBtn=(t,c='btn p')=>{const d=docU(t);return d?`<a class="${c} docl" href="${esc(d.u)}" target="_blank" rel="noopener" title="${esc(d.u)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>${esc(d.l)}</a>`:''};
 function tDetail(t){
   const el=$('#t-det');
   if(!t){el.innerHTML='<div class="pb"><div class="empty">Wählen Sie links eine Ausschreibung.</div></div>';return}
   const c=S.chk[t.id]||[],ok=c.length,inP=S.pipe.some(p=>p.id===t.id);
   const v=ok>=5?['Go: Angebot vorbereiten','var(--ok)','ok']:ok>=3?['Prüfen: Lücken schließen','var(--warn)','warn']:['No-Go, solange offen','var(--hot)','hot'];
   el.innerHTML=`<div class="ph"><div class="meta"><span>${t.id}</span><span>${esc(t.typ)}</span></div><h2>${esc(t.t)}</h2>
+   ${docU(t)?`<div class="btns" style="margin-bottom:8px">${docBtn(t)}</div>`:''}
    <div class="btns">${t.pin?'<span class="pill warn">Geplant · Vorinformation</span>':t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
     ${entscheidung(t)}
@@ -1482,7 +1492,7 @@ $('#w-tab').onkeydown=e=>{if(e.key==='Enter')$('#w-tab').onclick(e)};
 $('#w-csv').onclick=()=>{const W=topWinners(awFilter());copy([['Gewinner','Zuschläge','Volumen EUR','Themen','Letzter Zuschlag','Auftraggeber']].concat(W.map(w=>[w.name,w.n,Math.round(w.v),w.th.join(', '),w.last,w.buy.slice(0,5).join(' | ')])).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n'),'Gewinnerliste kopiert, in Excel einfügen')};
 
 /* radar events */
-$('#t-list').onclick=e=>{if(e.target.id==='more'){lim+=40;radar();return}const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
+$('#t-list').onclick=e=>{if(e.target.id==='more'){lim+=40;radar();return}const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();$('#t-det').scrollTop=0;if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
 $('#rfp-reg').innerHTML=REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
 $('#rfp-new').onclick=()=>{$('#rfp-f').reset();$('#rfp-dlg').showModal()};
 $('#rfp-f').kind.onchange=e=>{if(e.target.value==='freelance')$('#rfp-f').typ.value='Projekt über Portal'};
@@ -1495,7 +1505,7 @@ $('#rfp-dlg').addEventListener('close',()=>{
 });
 $('#ag-save').onclick=()=>{const f=curF(),n=prompt('Name des Suchagenten',[f.src,f.reg,f.st==='pin'?'Frühindikatoren':'',f.fink?(f.thOn.length<5?f.thOn.join(', '):'FINK-Portfolio'):''].filter(Boolean).join(' · ')||'Mein Suchagent');if(!n)return;
   S.agents=[...(S.agents||[]),{n:n.trim(),f,seen:new Date().toISOString().slice(0,10)}];save();radar();toast('Suchagent gespeichert. Neue Treffer erscheinen hier mit Zähler.')};
-$('#short').onclick=e=>{const b=e.target.closest('[data-sl]');if(!b)return;S.selT=b.dataset.sl;lim=40;$('#q').value='';location.hash='#radar';save();radar();$('#t-det').scrollIntoView({block:'start'})};
+$('#short').onclick=e=>{const b=e.target.closest('[data-sl]');if(!b)return;S.selT=b.dataset.sl;lim=40;$('#q').value='';location.hash='#radar';save();radar();$('#t-det').scrollTop=0;$('#t-det').scrollIntoView({block:'start'});$('#t-list [aria-selected="true"]')?.scrollIntoView({block:'nearest'})};
 $('#agents').onclick=e=>{const x=e.target.closest('[data-agx]');if(x){const s=snap();S.agents.splice(+x.dataset.agx,1);save();radar();toast('Suchagent gelöscht',s);return}
   const b=e.target.closest('[data-ag]');if(!b)return;const a=S.agents[+b.dataset.ag],f=a.f;
   $('#f-st').value=S.fst=f.st||'offen';$('#f-bt').value=f.bt||'';$('#f-reg').value=S.reg=f.reg||'';$('#f-min').value=S.min=f.min||'0';$('#f-src').value=S.src=f.src||'';$('#q').value=f.q||'';S.fink=f.fink;S.thOn=[...f.thOn];
@@ -1518,7 +1528,7 @@ $('#t-det').onclick=e=>{
 
 /* Angebotsmappe */
 $('#b-list').onclick=e=>{const h=e.target.closest('[data-hsb]');if(h){const t=TALL.find(x=>x.id===h.dataset.hsb);if(t){if(!(S.dec?.[t.id]?.d==='bieten'))startBid(t);S.selB=t.id;all()}return}
-  const r=e.target.closest('[data-b]');if(!r)return;S.selB=r.dataset.b;save();angebote()};
+  const r=e.target.closest('[data-b]');if(!r)return;S.selB=r.dataset.b;save();angebote();$('#b-det').scrollTop=0};
 $('#b-det').onchange=e=>{const t=TALL.find(x=>x.id===S.selB);if(!t)return;const b=bidOf(t.id),d=e.target.dataset;
   if(d.ms!==undefined){b.ms[d.ms]=e.target.checked;save();angebote();return}
   if(d.st!==undefined){b.docs[d.st]={...(b.docs[d.st]||{}),st:+e.target.value};save();angebote();if(+e.target.value===2)toast('Dokument als fertig markiert');return}

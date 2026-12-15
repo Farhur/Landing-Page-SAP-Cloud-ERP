@@ -26,7 +26,7 @@ const FIELDS = ['publication-number', 'notice-title', 'title-proc', 'buyer-name'
   'estimated-value-lot', 'estimated-value-cur-lot', 'publication-date', 'notice-type', 'procedure-type',
   'description-proc', 'description-lot', 'place-of-performance', 'contract-nature-main-proc',
   'identifier-lot', 'framework-agreement-lot', 'duration-period-value-lot', 'duration-period-unit-lot', 'selection-criterion-lot',
-  'selection-criterion-description-lot', 'award-criterion-type-lot', 'maximum-candidates-lot', 'buyer-legal-type'];
+  'selection-criterion-description-lot', 'award-criterion-type-lot', 'maximum-candidates-lot', 'buyer-legal-type', 'document-url-lot'];
 
 const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, '');
 const pick = (o, langs = ['deu', 'eng']) => {
@@ -81,7 +81,7 @@ function map(n, watched) {
     country: (n['buyer-country'] || [])[0] || '', nuts: [...new Set((n['place-of-performance'] || []).filter(p => p.length > 3))],
     cpv: [...new Set(n['classification-cpv'] || [])], deadline: dl, published: (n['publication-date'] || '').slice(0, 10),
     vol, typ: PROC[n['procedure-type']] || n['procedure-type'] || '', nature: n['contract-nature-main-proc'] || '',
-    txt: desc, url: `https://ted.europa.eu/de/notice/-/detail/${nr}`, watched: !!watched, ...details(n)
+    txt: desc, url: `https://ted.europa.eu/de/notice/-/detail/${nr}`, docs: (n['document-url-lot'] || []).find(u => /^https:\/\//.test(u)) || '', watched: !!watched, ...details(n)
   };
 }
 
