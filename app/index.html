@@ -774,14 +774,14 @@ const ANA=t=>(INT.analysen||{})[t.id]||hsMatch(t)?.analyse||null;
 function anBox(t){const a=ANA(t);if(!a)return '';const ul=L=>L?.length?`<ul class="chk2">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
   return `<details class="anb${a.ampel==='hot'?' hot':a.ampel==='ok'?' go':''}" open><summary>${amp(a.ampel||'warn')} <b>Interne Analyse der Unterlagen</b> <small class="note">Stand ${esc(a.stand||'')}${a.quelle?' · Quelle: '+esc(a.quelle):''}</small></summary>
    <p><b>Empfehlung:</b> ${esc(a.empf||'')}</p>${a.fazit?`<p>${esc(a.fazit)}</p>`:''}${a.ziel?`<p><b>Ziel des Auftraggebers:</b> ${esc(a.ziel)}</p>`:''}
-   ${a.ausschluss?.length?`<h4>Ausschlusskriterien und Hürden</h4>${ul(a.ausschluss.map(x=>amp('hot')+' '+esc(x)))}`:''}${a.hinweis?`<p class="note">${esc(a.hinweis)}</p>`:''}
+   ${a.ausschluss?.length?`<h4>Ausschlusskriterien und Hürden</h4>${ul([].concat(a.ausschluss).map(x=>amp('hot')+' '+esc(x)))}`:''}${a.hinweis?`<p class="note">${esc(a.hinweis)}</p>`:''}
    ${a.leist?.length?`<h4>Gesuchte Leistungen</h4>${ul(a.leist.map(esc))}`:''}
    ${a.passt?.length?`<h4>Abgleich mit unserem Produkt</h4><table class="ant"><tr><th>${esc((a.passtKopf||[])[0]||'Anforderung')}</th><th>${esc((a.passtKopf||[])[1]||'Einschätzung')}</th></tr>${a.passt.map(([k,v,c])=>`<tr><td>${esc(k)}</td><td>${amp(c||'warn')} ${esc(v)}</td></tr>`).join('')}</table>`:''}
    ${a.refs?.length?`<h4>Zwingende Referenzen</h4><table class="ant"><tr><th>Referenzkategorie</th><th>Mindestanzahl</th></tr>${a.refs.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`:''}
    ${a.eck?.length?`<h4>Eckpunkte</h4><table class="ant">${a.eck.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`:''}
    ${a.klaer?.length?`<h4>Vor dem Angebot klären</h4>${ul(a.klaer.map(x=>amp('warn')+' '+esc(x)))}`:''}
    ${a.tech?.length?`<h4>Technisch prüfen</h4>${ul(a.tech.map(x=>amp('warn')+' '+esc(x)))}`:''}</details>`}
-const anPill=t=>{const a=ANA(t);return a?`<span class="pill ${a.ampel==='hot'?'hot':a.ampel==='ok'?'ok':'warn'}" title="${esc(a.empf||'')}">Analyse: ${esc((a.empf||'').split('.')[0].slice(0,40))}</span>`:''};
+const anPill=t=>{const a=ANA(t);return a?`<span class="pill ${a.ampel==='hot'?'hot':a.ampel==='ok'?'ok':'warn'}" title="${esc(a.empf||'')}">Analyse: ${esc(a.kurz||(a.empf||'').split('.')[0].slice(0,40))}</span>`:''};
 const prodPill=t=>{const g=PRODG(t);if(!g)return '';return `<span class="pill ${g.pm||g.krit?'hot':g.L.length?'warn':'ok'}" title="${esc(g.pm?g.pm.text:g.L.map(l=>l.n).join(' | ')||'In der Bekanntmachung keine bekannten eMoC-Lücken gefunden')}">eMoC: ${g.pm?'Produktmanagement rät ab':g.L.length?g.L.length+' Lücke'+(g.L.length>1?'n':'')+(g.krit?', Fahrtenbuch!':''):'keine bekannten Lücken'}</span>`};
 const eScore=memo('eScore',t=>{const e=empfRaw(t),[lo,hi]=ESB[e[3]]||[0,18],f=fScore(t).f,p=sim(t).p||0;
   const hd=hsMatch(t);if(hd?.ph==='abgesagt')return 0;const pg=PRODG(t);if(pg?.pm?.d==='nein')return 5;
