@@ -35,7 +35,9 @@ nav a[aria-current=page] b{background:var(--zone)}
 main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 48px}
 .sync{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}.sync.warn{background:#f5b84133}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}
-.kpi{background:var(--bg);padding:14px 16px}
+.kpi{background:var(--bg);padding:14px 16px;font:inherit;color:inherit;text-align:left;border:0;cursor:pointer;display:block;width:100%;touch-action:manipulation}.kpi:hover,.kpi:focus-visible{background:var(--zone);outline:2px solid var(--co2);outline-offset:-2px}.kpi:hover span::after{content:' →'}
+.kdlg{width:min(1100px,96vw);max-height:90vh}.kd-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.kd-top h2{margin:0}.kd-f{display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap}.kd-f input{flex:1;min-width:200px}
+#kpi-t tr[data-kt]{cursor:pointer}#kpi-t tr[data-kt]:hover,#kpi-t tr[data-kt]:focus-visible{background:var(--zone);outline:none}#kpi-t td small{display:block;color:var(--mut)}
 .kpi span{color:var(--mut);font-size:13px}
 .kpi strong{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",sans-serif}
 .kpi strong.a{color:var(--co2)}
@@ -194,7 +196,7 @@ tbody tr{cursor:pointer}
 .short .qk{margin:-2px 0 0;width:calc(100% - 26px);border-radius:0 0 8px 8px}
 .qk .es{font-weight:600;padding:2px 8px;border-radius:20px;background:var(--zone)}.qk .es b{font-size:16px}.qk .es.ok{color:var(--ok)}.qk .es.warn{color:var(--warn)}.qk .es.hot{color:var(--hot)}
 .qk .tg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}.qk .tg button{font:inherit;font-size:13px;font-weight:600;border:0;background:none;color:var(--ink);padding:4px 10px;cursor:pointer}
-.qk .tg button+button{border-left:1px solid var(--line)}.qk .tg button[data-qd=bieten][aria-pressed=true]{background:var(--ok);color:#fff}.qk .tg button[data-qd=nein][aria-pressed=true]{background:var(--hot);color:#fff}
+.qk .tg button:active{transform:scale(.95)}.qk .tg button,.qk .nbq button{touch-action:manipulation}.qk .tg button{transition:background .08s,color .08s}.qk .tg button+button{border-left:1px solid var(--line)}.qk .tg button[data-qd=bieten][aria-pressed=true]{background:var(--ok);color:#fff}.qk .tg button[data-qd=nein][aria-pressed=true]{background:var(--hot);color:#fff}
 .qk .qf{display:flex;gap:6px;flex:1 1 260px;min-width:0}.qk .qf input{flex:1;min-width:0;font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .qk .nbq{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.qk .nbq[hidden]{display:none}.qk .chip.sug{border-color:var(--hot);color:var(--hot)}.qk .qm{flex-basis:100%}.qk .qm:empty{display:none}.qk .qm .qa-a{max-height:260px;overflow:auto}.qk .qm summary{cursor:pointer}
 </style>
@@ -360,6 +362,11 @@ tbody tr{cursor:pointer}
   </section>
 </main>
 
+<dialog id="kpi-dlg" aria-labelledby="kpi-h" class="kdlg">
+  <form method="dialog"><div class="kd-top"><h2 id="kpi-h"></h2><button class="btn" aria-label="Schließen">Schließen</button></div>
+   <p class="note" id="kpi-n"></p><div class="kd-f"><input id="kpi-q" type="search" placeholder="Filtern nach Titel oder Auftraggeber" aria-label="Übersicht filtern"><select id="kpi-s" aria-label="Sortierung"><option value="e">Nach Empfehlung</option><option value="f">Nach Frist</option><option value="v">Nach Volumen</option></select></div>
+   <div class="tw"><table class="mt" id="kpi-t"></table></div></form>
+</dialog>
 <dialog id="tpl-dlg" aria-labelledby="tpl-h" class="tpl">
   <form method="dialog">
     <h2 id="tpl-h">Vorlage</h2>
@@ -617,6 +624,15 @@ const valueOf=id=>{const x=byId(id);return !x?0:x.ma?parseInt(x.ma)*900:x.vol||0
 const q=()=>$('#q').value.trim().toLowerCase();
 
 /* KPIs */
+let KPL={};const KPN={fk:'FINK-Treffer offen',bid:'Empfehlung: bieten',wk:'Fristen diese Woche',nw:'Neu seit letztem Besuch',pins:'Frühindikatoren'};let KPC='';
+function kpiOpen(id){if(id==='pipe'){location.hash='#pipeline';return}if(!KPL[id])return;KPC=id;$('#kpi-h').textContent=KPN[id];$('#kpi-q').value='';$('#kpi-s').value=id==='wk'?'f':'e';kpiPaint();$('#kpi-dlg').showModal()}
+function kpiPaint(){const qq=$('#kpi-q').value.toLowerCase(),so=$('#kpi-s').value;
+  let L=KPL[KPC]().filter(t=>!qq||(t.t+' '+t.org).toLowerCase().includes(qq));
+  L.sort(so==='f'?(a,b)=>(a.pin?1e4:a.frist)-(b.pin?1e4:b.frist):so==='v'?(a,b)=>(b.vol||estimate(b).v||0)-(a.vol||estimate(a).v||0):(a,b)=>eScore(b)-eScore(a)||fScore(b).f-fScore(a).f);
+  $('#kpi-n').textContent=`${L.length} Ausschreibungen. Klick auf eine Zeile öffnet die Details.`;
+  $('#kpi-t').innerHTML='<thead><tr><th>Ausschreibung</th><th>Empfehlung</th><th>Frist</th><th>Wert</th><th>Themen</th></tr></thead><tbody>'+L.slice(0,300).map(t=>{const e=empf(t),n=eScore(t),v=t.vol||estimate(t).v;
+    return `<tr data-kt="${esc(t.id)}" tabindex="0"><td><strong>${esc(t.t.slice(0,110))}</strong><small>${esc(t.org)}</small></td><td class="nw">${amp(e[1],e[0])} <span class="pill ${eCol(n)}">${n}/100</span><small>${esc(e[0])}</small></td><td class="nw">${t.pin?'Vorinformation':t.frist<0?'abgelaufen':dstr(addD(t.frist))+(t.frist<=7?` <small style="color:var(--hot)">noch ${t.frist} T.</small>`:'')}</td><td class="nw">${v?(t.vol?'':'≈ ')+eur(v):'–'}</td><td>${(t.th||[]).map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')}</td></tr>`}).join('')+'</tbody>'+(L.length>300?`<caption>Die ersten 300 von ${L.length}</caption>`:'')}
+function kpiGo(id){$('#kpi-dlg').close();const t=TALL.find(x=>x.id===id);if(!t)return;S.selT=id;lim=40;$('#q').value='';if(t.pin){S.fst='pin';$('#f-st').value='pin'}location.hash='#radar';save();radar();$('#t-det').scrollTop=0;$('#t-det').scrollIntoView({block:'start'});$('#t-list [aria-selected="true"]')?.scrollIntoView({block:'nearest'})}
 function kpis(){
   const act=TALL.filter(t=>t.frist>=0||t.pin);
   const hot=act.filter(t=>t.th.length&&fScore(t).f>=60).length;
@@ -632,8 +648,9 @@ function kpis(){
   const sl=act.filter(t=>!t.pin&&t.th.length&&t.frist>=5).map(t=>({t,e:empf(t),f:fScore(t).f})).filter(x=>x.e[1]==='ok').sort((a,b)=>b.e[3]-a.e[3]||b.f-a.f).slice(0,5);
   {const n=qsQueue().length;$('#qs-cta').innerHTML=n?`<a class="btn p qs-go" href="#schnell">Schnellbewertung starten: ${n} Ausschreibung${n>1?'en':''} warten auf Ja oder Nein</a>`:''}
   $('#short').innerHTML=sl.length?`<h3>Shortlist für heute</h3><ol>${sl.map(x=>`<li><button data-sl="${esc(x.t.id)}">${amp('ok')} <strong>${esc(x.t.t.slice(0,90))}</strong> <small>${esc(x.t.org)} · FINK ${x.f} · Empfehlung ${eScore(x.t)}/100 · Frist ${dstr(addD(x.t.frist))}${(()=>{const ts=tagessatz(x.t);return ts?` · Module ${esc(ts.rows.filter(m=>m.k!=='PL').slice(0,4).map(m=>m.kz).join(', '))} · ≈ ${eurD(ts.mix)}/Tag`:''})()}</small></button>${quick(x.t)}</li>`).join('')}</ol>`:'';
-  $('#kpis').innerHTML=[['FINK-Treffer offen',fk,1],['Empfehlung: bieten',bid,1],['Fristen diese Woche',wk],['Neu seit letztem Besuch',nw,1],['Frühindikatoren',pins],['Offene Pipeline',eur(pv)]]
-   .map(([k,v,a])=>`<div class="kpi"><span>${k}</span><strong class="${a?'a':''}">${v}</strong></div>`).join('');
+  KPL={fk:()=>act.filter(t=>t.th.length&&!t.pin),bid:()=>act.filter(t=>!t.pin&&t.th.length&&/bieten$/.test(empf(t)[0])&&!/Nicht/.test(empf(t)[0])),wk:()=>act.filter(t=>!t.pin&&t.th.length&&t.frist<=7),nw:()=>TALL.filter(t=>t.th?.length&&isNew(t,S.lastSeen||'9')),pins:()=>TALL.filter(t=>t.pin&&t.th.length)};
+  $('#kpis').innerHTML=[['FINK-Treffer offen',fk,1,'fk'],['Empfehlung: bieten',bid,1,'bid'],['Fristen diese Woche',wk,0,'wk'],['Neu seit letztem Besuch',nw,1,'nw'],['Frühindikatoren',pins,0,'pins'],['Offene Pipeline',eur(pv),0,'pipe']]
+   .map(([k,v,a,id])=>`<button class="kpi" data-kpi="${id}" aria-label="${esc(k)}: ${esc(String(v))}, Übersicht öffnen"><span>${k}</span><strong class="${a?'a':''}">${v}</strong></button>`).join('');
   $('#n-radar').textContent=hot;$('#n-leads').textContent=hl;$('#n-aw').textContent=AW.length?AW.length.toLocaleString('de-DE'):'';$('#n-pipe').textContent=S.pipe.length;
 }
 
@@ -702,10 +719,20 @@ function qmHtml(tid){if(QA.busy===tid||QA.outT===tid&&(QA.out||QA.err))return `<
   const h=QA.hist[tid]?.[0];return h&&QA.qm?.has(tid)?`<details open><summary><b>${esc(h.q)}</b></summary><div class="qa-a">${qaMd(h.a)}</div></details>`:''}
 function qmPaint(tid){document.querySelectorAll('.qm[data-qm]').forEach(el=>{if(!tid||el.dataset.qm===tid)el.innerHTML=qmHtml(el.dataset.qm)});
   document.querySelectorAll('.qk[data-qk]').forEach(el=>{if(tid&&el.dataset.qk!==tid)return;const run=QA.busy===el.dataset.qk;el.querySelectorAll('.qf input,.qf button').forEach(x=>x.disabled=!!QA.busy&&run);const b=el.querySelector('.qf button');if(b)b.textContent=run?'…':'Fragen'})}
-function qkDecide(t,a,grund){const s=snap(),cur=S.dec?.[t.id]?.d;
-  if(cur===a){delete S.dec[t.id];if(a==='bieten'&&S.bids?.[t.id]&&!Object.keys(S.bids[t.id].docs||{}).length)delete S.bids[t.id];all();toast('Entscheidung zurückgenommen',s);return}
-  if(a==='bieten'){startBid(t);all();toast('Bieten: Angebotsmappe gestartet',s)}
-  else{const g=grund||qsGrund(t);S.dec={...(S.dec||{}),[t.id]:{d:'nein',g,at:heute()}};all();toast('Nicht bieten: '+g,s)}}
+function qkDecide(t,a,grund){const s=snap(),cur=S.dec?.[t.id]?.d;S.dec=S.dec||{};let msg;
+  if(cur===a){delete S.dec[t.id];if(a==='bieten'&&S.bids?.[t.id]&&!Object.keys(S.bids[t.id].docs||{}).length){delete S.bids[t.id];S.pipe=S.pipe.filter(p=>p.id!==t.id||p.st!=='Angebot')}msg='Entscheidung zurückgenommen'}
+  else if(a==='bieten'){startBid(t);msg='Bieten: Angebotsmappe gestartet'}
+  else{const g=grund||qsGrund(t);S.dec={...S.dec,[t.id]:{d:'nein',g,at:heute()}};msg='Nicht bieten: '+g}
+  qkPatch(t);toast(msg,s);qkLater(t.id)}
+/* sofort: nur die Karten dieser Ausschreibung neu zeichnen */
+function qkPatch(t){for(const k in MEMO)MEMO[k].delete(t.id);BWC.delete(t.id);
+  const h=quick(t);document.querySelectorAll(`.qk[data-qk="${CSS.escape(t.id)}"]`).forEach(el=>{const q=el.querySelector('.qf input')?.value;el.outerHTML=h;if(q){const n=document.querySelector(`.qk[data-qk="${CSS.escape(t.id)}"] .qf input`);if(n)n.value=q}})}
+/* danach, gebündelt: speichern, Kennzahlen und nur die sichtbare Ansicht aktualisieren, den Rest beim Öffnen */
+const QK={ids:new Set(),tm:0};
+function qkLater(id){QK.ids.add(id);clearTimeout(QK.tm);QK.tm=setTimeout(()=>requestAnimationFrame(()=>setTimeout(()=>{
+  for(const x of QK.ids){for(const k in MEMO)MEMO[k].delete(x);BWC.delete(x)}QK.ids.clear();QS.list=null;
+  save();kpis();const v=location.hash.slice(1)||'radar';
+  for(const k of Object.keys(TSV)){if(k===v)TSV[k]();else TS.stale.add(k)}},0)),250)}
 document.addEventListener('click',e=>{const g=e.target.closest('.qk [data-qg]');if(g){e.preventDefault();e.stopPropagation();const t=TALL.find(x=>x.id===g.closest('.qk').dataset.qk);if(t)qkDecide(t,'nein',g.dataset.qg);return}
   const b=e.target.closest('.qk [data-qd]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.closest('.qk'),t=TALL.find(x=>x.id===k.dataset.qk);if(!t)return;
   if(b.dataset.qd==='nein'&&S.dec?.[t.id]?.d!=='nein'){const r=k.querySelector('.nbq');if(r){r.hidden=!r.hidden;b.setAttribute('aria-expanded',String(!r.hidden));if(!r.hidden)r.querySelector('.sug,button')?.focus()}return}
@@ -1723,6 +1750,10 @@ $('#rfp-dlg').addEventListener('close',()=>{
 });
 $('#ag-save').onclick=()=>{const f=curF(),n=prompt('Name des Suchagenten',[f.src,f.reg,f.st==='pin'?'Frühindikatoren':'',f.fink?(f.thOn.length<5?f.thOn.join(', '):'FINK-Portfolio'):''].filter(Boolean).join(' · ')||'Mein Suchagent');if(!n)return;
   S.agents=[...(S.agents||[]),{n:n.trim(),f,seen:new Date().toISOString().slice(0,10)}];save();radar();toast('Suchagent gespeichert. Neue Treffer erscheinen hier mit Zähler.')};
+$('#kpis').onclick=e=>{const b=e.target.closest('[data-kpi]');if(b)kpiOpen(b.dataset.kpi)};
+$('#kpi-q').oninput=kpiPaint;$('#kpi-s').onchange=kpiPaint;
+$('#kpi-t').onclick=e=>{const r=e.target.closest('[data-kt]');if(r)kpiGo(r.dataset.kt)};
+$('#kpi-t').onkeydown=e=>{const r=e.target.closest('[data-kt]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kpiGo(r.dataset.kt)}};
 $('#short').onclick=e=>{const b=e.target.closest('[data-sl]');if(!b)return;S.selT=b.dataset.sl;lim=40;$('#q').value='';location.hash='#radar';save();radar();$('#t-det').scrollTop=0;$('#t-det').scrollIntoView({block:'start'});$('#t-list [aria-selected="true"]')?.scrollIntoView({block:'nearest'})};
 $('#agents').onclick=e=>{const x=e.target.closest('[data-agx]');if(x){const s=snap();S.agents.splice(+x.dataset.agx,1);save();radar();toast('Suchagent gelöscht',s);return}
   const b=e.target.closest('[data-ag]');if(!b)return;const a=S.agents[+b.dataset.ag],f=a.f;
