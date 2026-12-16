@@ -264,16 +264,16 @@
   },
   {
    "k": "BASIS",
-   "n": "Basis, Betrieb, Hosting",
+   "n": "Betrieb und AMS (ohne SAP Basis)",
    "code": "(?<![A-Za-z])(AMS)(?![A-Za-z])",
-   "kw": "sap.?basis|systembetrieb|managed service|hosting|rechenzentrum|application management|betriebsunterstützung|2nd.level|3rd.level|anwendungsbetreuung|anwendungsbetrieb|applikationsbetreuung",
-   "rolle": "SAP Basis / Betrieb",
+   "kw": "application management|betriebsunterstützung|2nd.level|3rd.level|anwendungsbetreuung|anwendungsbetrieb|applikationsbetreuung|managed service",
+   "rolle": "AMS-Berater",
    "m": [
     900,
     1030,
     1180
    ],
-   "skill": "Basis|Betrieb"
+   "skill": "AMS|Betrieb"
   },
   {
    "k": "ABAP",
@@ -609,8 +609,8 @@
   }
  },
  "ausschluss": {
-  "hinweis": "Keine Festanstellung oder Arbeitnehmerüberlassung, keine SAP-HR-Themen",
-  "titel": "festanstellung|inhouse|unbefristet|direktvermittlung|arbeitnehmerüberlassung|(^|[^A-Za-z])(HCM|HR|PY|HXM)([^A-Za-z]|$)|successfactors|personalabrechnung|entgeltabrechnung|bezügeabrechnung|lohnabrechnung|zeitwirtschaft|payroll|personalwirtschaft|personalmanagement|reisekosten|human capital|employee central|personaladministration",
+  "hinweis": "Keine Festanstellung oder Arbeitnehmerüberlassung, keine SAP-HR-Themen, keine SAP Basis, kein EHS",
+  "titel": "festanstellung|inhouse|unbefristet|direktvermittlung|arbeitnehmerüberlassung|(^|[^A-Za-z])(HCM|HR|PY|HXM)([^A-Za-z]|$)|successfactors|personalabrechnung|entgeltabrechnung|bezügeabrechnung|lohnabrechnung|zeitwirtschaft|payroll|personalwirtschaft|personalmanagement|reisekosten|human capital|employee central|personaladministration|sap.?basis|basis.?(betrieb|betreuung|administration|support|dienstleistung)|(^|[^A-Za-z])(EHS|HSE)([^A-Za-z]|$)|environment,? health|arbeitsschutz|arbeitssicherheit|gefahrstoff|umwelt.?management.?system|incident.?management.?arbeits",
   "freelance_typen": [
    "contracting"
   ]

@@ -76,6 +76,21 @@ a.lnk{color:var(--co);font-weight:600;text-decoration:underline;text-underline-o
 .pill.hot{background:color-mix(in srgb,var(--hot) 14%,transparent);color:var(--hot)}
 .pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
 .pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+/* Kompaktansicht: alles auf einen Blick */
+body.dense .kpis{margin-bottom:10px}body.dense .kpi{padding:7px 12px}body.dense .kpi strong{font-size:22px}body.dense .kpi span{font-size:12px}
+body.dense .qs-go{font-size:14px;padding:7px;margin:0 0 8px}
+body.dense .short{margin:0 0 8px}body.dense .short h3{font-size:15px;margin:0 0 4px}body.dense .short ol{gap:4px}body.dense .short button[data-sl]{padding:4px 8px;font-size:13px}body.dense .short button[data-sl] strong{font-size:14px}body.dense .short small{display:inline;margin-left:6px}
+body.dense .list{gap:4px}body.dense .item{padding:5px 10px;border-radius:8px}body.dense .item h3{font-size:14.5px;line-height:1.25;margin:2px 0 3px}body.dense .item .why{display:none}
+body.dense .item .score{font-size:12px;gap:6px}body.dense .item .score i{height:4px;max-width:90px}
+body.dense .pill{font-size:11.5px;padding:1px 6px}body.dense .item .meta{font-size:12px;gap:2px 10px;max-height:38px;overflow:hidden}body.dense .item .meta .th{display:none}
+body.dense .qk{padding:3px 10px;gap:4px 8px;font-size:12px;border-radius:0 0 8px 8px}body.dense .qk .es{padding:1px 6px}body.dense .qk .es b{font-size:13px}
+body.dense .qk .tg{gap:4px}body.dense .qk .tg button{font-size:12px;padding:1px 8px;min-height:24px}body.dense .qk .tg .nbl{font-size:12px;padding:0 0 0 2px}
+body.dense .qk .qf{flex:1 1 180px}body.dense .qk .qf input{font-size:12px;padding:2px 6px}body.dense .qk .qf .btn{padding:2px 8px;font-size:12px;min-height:0}
+@media(max-width:600px){body.dense .qk .tg button{min-height:30px}}
+body.dense .bar{gap:6px 8px;margin-bottom:8px}body.dense .bar label{font-size:12px;gap:4px}body.dense .bar select,body.dense .bar input[type=text],body.dense .bar input[type=number]{min-height:30px;padding:3px 6px;font-size:13px}
+body.dense .bar .btn,body.dense #v-radar .btn{min-height:30px;padding:4px 10px;font-size:13px}body.dense #tb{gap:4px}body.dense #tb button{font-size:12px;padding:3px 9px;min-height:0}body.dense #tb label{font-size:13px}
+@media(max-width:600px){body.dense .bar select{min-height:36px;font-size:16px}}
+.dn-t{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:3px 10px;cursor:pointer;align-self:end}
 .panel{border:1px solid var(--line);border-radius:12px;overflow:hidden;position:sticky;top:12px}
 @media(max-width:860px){.panel{position:static}}
 .ph{background:var(--zone);padding:18px 20px;border-bottom:1px solid var(--line)}
@@ -250,6 +265,7 @@ tbody tr{cursor:pointer}
       <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="AT">Österreich national (Kerndaten)</option><option value="FM">Freelancer (freelancermap)</option><option value="UK">UK (Find a Tender)</option><option value="Privat">Private RFPs</option><option value="Demo">Beispiele</option></select></label>
       <label>Auftraggeber <select id="f-bt"><option value="">alle</option><option value="oeff">Öffentliche Hand</option><option value="firma">Unternehmen (Sektoren, Stadtwerke u. a.)</option><option value="privat">Private RFPs</option><option value="freelance">Freelancer-Projekte</option></select></label>
       <label>Art <select id="f-art"><option value="">alle</option><option value="p-ohne">Projekt ohne Lizenzkauf</option><option value="p-mit">Projekt mit Lizenzkauf</option><option value="ams">Betrieb / AMS</option><option value="p+ams">Projekt + Betrieb</option><option value="lief">Nur Lizenzen oder Lieferung</option></select></label>
+      <button type="button" class="dn-t" id="dn-t" aria-pressed="true" title="Kästen kompakt oder ausführlich anzeigen">Kompakt</button>
       <button class="btn p" id="rfp-new">RFP oder Projekt erfassen</button>
       <button class="btn" id="ag-save">Als Suchagent speichern</button>
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
@@ -997,7 +1013,7 @@ const teamFor=memo('teamFor',t=>{const th=specTh(t);
 
 /* MODULE UND TAGESSÄTZE */
 let MODK=null;const MODC=new Map();
-const MKZ={S4:'S/4HANA',SCHUL:'Schulung',BASIS:'Basis/Betrieb',EAKTE:'E-Akte',XECM:'xECM',ARCH:'Archiv/ILM',PSM:'PSM-FM',FICA:'FI-CA',REFX:'RE-FX',ARIBA:'Ariba',SIGN:'Signavio',FIORI:'Fiori',INT:'CPI/Integration',KI:'Voicebot',ATL:'Jira/Confluence',HUB:'HubSpot',CRMX:'CRM',BPMX:'BPM',MW:'Middleware',FUHR:'Fuhrpark',NEP:'Neptune',EAMX:'EAM',ERECH:'E-Rechnung',GR:'Group Reporting',BW:'BW/SAC',SF:'SuccessFactors',PL:'Projektleitung',TRM:'Treasury',ISU:'IS-U',PM:'EAM/PM',EWM:'EWM'};
+const MKZ={S4:'S/4HANA',SCHUL:'Schulung',BASIS:'Betrieb/AMS',EAKTE:'E-Akte',XECM:'xECM',ARCH:'Archiv/ILM',PSM:'PSM-FM',FICA:'FI-CA',REFX:'RE-FX',ARIBA:'Ariba',SIGN:'Signavio',FIORI:'Fiori',INT:'CPI/Integration',KI:'Voicebot',ATL:'Jira/Confluence',HUB:'HubSpot',CRMX:'CRM',BPMX:'BPM',MW:'Middleware',FUHR:'Fuhrpark',NEP:'Neptune',EAMX:'EAM',ERECH:'E-Rechnung',GR:'Group Reporting',BW:'BW/SAC',SF:'SuccessFactors',PL:'Projektleitung',TRM:'Treasury',ISU:'IS-U',PM:'EAM/PM',EWM:'EWM'};
 function modInit(m){MODK=m;MODC.clear();const kr=s=>s?new RegExp('(^|[^\\p{L}])(?:'+s+')','iu'):null;
   for(const L of [m.sap,m.andere])for(const x of L){x.kz=MKZ[x.k]||x.k;x.rc=x.code?new RegExp(x.code):null;x.rk=kr(x.kw);x.rs=new RegExp(x.skill,'i')}}
 const MODTH={'SAP VIM':['VIM','FI'],'SAP DRC':['DRC','FI','SD'],'SAP EAM/PM':['PM','MM'],'SAP BTP':['BTP','FIORI'],'SAP Archiv':['ARCH'],'SAP Integration Suite':['INT'],'Neptune':['FIORI']};
@@ -1791,6 +1807,7 @@ function allViews(){const v=VIEWS.includes(location.hash.slice(1))?location.hash
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
 $('#f-sig').innerHTML+=Object.keys(SIGW).map(k=>`<option>${k}</option>`).join('');
 $('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${esc(b)}</option>`).join('');
+const dnSet=()=>{const on=S.dense!==false;document.body.classList.toggle('dense',on);const b=$('#dn-t');b.setAttribute('aria-pressed',on);b.textContent=on?'Ansicht: kompakt':'Ansicht: ausführlich'};dnSet();$('#dn-t').onclick=()=>{S.dense=S.dense===false;dnSet();save()};
 $('#f-reg').value=S.reg;$('#f-art').value=S.art||'';$('#f-src').value=S.src||'';$('#f-min').value=S.min;$('#f-sort').value=S.sort;
 $('#f-st').value=S.fst||'offen';
 ['#f-reg','#f-min','#f-sort','#f-src','#f-bt','#f-art','#f-st','#f-ber'].forEach(s=>$(s).onchange=()=>{S.art=$('#f-art').value;S.fst=$('#f-st').value;S.ber=$('#f-ber').value;lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
