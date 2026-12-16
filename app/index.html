@@ -128,13 +128,13 @@ dialog.tpl{width:min(900px,94vw)}#tpl-x{width:100%;font:13px/1.45 ui-monospace,M
 .qs-card h2{margin:0;font-size:22px;line-height:1.25}.qs-em{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.qs-em strong{font-size:18px}
 .qs-meta,.qs-mod{margin:0}.qs-meta{color:var(--mut)}
 .qs-last{margin:0 0 8px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--zone)}.qs-last select{margin-left:4px}
-.qs-act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.qs-act .btn{min-height:64px;font-size:19px}
+.qs-act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.qs-act .btn{min-height:64px;font-size:19px;touch-action:manipulation}.qs-nb{display:grid;gap:6px}.qs-nb .note{font-size:13px;margin:0}.qs-act .qs-nb .btn{min-height:44px;font-size:16px;text-align:left}.qs-no.sug{background:color-mix(in srgb,var(--hot) 10%,transparent);font-weight:700}
 .qs-yes{background:var(--ok);border-color:var(--ok);color:#fff}.qs-no{border-color:var(--hot);color:var(--hot)}.qs-later{color:var(--mut);border-color:var(--line)}
 .qs-act span{font-size:22px;margin-right:4px}kbd{font:12px/1 inherit;border:1px solid currentColor;border-radius:4px;padding:2px 5px;opacity:.7;margin-left:6px}
 .qs-sub{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.linkb{all:unset;cursor:pointer;color:var(--co2);text-decoration:underline}.linkb:focus-visible{outline:2px solid var(--co2)}
 .qs-why p{margin:0 0 8px}.qs-gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:8px}.qs-gr .btn{text-align:left}
 .qs-done{text-align:center;border-color:var(--ok)}.qs-done .btns{justify-content:center}
-@media(max-width:600px){.qs-act{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin:0 -2px;z-index:2;box-shadow:0 -8px 12px -8px rgba(0,0,0,.25)}.qs-card .grid2{grid-template-columns:1fr}.qs-card{padding:14px}.qs-card h2{font-size:19px}kbd{display:none}}
+@media(max-width:600px){.qs-act{grid-template-columns:1fr}.qs-nb{grid-template-columns:repeat(3,1fr)}.qs-nb .note{grid-column:1/-1}.qs-act .qs-nb .btn{font-size:14px;text-align:center;padding:6px}.qs-act .qs-yes{min-height:52px}.qs-act{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin:0 -2px;z-index:2;box-shadow:0 -8px 12px -8px rgba(0,0,0,.25)}.qs-card .grid2{grid-template-columns:1fr}.qs-card{padding:14px}.qs-card h2{font-size:19px}kbd{display:none}}
 .short{margin:0 0 14px}.short:empty{display:none}.short h3{margin:0 0 6px}.short ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}.short button[data-sl]{all:unset;cursor:pointer;display:block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;width:calc(100% - 22px)}.short button[data-sl]:hover,.short button[data-sl]:focus-visible{border-color:var(--co2);outline:2px solid var(--co2)}.short small{color:var(--mut);display:block;margin-left:44px}
 .why{margin:2px 0 6px;color:var(--mut);font-size:14px}
 .agents{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.agents:empty{display:none}
@@ -192,6 +192,7 @@ tr.sel td{background:var(--zone)}
 tbody tr{cursor:pointer}
 .note{font-size:13px;color:var(--mut)}
 .empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:10px}
+@media(max-width:600px){#toast{top:12px;bottom:auto!important;pointer-events:auto}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100% - 32px)}
 #toast.on{display:flex}
 #toast button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:6px;padding:6px 10px}
@@ -203,7 +204,7 @@ tbody tr{cursor:pointer}
 .short .qk{margin:-2px 0 0;width:calc(100% - 26px);border-radius:0 0 8px 8px}
 .qk .es{font-weight:600;padding:2px 8px;border-radius:20px;background:var(--zone)}.qk .es b{font-size:16px}.qk .es.ok{color:var(--ok)}.qk .es.warn{color:var(--warn)}.qk .es.hot{color:var(--hot)}
 .qk .tg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}.qk .tg button{font:inherit;font-size:13px;font-weight:600;border:0;background:none;color:var(--ink);padding:4px 10px;cursor:pointer}
-.qk .tg button:active{transform:scale(.95)}.qk .tg button,.qk .nbq button{touch-action:manipulation}.qk .tg button{transition:background .08s,color .08s}.qk .tg button+button{border-left:1px solid var(--line)}.qk .tg button[data-qd=bieten][aria-pressed=true]{background:var(--ok);color:#fff}.qk .tg button[data-qd=nein][aria-pressed=true]{background:var(--hot);color:#fff}
+.qk .tg button:active{transform:scale(.95)}.qk .tg button,.qk .nbq button{touch-action:manipulation}.qk .tg button{transition:background .08s,color .08s}.qk .tg{flex-wrap:wrap;align-items:center;gap:6px;border:0!important;overflow:visible!important;border-radius:0!important}.qk .tg button{border:1px solid var(--line)!important;border-radius:18px;padding:5px 12px}.qk .tg button[data-qd=bieten]{border-color:var(--ok)!important;color:var(--ok)}.qk .tg button[data-qg]{border-color:color-mix(in srgb,var(--hot) 45%,transparent)!important}.qk .tg button:hover{filter:brightness(.95);background:var(--zone)}.qk .tg .nbl{font-size:13px;color:var(--mut);padding:0 0 0 6px}.qk .tg button[data-qg]{color:var(--hot)}.qk .tg button[data-qg].sug{box-shadow:inset 0 0 0 1px var(--hot)}.qk .tg button[data-qg][aria-pressed=true]{background:var(--hot);color:#fff}.qk .tg button{min-height:32px}.qk .tg button+button{border-left:1px solid var(--line)}.qk .tg button[data-qd=bieten][aria-pressed=true]{background:var(--ok);color:#fff}.qk .tg button[data-qd=nein][aria-pressed=true]{background:var(--hot);color:#fff}
 .qk .qf{display:flex;gap:6px;flex:1 1 260px;min-width:0}.qk .qf input{flex:1;min-width:0;font:inherit;font-size:14px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .qk .nbq{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center}.qk .nbq[hidden]{display:none}.qk .chip.sug{border-color:var(--hot);color:var(--hot)}.qk .qm{flex-basis:100%}.qk .qm:empty{display:none}.qk .qm .qa-a{max-height:260px;overflow:auto}.qk .qm summary{cursor:pointer}
 </style>
@@ -731,8 +732,7 @@ function quick(t){const d=S.dec?.[t.id]?.d,n=eScore(t),run=QA.busy===t.id;
   return `<div class="qk" data-qk="${esc(t.id)}">
    <span class="es ${eCol(n)}" title="Empfehlungs-Score: 100 = unbedingt bieten, 0 = auf keinen Fall"><b>${n}</b>/100 · ${eLab(n)}</span>
    ${artPill(t)}
-   <span class="tg" role="group" aria-label="Entscheidung"><button data-qd="bieten" aria-pressed="${d==='bieten'}">Bieten</button><button data-qd="nein" aria-pressed="${d==='nein'}">Nicht bieten</button></span>
-   ${d==='nein'?`<small class="note">Grund: <b>${esc(S.dec[t.id].g||'')}</b></small>`:`<span class="nbq" hidden>Grund: ${NB.map(g=>`<button class="chip${g===qsGrund(t)?' sug':''}" data-qg="${esc(g)}">${esc(g)}</button>`).join('')}</span>`}
+   <span class="tg" role="group" aria-label="Entscheidung"><button data-qd="bieten" aria-pressed="${d==='bieten'}">✓ Bieten</button><span class="nbl">Nicht bieten:</span>${NB.map(g=>`<button data-qg="${esc(g)}" class="${d!=='nein'&&g===qsGrund(t)?'sug':''}" aria-pressed="${d==='nein'&&S.dec[t.id].g===g}" title="Nicht bieten, Grund: ${esc(g)}">✕ ${esc(g)}</button>`).join('')}</span>
    ${SMP===null?'':`<form class="qf"><input name="q" placeholder="Frage zu dieser Ausschreibung …" aria-label="Frage zu ${esc(t.t.slice(0,60))}" ${run?'disabled':''}><button class="btn sm p" ${run?'disabled':''}>${run?'…':'Fragen'}</button></form>
    <div class="qm" data-qm="${esc(t.id)}" aria-live="polite">${qmHtml(t.id)}</div>`}
   </div>`}
@@ -741,7 +741,7 @@ function qmHtml(tid){if(QA.busy===tid||QA.outT===tid&&(QA.out||QA.err))return `<
 function qmPaint(tid){document.querySelectorAll('.qm[data-qm]').forEach(el=>{if(!tid||el.dataset.qm===tid)el.innerHTML=qmHtml(el.dataset.qm)});
   document.querySelectorAll('.qk[data-qk]').forEach(el=>{if(tid&&el.dataset.qk!==tid)return;const run=QA.busy===el.dataset.qk;el.querySelectorAll('.qf input,.qf button').forEach(x=>x.disabled=!!QA.busy&&run);const b=el.querySelector('.qf button');if(b)b.textContent=run?'…':'Fragen'})}
 function qkDecide(t,a,grund){const s=snap(),cur=S.dec?.[t.id]?.d;S.dec=S.dec||{};let msg;
-  if(cur===a){delete S.dec[t.id];if(a==='bieten'&&S.bids?.[t.id]&&!Object.keys(S.bids[t.id].docs||{}).length){delete S.bids[t.id];S.pipe=S.pipe.filter(p=>p.id!==t.id||p.st!=='Angebot')}msg='Entscheidung zurückgenommen'}
+  if(cur===a&&(a!=='nein'||!grund||S.dec[t.id].g===grund)){delete S.dec[t.id];if(a==='bieten'&&S.bids?.[t.id]&&!Object.keys(S.bids[t.id].docs||{}).length){delete S.bids[t.id];S.pipe=S.pipe.filter(p=>p.id!==t.id||p.st!=='Angebot')}msg='Entscheidung zurückgenommen'}
   else if(a==='bieten'){startBid(t);msg='Bieten: Angebotsmappe gestartet'}
   else{const g=grund||qsGrund(t);S.dec={...S.dec,[t.id]:{d:'nein',g,at:heute()}};msg='Nicht bieten: '+g}
   qkPatch(t);toast(msg,s);qkLater(t.id)}
@@ -754,9 +754,8 @@ function qkLater(id){QK.ids.add(id);clearTimeout(QK.tm);QK.tm=setTimeout(()=>req
   for(const x of QK.ids){for(const k in MEMO)MEMO[k].delete(x);BWC.delete(x)}QK.ids.clear();QS.list=null;
   save();kpis();const v=location.hash.slice(1)||'radar';
   for(const k of Object.keys(TSV)){if(k===v)TSV[k]();else TS.stale.add(k)}},0)),250)}
-document.addEventListener('click',e=>{const g=e.target.closest('.qk [data-qg]');if(g){e.preventDefault();e.stopPropagation();const t=TALL.find(x=>x.id===g.closest('.qk').dataset.qk);if(t)qkDecide(t,'nein',g.dataset.qg);return}
+document.addEventListener('click',e=>{const g=e.target.closest('.qk [data-qg]');if(g&&g.closest('.tg'))g.setAttribute('aria-pressed','true');if(g){e.preventDefault();e.stopPropagation();const t=TALL.find(x=>x.id===g.closest('.qk').dataset.qk);if(t)qkDecide(t,'nein',g.dataset.qg);return}
   const b=e.target.closest('.qk [data-qd]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.closest('.qk'),t=TALL.find(x=>x.id===k.dataset.qk);if(!t)return;
-  if(b.dataset.qd==='nein'&&S.dec?.[t.id]?.d!=='nein'){const r=k.querySelector('.nbq');if(r){r.hidden=!r.hidden;b.setAttribute('aria-expanded',String(!r.hidden));if(!r.hidden)r.querySelector('.sug,button')?.focus()}return}
   qkDecide(t,b.dataset.qd)},true);
 document.addEventListener('submit',e=>{const f=e.target.closest('.qk .qf');if(!f)return;e.preventDefault();const t=TALL.find(x=>x.id===f.closest('.qk').dataset.qk),v=f.q.value.trim();if(!t||!v)return;(QA.qm=QA.qm||new Set()).add(t.id);qaSub(t.id);f.q.value='';qaAsk(t,v)});
 /* Freelancer-Portale: fertige Suchen je aktivem Thema */
@@ -1081,8 +1080,8 @@ function schnell(){
    ${ts?`<p class="qs-mod"><b>Module:</b> ${esc(ts.rows.filter(m=>m.k!=='PL').map(m=>m.kz+(m.src==='vermutet'?'?':'')).slice(0,6).join(', '))} · <b>Tagessatz</b> ≈ ${eurD(ts.mix)}</p>`:''}
    ${t.src==='FM'?`<p class="qs-mod"><span class="pill ok">Freelancer-Projekt</span> <b>Passt zu:</b> ${esc(fmMatch(t).slice(0,3).join(', '))}${t.start?' · Start '+esc(t.start):''}${t.dur?' · '+esc(t.dur):''}${t.remote!=null?' · '+t.remote+' % remote':''}</p>`:`<p class="qs-mod"><b>Strategie:</b> ${esc(sg.lab)}${sg.p?' mit '+esc(sg.p.n):''}</p>`}
    <div class="grid2"><ul class="pc pro">${pc.pro.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Keine starken Argumente</li>'}</ul><ul class="pc con">${pc.con.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Nichts Wesentliches</li>'}</ul></div>
-   <div class="qs-act"><button class="btn qs-no" data-qa="nein"><span>✕</span> Nicht bieten <kbd>N</kbd></button><button class="btn qs-yes" data-qa="ja"><span>✓</span> Bieten <kbd>J</kbd></button></div>
-   <div class="qs-sub"><button class="linkb" data-qa="spaeter">Später entscheiden (S)</button><button class="linkb" data-qa="det">Details ansehen (D)</button>${QS.hist.length?'<button class="linkb" data-qa="undo">Letzte Entscheidung zurück (Z)</button>':''}<span class="note">Am Handy: rechts wischen = Bieten, links = Nicht bieten</span></div>
+   <div class="qs-act"><div class="qs-nb" role="group" aria-label="Nicht bieten, Grund wählen"><span class="note">✕ Nicht bieten, weil …</span>${NB.map((g,i)=>`<button class="btn qs-no${g===qsGrund(t)?' sug':''}" data-qg="${esc(g)}">${esc(g)} <kbd>${i+1}</kbd></button>`).join('')}</div><button class="btn qs-yes" data-qa="ja"><span>✓</span> Bieten <kbd>J</kbd></button></div>
+   <div class="qs-sub"><button class="linkb" data-qa="spaeter">Später entscheiden (S)</button><button class="linkb" data-qa="det">Details ansehen (D)</button>${QS.hist.length?'<button class="linkb" data-qa="undo">Letzte Entscheidung zurück (Z)</button>':''}<span class="note">Am Handy: rechts wischen = Bieten, links = Nicht bieten mit markiertem Grund</span></div>
   </div>
   ${Q.length>1?`<div class="qs-rest"><h3>Noch offen: ${Q.length-1} weitere</h3><p class="note">Sortiert nach Empfehlung und Frist. Klick holt die Ausschreibung nach vorne.</p><ol>${Q.slice(1,QS.all?999:30).map(({t,em})=>{const n=eScore(t);return `<li><button data-qf="${esc(t.id)}">${amp(em[1],em[0])}<span class="pill ${eCol(n)}">${n}</span><span class="qr-t"><strong>${esc(t.t.slice(0,100))}</strong><small>${esc(t.org)} · ${esc(em[0])}${(t.th||[]).length?' · '+esc(t.th.slice(0,2).join(', ')):''}</small></span><span class="qr-f ${t.frist<=7?'hot':''}">${dstr(addD(t.frist))}<small>noch ${t.frist} T.</small></span></button></li>`}).join('')}</ol>${Q.length-1>30&&!QS.all?`<button class="btn" id="qs-all">Alle ${Q.length-1} zeigen</button>`:''}</div>`:''}`;
 }
@@ -1708,6 +1707,7 @@ $('#qs').onclick=e=>{const b=e.target.closest('[data-qa]');if(b){qsDo(b.dataset.
 $('#qs').onchange=e=>{if(e.target.id==='qs-g'){const h=QS.hist.at(-1);if(h&&S.dec[h.id]){S.dec[h.id].g=e.target.value;save();toast('Grund geändert: '+e.target.value)}}};
 document.addEventListener('keydown',e=>{if(location.hash!=='#schnell'||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;
   const k=e.key.toLowerCase();
+  if(/^[1-3]$/.test(k)&&NB[+k-1]){qsDo('grund',NB[+k-1]);e.preventDefault();return}
   const m={j:'ja',y:'ja',arrowright:'ja',n:'nein',arrowleft:'nein',s:'spaeter',d:'det',z:'undo'}[k];if(m){qsDo(m);e.preventDefault()}});
 {let x0=null,id=null;$('#qs').addEventListener('pointerdown',e=>{const c=e.target.closest('#qs-card');if(!c||QS.nein||e.pointerType==='mouse')return;x0=e.clientX;id=c});
  $('#qs').addEventListener('pointermove',e=>{if(x0===null)return;const dx=e.clientX-x0;id.style.transform=`translateX(${dx}px) rotate(${dx/40}deg)`});
