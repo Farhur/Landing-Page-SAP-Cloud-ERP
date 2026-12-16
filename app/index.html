@@ -557,10 +557,11 @@ let TALL=TENDERS,lim=40;
 function hsT(L){const hit=new Set();for(const t of L){const d=hsMatch(t);if(d)hit.add(d.id)}
   const loose=d=>{const [o,...r]=d.n.replace(/\s*\([^)]*\)\s*$/,'').split(/\s+[–-]\s+/),ow=[...sigW(o)].filter(w=>w.length>=5),tw=[...sigW(r.join(' '))].filter(w=>w.length>=6).map(w=>w.slice(0,Math.min(w.length,9)));
     if(!ow.length||!tw.length)return null;return L.find(t=>t.frist>=0&&!String(t.id).startsWith('HS-')&&(()=>{const x=(t.org+' '+t.t).toLowerCase(),y=(t.t+' '+(t.txt||'')).toLowerCase();return ow.some(w=>x.includes(w))&&tw.some(w=>y.includes(w))})())};
+  for(const d of HS())if(d.ph==='aktiv'&&d.ted&&!hit.has(d.id)){const t=L.find(x=>x.id===d.ted);if(t){hit.add(d.id);HSM.set(t.id,d)}}
   for(const d of HS())if(d.ph==='aktiv'&&!hit.has(d.id)){const t=loose(d);if(t){hit.add(d.id);HSM.set(t.id,d)}}
   return HS().filter(d=>d.ph==='aktiv'&&!hit.has(d.id)).map(d=>{const [o,...r]=d.n.split(/\s+[–-]\s+/),nr=(d.n.match(/\(([^)]+)\)\s*$/)||[])[1]||'',ti=(r.join(' – ')||d.n).replace(/\s*\([^)]*\)\s*$/,'');
     const fr=d.cl?Math.round((new Date(d.cl+'T00:00')-today)/DAY):30,t={id:'HS-'+d.id,src:'HubSpot',t:ti,org:o.trim(),reg:'',city:'',country:'DEU',cpv:[],nuts:[],typ:'',vol:d.v||0,
-      txt:`${d.n}. Offene Ausschreibung im CRM, Phase: ${d.st}.${nr?' Vergabenummer: '+nr+'.':''}${d.notiz?' '+d.notiz:''}`,url:httpsU(d.portal)||d.url,docs:httpsU(d.portal)||'',hsNoPortal:!httpsU(d.portal),published:d.cr||'',deadline:d.cl||'',frist:Math.max(fr,0),hsOld:fr<0,btype:'hs'};
+      txt:`${d.n}. Offene Ausschreibung im CRM, Phase: ${d.st}.${nr?' Vergabenummer: '+nr+'.':''}${d.notiz?' '+d.notiz:''}`,url:httpsU(d.portal)||(d.ted?'https://ted.europa.eu/de/notice/-/detail/'+d.ted:'')||d.url,docs:httpsU(d.docs)||httpsU(d.portal)||'',hsNoPortal:!httpsU(d.portal)&&!d.ted,published:d.cr||'',deadline:d.cl||'',frist:Math.max(fr,0),hsOld:fr<0,btype:'hs'};
     HSM.set(t.id,d);return t})}
 // In HubSpot abgesagte Ausschreibungen hier automatisch auf „Nicht bieten“ setzen (eigene Entscheidung im Radar hat Vorrang)
 function hsDec(){S.dec=S.dec||{};let n=0;for(const t of TALL){if(S.dec[t.id])continue;const d=hsMatch(t);if(d?.ph==='abgesagt'){S.dec[t.id]={d:'nein',g:'In HubSpot abgesagt',at:d.cl?new Date(d.cl+'T00:00').toLocaleDateString('de-DE'):heute(),hs:1};n++}}if(n)saveL();return n}
@@ -773,7 +774,7 @@ const eCol=n=>n>=65?'ok':n>=40?'warn':'hot';
 /* Schnellpflege direkt in der Karte: Score, Schalter Bieten / Nicht bieten, Frage an die Ausschreibung */
 // Direkter Link auf der Karte: Freelancer zum Anbieter, öffentliche Ausschreibungen zur Bekanntmachung bzw. zum Portal
 function cardL(t){if(FLX(t)){const d=docU(t);return d?`<a class="cl" href="${esc(d.u)}" target="_blank" rel="noopener">↗ ${esc(d.l)}</a>`:'<small class="note">Kein Anbieter-Link</small>'}
-  if(t.src==='HubSpot'){const d=docU(t);return d?`<a class="cl" href="${esc(d.u)}" target="_blank" rel="noopener">↗ ${esc(d.l)}</a>`:''}
+  if(t.src==='HubSpot'&&t.hsNoPortal){const d=docU(t);return d?`<a class="cl" href="${esc(d.u)}" target="_blank" rel="noopener">↗ ${esc(d.l)}</a>`:''}
   const a=httpsU(t.portal)||httpsU(t.url),b=httpsU(t.docs);if(!a&&!b)return isPriv(t)?'':'<small class="note">Kein Link zur Ausschreibung</small>';
   return (a?`<a class="cl" href="${esc(a)}" target="_blank" rel="noopener" title="${esc(a)}">↗ Zur Ausschreibung (${esc(hostOf(a))})</a>`:'')+(b&&b!==a?`<a class="cl" href="${esc(b)}" target="_blank" rel="noopener" title="${esc(b)}">↗ Vergabeunterlagen</a>`:'')}
 function quick(t){const d=S.dec?.[t.id]?.d,n=eScore(t),run=QA.busy===t.id;
@@ -974,7 +975,7 @@ function toWord(titel,text){
 }
 /* Export: Ausschreibungen als CSV für Excel, Links als HYPERLINK-Formel (klickbar) plus Klartext-URL */
 let RLIST=[];
-function origU(t){if(t.src==='HubSpot')return httpsU(t.portal)||httpsU(t.docs)||'';return httpsU(t.portal)||httpsU(t.url)||''}
+function origU(t){if(t.src==='HubSpot')return t.hsNoPortal?'':httpsU(t.url)||'';return httpsU(t.portal)||httpsU(t.url)||''}
 function xpT(L,name){if(!L.length){toast('Keine Ausschreibungen in der Liste');return}
   const csv=xpCSV(L),fn=`Ausschreibungen_${name}_${iso10(today)}.csv`.replace(/\s+/g,'_');
   return xpSave(csv,fn,L.length)}
@@ -998,7 +999,7 @@ function angebote(){
   const ids=Object.keys(S.bids||{}).filter(id=>S.dec?.[id]?.d==='bieten'),L=ids.map(id=>TALL.find(t=>t.id===id)).filter(Boolean);
   const HA=HS().filter(d=>d.ph==='aktiv');
   $('#n-bid').textContent=(L.length+HA.length)||'';
-  const hsBox=HA.length?`<div class="hsb"><h3>Aktiv in HubSpot (${HA.length})</h3>${HA.map(d=>{const m=TALL.find(t=>hsMatch(t)===d);return `<div class="hsd">${hsPill(d)} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.n)}</a>${(()=>{const u=m&&httpsU(m.docs)?{u:httpsU(m.docs),l:'Vergabeunterlagen'}:httpsU(d.portal)?{u:httpsU(d.portal),l:'Bewerbungsportal'}:m&&docU(m)&&!/hubspot\.com/.test(docU(m).u)?{u:docU(m).u,l:'Bekanntmachung'}:null;return u?` <a class="lnk" href="${esc(u.u)}" target="_blank" rel="noopener">${u.l} öffnen</a>`:' <small class="note">Portal-Link fehlt in HubSpot</small>'})()}${m?` <button class="btn sm" data-hsb="${esc(m.id)}">${bidOf(m.id)&&S.dec?.[m.id]?.d==='bieten'?'Mappe öffnen':'Angebotsmappe starten'}</button>`:' <small class="note">nicht im Radar</small>'}</div>`}).join('')}<p class="note" style="margin:6px 0 0">Stand ${esc(INT.hubspot.stand)}. Gewonnen ${HS().filter(d=>d.ph==='gewonnen').length}, verloren ${HS().filter(d=>d.ph==='verloren').length}, nicht angeboten ${HS().filter(d=>d.ph==='abgesagt').length}.</p></div>`:'';
+  const hsBox=HA.length?`<div class="hsb"><h3>Aktiv in HubSpot (${HA.length})</h3>${HA.map(d=>{const m=TALL.find(t=>hsMatch(t)===d);return `<div class="hsd">${hsPill(d)} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.n)}</a>${(()=>{const u=m&&httpsU(m.docs)?{u:httpsU(m.docs),l:'Vergabeunterlagen'}:httpsU(d.docs)?{u:httpsU(d.docs),l:'Vergabeunterlagen'}:httpsU(d.portal)?{u:httpsU(d.portal),l:'Bewerbungsportal'}:m&&docU(m)&&!/hubspot\.com/.test(docU(m).u)?{u:docU(m).u,l:'Bekanntmachung'}:null;return u?` <a class="lnk" href="${esc(u.u)}" target="_blank" rel="noopener">${u.l} öffnen</a>`:' <small class="note">Portal-Link fehlt in HubSpot</small>'})()}${m?` <button class="btn sm" data-hsb="${esc(m.id)}">${bidOf(m.id)&&S.dec?.[m.id]?.d==='bieten'?'Mappe öffnen':'Angebotsmappe starten'}</button>`:' <small class="note">nicht im Radar</small>'}</div>`}).join('')}<p class="note" style="margin:6px 0 0">Stand ${esc(INT.hubspot.stand)}. Gewonnen ${HS().filter(d=>d.ph==='gewonnen').length}, verloren ${HS().filter(d=>d.ph==='verloren').length}, nicht angeboten ${HS().filter(d=>d.ph==='abgesagt').length}.</p></div>`:'';
   if(!L.length){$('#b-list').innerHTML=hsBox+'<div class="empty">Noch keine aktive Angebotsmappe. Im Radar bei einer Ausschreibung „Wir bieten“ wählen.</div>';$('#b-det').innerHTML='';return}
   if(!L.find(t=>t.id===S.selB))S.selB=L[0].id;
   $('#b-list').innerHTML=hsBox+L.map(t=>{const b=bidOf(t.id),ul=bewertung(t).ul,fe=ul.D.filter((d,i)=>(b.docs[i]?.st||0)===2).length,pr=Math.round(100*fe/Math.max(1,ul.D.length));
@@ -1204,7 +1205,7 @@ function radar(){
 const httpsU=u=>/^https:\/\//.test(u||'')?u.replace(/&amp;/g,'&'):'';
 const FLX=t=>t.src==='FM'||btOf(t)==='freelance';
 const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
-function docU(t){if(!t)return null;if(FLX(t)){const u=httpsU(t.url);return u?{u,l:'Zum Projekt beim Anbieter ('+(t.src==='FM'?'freelancermap':hostOf(u))+')'}:null}if(isPriv(t))return null;const d=httpsU(t.docs);if(t.src==='HubSpot')return d?{u:d,l:'Bewerbungsportal öffnen'}:{u:t.url,l:'Deal in HubSpot (Portal-Link fehlt)'};if(d)return {u:d,l:'Vergabeunterlagen öffnen'};
+function docU(t){if(!t)return null;if(FLX(t)){const u=httpsU(t.url);return u?{u,l:'Zum Projekt beim Anbieter ('+(t.src==='FM'?'freelancermap':hostOf(u))+')'}:null}if(isPriv(t))return null;const d=httpsU(t.docs);if(t.src==='HubSpot')return d?{u:d,l:d!==t.url?'Vergabeunterlagen öffnen':'Bewerbungsportal öffnen'}:{u:t.url,l:'Deal in HubSpot (Portal-Link fehlt)'};if(d)return {u:d,l:'Vergabeunterlagen öffnen'};
   const p=httpsU(t.portal)||(['UK','AT','simap'].includes(t.src)?httpsU(t.url):'');if(p)return {u:p,l:'Vergabeunterlagen im Portal'};
   const u=httpsU(t.url);return u?{u,l:'Bekanntmachung mit Unterlagen-Link'}:null}
 const docBtn=(t,c='btn p')=>{const d=docU(t);return d?`<a class="${c} docl" href="${esc(d.u)}" target="_blank" rel="noopener" title="${esc(d.u)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>${esc(d.l)}</a>`:''};
