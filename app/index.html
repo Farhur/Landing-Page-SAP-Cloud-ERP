@@ -560,7 +560,7 @@ function hsT(L){const hit=new Set();for(const t of L){const d=hsMatch(t);if(d)hi
   for(const d of HS())if(d.ph==='aktiv'&&!hit.has(d.id)){const t=loose(d);if(t){hit.add(d.id);HSM.set(t.id,d)}}
   return HS().filter(d=>d.ph==='aktiv'&&!hit.has(d.id)).map(d=>{const [o,...r]=d.n.split(/\s+[–-]\s+/),nr=(d.n.match(/\(([^)]+)\)\s*$/)||[])[1]||'',ti=(r.join(' – ')||d.n).replace(/\s*\([^)]*\)\s*$/,'');
     const fr=d.cl?Math.round((new Date(d.cl+'T00:00')-today)/DAY):30,t={id:'HS-'+d.id,src:'HubSpot',t:ti,org:o.trim(),reg:'',city:'',country:'DEU',cpv:[],nuts:[],typ:'',vol:d.v||0,
-      txt:`${d.n}. Offene Ausschreibung in HubSpot, Phase: ${d.st}.${nr?' Vergabenummer: '+nr+'.':''}${d.notiz?' '+d.notiz:''}`,url:httpsU(d.portal)||d.url,docs:httpsU(d.portal)||'',hsNoPortal:!httpsU(d.portal),published:d.cr||'',deadline:d.cl||'',frist:Math.max(fr,0),hsOld:fr<0,btype:'hs'};
+      txt:`${d.n}. Offene Ausschreibung im CRM, Phase: ${d.st}.${nr?' Vergabenummer: '+nr+'.':''}${d.notiz?' '+d.notiz:''}`,url:httpsU(d.portal)||d.url,docs:httpsU(d.portal)||'',hsNoPortal:!httpsU(d.portal),published:d.cr||'',deadline:d.cl||'',frist:Math.max(fr,0),hsOld:fr<0,btype:'hs'};
     HSM.set(t.id,d);return t})}
 // In HubSpot abgesagte Ausschreibungen hier automatisch auf „Nicht bieten“ setzen (eigene Entscheidung im Radar hat Vorrang)
 function hsDec(){S.dec=S.dec||{};let n=0;for(const t of TALL){if(S.dec[t.id])continue;const d=hsMatch(t);if(d?.ph==='abgesagt'){S.dec[t.id]={d:'nein',g:'In HubSpot abgesagt',at:d.cl?new Date(d.cl+'T00:00').toLocaleDateString('de-DE'):heute(),hs:1};n++}}if(n)saveL();return n}
@@ -762,10 +762,12 @@ const empfRaw=memo('empfRaw',t=>{
 const ESB={5:[72,100],4:[64,94],3:[40,60],2:[38,66],1:[12,30],0:[0,18]};
 const PRODG=memo('prodG',t=>{const P=INT.produkte?.eMoC;if(!P||!(t.th||[]).includes(P.th))return null;const x=t.t+' '+(t.txt||'')+' '+(t.seltxt||'');
   const L=P.luecken.filter(l=>(l.re||(l.re=new RegExp(l.rx,'iu'))).test(x)),pm=(INT.pm_entscheidungen||[]).find(e=>e.id===t.id)||null;return {P,L,krit:L.some(l=>l.krit),pm}});
+const ZT=memo('zertT',t=>zert(t.t+' '+(t.txt||'')+' '+(t.seltxt||'')));
+const zPill=t=>ZT(t).filter(z=>z.st===false).map(z=>`<span class="pill warn" title="${esc(z.n)} wird gefordert, FINK ist nicht zertifiziert. Lösung: Partner mit ${esc(z.n)} (Bietergemeinschaft oder Eignungsleihe).">${esc(z.n)} fehlt: Partner nötig</span>`).join('');
 const prodPill=t=>{const g=PRODG(t);if(!g)return '';return `<span class="pill ${g.pm||g.krit?'hot':g.L.length?'warn':'ok'}" title="${esc(g.pm?g.pm.text:g.L.map(l=>l.n).join(' | ')||'In der Bekanntmachung keine bekannten eMoC-Lücken gefunden')}">eMoC: ${g.pm?'Produktmanagement rät ab':g.L.length?g.L.length+' Lücke'+(g.L.length>1?'n':'')+(g.krit?', Fahrtenbuch!':''):'keine bekannten Lücken'}</span>`};
 const eScore=memo('eScore',t=>{const e=empfRaw(t),[lo,hi]=ESB[e[3]]||[0,18],f=fScore(t).f,p=sim(t).p||0;
   const hd=hsMatch(t);if(hd?.ph==='abgesagt')return 0;const pg=PRODG(t);if(pg?.pm?.d==='nein')return 5;
-  const w=Math.max(0,Math.min(1,.7*f/100+.3*Math.min(1,p*2.5)));let r=Math.round(lo+(hi-lo)*w);if(pg?.krit)r=Math.min(r,25);else if(pg&&pg.L.length>=3)r=Math.min(r,45);return r});
+  const w=Math.max(0,Math.min(1,.7*f/100+.3*Math.min(1,p*2.5)));let r=Math.round(lo+(hi-lo)*w);if(pg?.krit)r=Math.min(r,25);else if(pg&&pg.L.length>=3)r=Math.min(r,45);if(ZT(t).some(z=>z.st===false))r=Math.min(r-10,55);return Math.max(0,r)});
 const eLab=n=>n>=85?'Unbedingt bieten':n>=65?'Bieten':n>=40?'Prüfen':n>=20?'Eher nicht':'Auf keinen Fall';
 const eCol=n=>n>=65?'ok':n>=40?'warn':'hot';
 /* Schnellpflege direkt in der Karte: Score, Schalter Bieten / Nicht bieten, Frage an die Ausschreibung */
@@ -816,7 +818,6 @@ const amp=(c,lab)=>`<span class="amp" role="img" aria-label="Ampel ${AMP[c][0]}$
 /* Kritische Punkte und Anforderungs-Check aus dem Bekanntmachungstext */
 const RISK=[[/sicherheits(überprüfung|ermächtigung)|\bVS-NfD\b|geheimschutz|Ü[123]\b/i,'Sicherheitsüberprüfung des Personals gefordert'],
  [/mindest(jahres)?umsatz|jahresumsatz von mindestens|umsatz.{0,40}(mio|million)/i,'Mindestumsatz als Eignungskriterium'],
- [/ISO\s?27001|BSI[- ]?C5|IT-Grundschutz|TISAX/i,'Zertifizierung gefordert (ISO 27001, BSI C5 oder ähnlich)'],
  [/vertragsstrafe|pönale|konventionalstrafe/i,'Vertragsstrafe vorgesehen'],
  [/vor[- ]ort|präsenz|anwesenheit.{0,30}(tage|pflicht)/i,'Präsenz vor Ort gefordert'],
  [/bietergemeinschaft(en)?.{0,40}(nicht zugelassen|unzulässig|ausgeschlossen)/i,'Bietergemeinschaften ausgeschlossen'],
@@ -824,8 +825,15 @@ const RISK=[[/sicherheits(überprüfung|ermächtigung)|\bVS-NfD\b|geheimschutz|�
  [/englisch|english/i,'Englische Sprachkenntnisse oder Unterlagen'],
  [/24\s?[x\/]\s?7|rufbereitschaft|bereitschaftsdienst/i,'Betrieb rund um die Uhr oder Rufbereitschaft'],
  [/haftpflicht.{0,40}(mio|million)|versicherungssumme/i,'Hohe Haftpflichtversicherung gefordert']];
+/* Firmenzertifikate: was FINK hat und was fehlt (aus fink-intern.json, firma_zert) */
+const ZRX=[['ISO 27001',/ISO\s?\/?\s?(?:IEC\s?)?27001|IT-Grundschutz/i],['ISO 9001',/ISO\s?9001/i],['ISO 20000',/ISO\s?\/?\s?(?:IEC\s?)?20000/i],['ISO 14001',/ISO\s?14001/i],['BSI C5',/BSI[- ]?C5|\bC5[- ]Testat/i],['TISAX',/TISAX/i]];
+function zert(x){const F=INT.firma_zert||{},hat=F.hat||[],fehlt=F.fehlt||[];
+  return ZRX.filter(([,r])=>r.test(x)).map(([n])=>({n,st:hat.some(h=>h.startsWith(n))?true:fehlt.includes(n)?false:null,lab:hat.find(h=>h.startsWith(n))||n}))}
 function check(t,ul,rf,tm,est){
   const x=(t.t+' '+(t.txt||'')+' '+(t.seltxt||'')),risk=RISK.filter(([r])=>r.test(x)).map(([,n])=>n);
+  const Z=zert(x);
+  Z.filter(z=>z.st===false).forEach(z=>risk.push(`${z.n} gefordert: FINK ist nicht ${z.n}-zertifiziert. Partner mit ${z.n} einbinden (Bietergemeinschaft, Eignungsleihe oder zertifizierter Hosting-Partner)`));
+  Z.filter(z=>z.st===null).forEach(z=>risk.push(`${z.n} gefordert: Zertifikat bei FINK nicht hinterlegt, bitte prüfen`));
   if(t.lots>3)risk.push(`${t.lots} Lose, Loslimitierung prüfen`);
   if(t.frist>=0&&t.frist<14)risk.push(`Nur ${t.frist} Tage bis zur Frist`);
   if(t.qual===false)risk.push('Zuschlag allein über den Preis');
@@ -834,7 +842,8 @@ function check(t,ul,rf,tm,est){
    ['Berater-CVs im Thema verfügbar',tm.length?true:TEAM().length?false:null],
    ['Öffentliche Referenzen für öffentlichen Auftraggeber',btOf(t)!=='oeff'?true:rf.some(r=>r.oeff)?true:rf.length?null:false],
    ['Frist reicht für das Angebot',t.pin?true:t.frist>=Math.max(10,ul.pt*1.5)?true:t.frist>=5?null:false],
-   ['Auftragswert bekannt oder schätzbar',est.v?true:null]];
+   ['Auftragswert bekannt oder schätzbar',est.v?true:null],
+   ...Z.map(z=>[z.st===true?`Zertifikat ${z.lab} vorhanden`:z.st===false?`Zertifikat ${z.n} gefordert, FINK hat es nicht (Partner nötig)`:`Zertifikat ${z.n} gefordert, Status offen`,z.st])];
   return {risk,req,ok:req.filter(r=>r[1]===true).length,open:req.filter(r=>r[1]!==true).length};
 }
 /* Angebotsgerüst als Text für Word oder Mail */
@@ -1169,7 +1178,7 @@ function radar(){
     <div class="score" style="--w:${t.f}%;--c:${fcol(t.f)}"><span>FINK ${t.f}</span><i></i>${amp(t.em[1],t.em[0])}<span class="pill ${t.em[1]}">${esc(t.em[0])}</span><span class="pill ${eCol(eScore(t))}" title="Empfehlungs-Score 0 bis 100">${eScore(t)}/100</span></div>
     <p class="why">${esc(t.em[2])}</p>
     <h3>${esc(t.t)}</h3>
-    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:estimate(t).v?`<span title="geschätzt">≈ ${eur(estimate(t).v)}</span>`:''}${verfahren(t).k==='TNW'?'<span class="pill warn">TNW</span>':''}${(()=>{const g=strategie(t);return g.k==='ALLEIN'?'':`<span class="pill ${g.k==='UAN'?'warn':'ok'}" title="${esc(g.p?g.p.n:'')}">${g.k==='GU'?'als GU':g.k==='BIEGE'?'Bietergemeinschaft':'als UAN'}${g.p?' · '+esc(g.p.n.slice(0,28)):''}</span>`})()}${(()=>{const u=bewertung(t).ul;return `<span class="pill ${u.lvl[1]}">Aufwand ${u.lvl[0]}</span><span class="pill">ca. ${u.D.length} Dok.</span>${artPill(t)}`})()}${btOf(t)==='firma'?'<span class="pill">Unternehmen</span>':btOf(t)==='privat'?'<span class="pill ok">Private RFP</span>':btOf(t)==='freelance'?'<span class="pill ok">Freelancer</span>':''}<span>${t.pin?'Vorinformation vom '+dstr(new Date(t.published+'T00:00')):t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${isNew(t,S.lastSeen||'9')?'<span class="pill hot">neu</span>':''}${t.pin?'<span class="pill warn">Frühindikator</span>':''}${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':t.src==='FM'?'<span class="pill">freelancermap</span>':t.src==='HubSpot'?'<span class="pill warn">aus HubSpot</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${hsPill(hsMatch(t))}${(()=>{const m=teamFor(t);return m.length?`<span class="pill ok" title="${esc(m.map(x=>x.n+': '+x.rolle).join(' | '))}">Berater: ${esc(m.slice(0,2).map(x=>x.n.split(' ')[0]+' '+x.n.split(' ').at(-1)[0]+'.').join(', '))}${m.length>2?' +'+(m.length-2):''}</span>`:''})()}${modPill(t)}${prodPill(t)}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>${t.pin||t.frist<0&&!t.watched?`<div class="qk">${cardL(t)}</div>`:quick(t)}</div>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
+    <div class="meta"><span>${esc(t.org)}</span><span>${esc(t.city||t.reg)}</span>${t.vol?`<span>${eur(t.vol)}</span>`:estimate(t).v?`<span title="geschätzt">≈ ${eur(estimate(t).v)}</span>`:''}${verfahren(t).k==='TNW'?'<span class="pill warn">TNW</span>':''}${(()=>{const g=strategie(t);return g.k==='ALLEIN'?'':`<span class="pill ${g.k==='UAN'?'warn':'ok'}" title="${esc(g.p?g.p.n:'')}">${g.k==='GU'?'als GU':g.k==='BIEGE'?'Bietergemeinschaft':'als UAN'}${g.p?' · '+esc(g.p.n.slice(0,28)):''}</span>`})()}${(()=>{const u=bewertung(t).ul;return `<span class="pill ${u.lvl[1]}">Aufwand ${u.lvl[0]}</span><span class="pill">ca. ${u.D.length} Dok.</span>${artPill(t)}`})()}${btOf(t)==='firma'?'<span class="pill">Unternehmen</span>':btOf(t)==='privat'?'<span class="pill ok">Private RFP</span>':btOf(t)==='freelance'?'<span class="pill ok">Freelancer</span>':''}<span>${t.pin?'Vorinformation vom '+dstr(new Date(t.published+'T00:00')):t.frist<0?'abgelaufen':'Frist '+dstr(addD(t.frist))}</span>${isNew(t,S.lastSeen||'9')?'<span class="pill hot">neu</span>':''}${t.pin?'<span class="pill warn">Frühindikator</span>':''}${t.src==='TED'?'<span class="pill">TED</span>':t.src==='Bund'?`<span class="pill">${esc(/dtvp/.test(t.host)?'DTVP':'National')}</span>`:t.src==='simap'?'<span class="pill">simap</span>':t.src==='AT'?`<span class="pill">${esc((t.platform||'AT').split(' ')[0])}</span>`:t.src==='UK'?'<span class="pill">UK</span>':t.src==='FM'?'<span class="pill">freelancermap</span>':t.src==='HubSpot'?'<span class="pill warn">aus HubSpot</span>':''}<span class="pill">Match ${t.s}</span>${t.hist.length?`<span class="pill">${t.hist.length} Zuschläge bekannt</span>`:''}${t.watched?'<span class="pill warn">Merkliste</span>':''}${hsPill(hsMatch(t))}${(()=>{const m=teamFor(t);return m.length?`<span class="pill ok" title="${esc(m.map(x=>x.n+': '+x.rolle).join(' | '))}">Berater: ${esc(m.slice(0,2).map(x=>x.n.split(' ')[0]+' '+x.n.split(' ').at(-1)[0]+'.').join(', '))}${m.length>2?' +'+(m.length-2):''}</span>`:''})()}${modPill(t)}${prodPill(t)}${zPill(t)}${t.th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')}</div></button>${t.pin||t.frist<0&&!t.watched?`<div class="qk">${cardL(t)}</div>`:quick(t)}</div>`).join('')+(all>L.length?`<button class="btn" id="more">${all-L.length} weitere anzeigen</button>`:'')
    :'<div class="empty">Keine Ausschreibung passt zu diesen Filtern. Senken Sie den Mindest-Match oder erweitern Sie das Profil.</div>';
   tDetail(L.find(t=>t.id===S.selT));
 }
@@ -1309,8 +1318,7 @@ function unterlagen(t,vf,pn){
   if(!isPriv(t)&&!uk)add(`Referenzliste${refs?` (mindestens ${refs})`:''}`,S1,refs?refs*.5:1.5,refs||tnw||/referenz/.test(lx)||t.sel?.tp?'':'üblich');
   if(t.sel?.ef||/umsatz|turnover/.test(lx))add('Unternehmensangaben und Umsätze der letzten 3 Jahre',S1,.5);
   if(/versicherung|haftpflicht|insurance/.test(lx))add('Nachweis Berufs- und Betriebshaftpflicht',S1,.25);
-  const certs=[...new Set((x.match(/ISO\s?\/?\s?(?:IEC\s?)?(27001|9001|20000|14001)|BSI[- ]?C5|\bC5\b|TISAX|IT-Grundschutz/gi)||[]).map(c=>c.replace(/\s+/g,' ')))];
-  if(certs.length)add('Zertifikate: '+certs.join(', '),S1,.25*certs.length);
+  const zz=zert(x);if(zz.length)add('Zertifikate: '+zz.map(z=>z.n+(z.st===true?' (vorhanden)':z.st===false?' (fehlt, Partner-Zertifikat beilegen)':'')).join(', '),S1,.25*zz.length);
   if(!uk){const kz=[...new Set((x.match(/\b[\wäöüÄÖÜß-]*konzept(?:e|es)?\b/gi)||[]).map(k=>k.replace(/(e|es)$/i,'')).filter(k=>k.length>8&&!/^(gesamt|vertrags)/i.test(k)))].slice(0,5);
     if(kz.length)kz.forEach(k=>add(k[0].toUpperCase()+k.slice(1),'Angebot',2.5));else if(t.qual!==false||/qualit/.test(lx))add('Lösungs- und Umsetzungskonzept','Angebot',3,t.qual?'wegen Qualitätskriterien':'üblich bei IT-Leistungen');}
   if(isPriv(t)&&/präsentation|demo|pitch/.test(lx)===false&&/shortlist/i.test(t.typ))add('Präsentation für die Shortlist','Angebot',2);
@@ -1335,18 +1343,20 @@ const NEEDS=[
 function partner(t,est){
   const x=(t.t+' '+(t.txt||'')+' '+(t.seltxt||'')).replace(/\b(jira|confluence|bitbucket|atlassian)\s+data\s*cent(er|re)\b/gi,'$1'),need=[];
   for(const [n,r,tags] of NEEDS)if(r.test(x))need.push({n,tags});
+  for(const z of zert(x))if(z.st===false)need.push({n:`${z.n}-Zertifizierung (FINK hat sie nicht)`,tags:['zertifiz','iso','informationssicherheit','hosting','rechenzentrum','cloud']});
   const v=t.vol||est.v||0;
   if(v>=3e6||(t.lots||1)>=3||t.dur>=60)need.push({n:`Kapazität (${[v>=3e6?eur(v):'',(t.lots||1)>=3?t.lots+' Lose':'',t.dur>=60?Math.round(t.dur/12)+' Jahre Laufzeit':''].filter(Boolean).join(', ')})`,tags:['kapazität','bietergemeinschaft','consulting','beratung']});
   const rm=x.toLowerCase().match(/(?:mindestens|mind\.)\s*(\d+|drei|vier|fünf|sechs)\s*(?:vergleichbare\s+)?referenz/);if(rm&&(+rm[1]||NUM[rm[1]])>=3)need.push({n:'Viele Referenzen gefordert (Eignungsleihe)',tags:['referenz','eignungsleihe']});
   const xo=x+' '+(t.org||''),G=CPG(),gh=new Set();
   for(const g of G){const r=pgRx(g);if(r&&r.test(g.typ==='thema'?x:xo)||(g.thx||[]).some(h=>(t.th||[]).includes(h)))gh.add(g.g)}
+  for(const g of G)if(gh.has(g.g)&&g.nr1)need.push({n:`${g.g}: Partner Nr. 1 ist ${g.nr1}`,tags:['pg:'+g.g]});
   for(const g of G)if(gh.has(g.g)){
     if(g.typ==='thema'&&!pgTeam(g).length)need.push({n:`Thema ohne FINK-Team: ${g.g}`,tags:['pg:'+g.g,...(g.k||[])]});
     else if(g.typ==='branche'&&!allRefs().some(r=>pgRx(g).test((r.t||'')+' '+(r.kunde||''))))need.push({n:`Branchenreferenzen ${g.g} (Eignungsleihe)`,tags:['pg:'+g.g,'referenz']});
   }
   const own=(S.partners||[]).map(p=>({...p,src:'Ihre Partnerliste',hit:need.filter(nd=>p.k.some(k=>nd.tags.some(tg=>tg.includes(k)||k.includes(tg))||nd.n.toLowerCase().includes(k))).map(nd=>nd.n).concat((t.th||[]).filter(th=>p.k.includes(th.toLowerCase())))})).filter(p=>p.hit.length).sort((a,b)=>b.hit.length-a.hit.length);
   const net=CPL().map(p=>{const hit=[];for(const a of p.g){const g=G.find(z=>z.g===a)||{},nd=need.find(n=>n.tags.includes('pg:'+a))||need.find(n=>(g.k||[]).some(k=>n.tags.includes(k)));if(nd)hit.push(nd.n.replace(/^Thema ohne FINK-Team: /,''));else if(gh.has(a))hit.push(a)}
-    return {n:p.n,src:'Partnernetz (Confluence)',st:p.status,kontakt:p.kontakt||[],k:[],hit:[...new Set(hit)],net:1,pr:p.prio?1:0}}).filter(p=>p.hit.length)
+    return {n:p.n,src:'Partnernetz (Confluence)',st:p.status,kontakt:p.kontakt||[],k:[],hit:[...new Set(hit)],net:1,pr:G.some(g=>g.nr1===p.n&&gh.has(g.g))?2:p.prio?1:0,nr1:G.filter(g=>g.nr1===p.n&&gh.has(g.g)).map(g=>g.g)}}).filter(p=>p.hit.length)
     .sort((a,b)=>(a.st==='klärung')-(b.st==='klärung')||b.pr-a.pr||b.hit.length-a.hit.length||(b.hit.some(h=>!/S\/4HANA/.test(h))-a.hit.some(h=>!/S\/4HANA/.test(h)))||(b.kontakt.some(k=>k.url)-a.kontakt.some(k=>k.url)));
   const seen=new Set(own.map(p=>p.n.toLowerCase())),P=[...own,...net.filter(p=>!seen.has(p.n.toLowerCase()))];
   const hard=need.some(n=>/Rechenzentrum|Hardware|Kapazität|Telefonie/.test(n.n));
@@ -1366,7 +1376,7 @@ function strategie(t){
   const kern=pn.need.filter(n=>/Kapazität|Referenzen|Eignungsleihe/.test(n.n)),teil=pn.need.filter(n=>!/Kapazität|Referenzen|Eignungsleihe/.test(n.n));
   const refGap=ul.refs&&rf.length<ul.refs,umsatz=/mindest(jahres)?umsatz|jahresumsatz von mindestens/i.test(x);
   const inc=awOfBuyer(t).flatMap(a=>a.winners).filter(w=>!isFink(w));
-  const pick=(pref,strict)=>{const own=pn.P.find(p=>p.st!=='klärung'&&pref&&p.hit.some(h=>pref.test(h)))||(strict?null:pn.P.find(p=>!pref||p.hit.some(h=>pref.test(h)))||pn.P[0]);return own?{n:own.n,src:own.src||'Ihre Partnerliste',why:own.hit.join(', ')+(own.kontakt?.length?' · Kontakt: '+kNames(own):'')}:pn.A[0]?{n:pn.A[0].n,src:'Zuschlagsarchiv',why:pn.A[0].why,k:pn.A[0].k}:null};
+  const pick=(pref,strict)=>{const own=pn.P.find(p=>p.pr===2&&p.st!=='klärung')||pn.P.find(p=>p.st!=='klärung'&&pref&&p.hit.some(h=>pref.test(h)))||(strict?null:pn.P.find(p=>!pref||p.hit.some(h=>pref.test(h)))||pn.P[0]);return own?{n:own.n,src:own.src||'Ihre Partnerliste',why:own.hit.join(', ')+(own.kontakt?.length?' · Kontakt: '+kNames(own):'')}:pn.A[0]?{n:pn.A[0].n,src:'Zuschlagsarchiv',why:pn.A[0].why,k:pn.A[0].k}:null};
   const fit=f>=50&&t.th?.length,share=(t.th||[]).length;
   // 1) FINK deckt nur einen Teil ab und das Volumen ist groß: FINK als Unterauftragnehmer
   if(!fit||(v>=5e6&&share<=1&&f<70)||(noBG&&(refGap||umsatz||kern.length))){
