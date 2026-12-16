@@ -244,6 +244,7 @@ tbody tr{cursor:pointer}
     <a href="#pipeline" data-v="pipeline">Pipeline<b id="n-pipe"></b></a>
     <a href="#referenzen" data-v="referenzen">Referenzen<b id="n-ref"></b></a>
     <a href="#berater" data-v="berater">Berater<b id="n-ber"></b></a>
+    <a href="#partner" data-v="partner">Partner<b id="n-par"></b></a>
     <a href="#profil" data-v="profil">Zielkundenprofil</a>
   </nav>
 </header>
@@ -329,8 +330,17 @@ tbody tr{cursor:pointer}
       <div class="tw"><table class="mt" id="b-tab"></table></div>
       <h3>Abdeckung je Thema</h3>
       <div class="tw"><table class="mt" id="b-cov"></table></div>
-      <h3>Partnernetz nach Themengebiet</h3>
+      <p class="note">Das Partnernetz mit Ansprechpartnern steht im Reiter <a class="lnk" href="#partner">Partner</a>.</p>
+    </div>
+  </section>
+  <section id="v-partner" hidden aria-label="Partner">
+    <div class="sect">
+      <h2>FINK-Partnernetz</h2>
       <p class="note" id="b-pq"></p>
+      <div class="bf"><input id="p-q" type="search" placeholder="Partner, Thema oder Ansprechpartner" aria-label="Partner suchen"><select id="p-g" aria-label="Themengebiet"><option value="">Alle Themengebiete</option></select><select id="p-sort" aria-label="Sortierung"><option value="hit">Meiste offene Ausschreibungen</option><option value="n">Name</option></select><label class="nw"><input type="checkbox" id="p-nur"> nur mit offenen Ausschreibungen</label></div>
+      <h3 id="p-h"></h3>
+      <div class="tw"><table class="mt" id="p-tab"></table></div>
+      <h3>Partnernetz nach Themengebiet</h3>
       <div class="tw"><table class="mt" id="b-par"></table></div>
     </div>
   </section>
@@ -1531,7 +1541,7 @@ function lDetail(l){
 }
 
 /* TEAM-SYNC: gemeinsames Backend (artifact db). Ohne db: nur localStorage. */
-const TSV={radar:()=>radar(),angebote:()=>angebote(),pipeline:()=>board(),schnell:()=>schnell(),leads:()=>leads(),wettbewerb:()=>wettbewerb(),berater:()=>berater(),referenzen:()=>referenzen(),profil:()=>profil()};
+const TSV={radar:()=>radar(),angebote:()=>angebote(),pipeline:()=>board(),schnell:()=>schnell(),leads:()=>leads(),wettbewerb:()=>wettbewerb(),berater:()=>berater(),partner:()=>partnerV(),referenzen:()=>referenzen(),profil:()=>profil()};
 const dk=id=>String(id).replace(/[^A-Za-z0-9_-]/g,c=>'~'+c.charCodeAt(0).toString(16).padStart(2,'0'));
 const tsK=v=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const {by,ts,...r}=v;return JSON.stringify(r)}return JSON.stringify(v)};
 const tsPend=p=>{const q=TS.q[p];return !!q&&(q.busy||q.next!==undefined)};
@@ -1775,10 +1785,6 @@ function berater(){
   const act=all.filter(m=>m.angebot!==false&&!nb.includes(m.n));
   $('#b-cov').innerHTML='<thead><tr><th>Thema</th><th>Berater</th><th>Offene Ausschreibungen</th><th>Partner</th><th>Einschätzung</th></tr></thead><tbody>'+Object.keys(THRX).map(k=>{const b=act.filter(m=>bTh(m).includes(k)),n=open.filter(t=>(t.th||[]).includes(k)).length,gs=CPG().filter(g=>(g.th||[]).includes(k)).map(g=>g.g),pp=CPL().filter(p=>p.g.some(a=>gs.includes(a)));
     return `<tr><td><strong>${esc(k)}</strong></td><td>${b.length?`${b.length} <small>${esc(b.slice(0,4).map(m=>m.n.split(' ')[0]).join(', '))}${b.length>4?' …':''}</small>`:'<span class="gap">0</span>'}</td><td>${n}</td><td>${pp.length?`${pp.length} <small>${esc(pp.slice(0,3).map(p=>p.n).join(', '))}${pp.length>3?' …':''}</small>`:'<small>–</small>'}</td><td>${!b.length&&n?(pp.length?`<span class="pill ok">Lücke: über ${esc(pp[0].n)} abdecken</span>`:'<span class="pill warn">Lücke: Partner oder Freelancer einplanen</span>'):!b.length?'<span class="pill">kein Berater</span>':n>b.length*3?'<span class="pill warn">Engpass möglich</span>':'<span class="pill ok">abgedeckt</span>'}</td></tr>`}).join('')+'</tbody>';
-  {const G=CPG(),L=CPL();$('#b-pq').textContent=L.length?`${L.length} Partner aus ${INT.partner.quelle}. Ansprechpartner verlinken auf HubSpot. Wo FINK kein eigenes Team hat, schlägt Signalwerk den Partner in der Bietstrategie automatisch vor.`:'Kein Partnernetz geladen.';
-   $('#b-par').innerHTML=L.length?'<thead><tr><th>Themengebiet</th><th>FINK-Team</th><th>Partner und Ansprechpartner</th><th>Offene Ausschreibungen</th></tr></thead><tbody>'+G.map(g=>{const ps=L.filter(p=>p.g.includes(g.g)),tm=g.typ==='thema'?pgTeam(g):null,r=pgRx(g),n=r?open.filter(t=>r.test(t.t+' '+(t.txt||'')+(g.typ==='thema'?'':' '+(t.org||'')))).length:'–';
-    return `<tr><td><strong>${esc(g.g)}</strong><small>${g.typ==='branche'?'Branche':g.typ==='kunde'?'Kunde':g.typ==='kapazitaet'?'Kapazität':'Thema'}</small></td><td>${tm?tm.length?`${tm.length} <small>${esc(tm.slice(0,3).map(m=>m.n.split(' ')[0]).join(', '))}${tm.length>3?' …':''}</small>`:'<span class="gap">0</span> <small>nur über Partner</small>':'<small>–</small>'}</td>
-    <td>${ps.map(p=>`<div><strong>${esc(p.n)}</strong>${p.status==='klärung'?' <span class="pill warn">in Klärung</span>':''} <small style="display:inline">${p.kontakt?.length?p.kontakt.map(k=>k.url?`<a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.n)}</a>`:esc(k.n)+(k.rolle?' ('+esc(k.rolle)+')':'')+(k.mail?` · <a href="mailto:${esc(k.mail)}">${esc(k.mail)}</a>`:'')).join(', '):'Ansprechpartner offen'}</small></div>`).join('')}</td><td>${n}</td></tr>`}).join('')+'</tbody>':''}
   const q=($('#b-q').value||'').toLowerCase(),th=$('#b-th').value,sen=$('#b-sen').value;
   let L=all.map(m=>({m,th:bTh(m),mod:bMod(m),hit:bHits(m,open)})).filter(r=>(!th||r.th.includes(th))&&(!sen||(r.m.sen||'')===sen)&&(!q||(r.m.n+' '+bTxt(r.m)).toLowerCase().includes(q)));
   L.sort($('#b-sort').value==='n'?(a,b)=>a.m.n.localeCompare(b.m.n,'de'):(a,b)=>b.hit.length-a.hit.length||a.m.n.localeCompare(b.m.n,'de'));
@@ -1804,6 +1810,27 @@ $('#b-tab').onclick=e=>{const eb=e.target.closest('[data-bed]');if(eb){BEO=BEO==
   if(e.target.closest('[data-bedc]')){BEO=null;berater();return}
   const rs=e.target.closest('[data-bedr]');if(rs){const n=rs.closest('[data-bedf]').dataset.bedf;if(S.bed)delete S.bed[n];bedDone(n,n.split(' ')[0]+': wieder wie in der Beraterliste');return}
   const b=e.target.closest('[data-ber]');if(!b)return;const n=b.dataset.ber;S.ber=n;if(![...$('#f-ber').options].some(o=>o.value===n))$('#f-ber').innerHTML+=`<option>${esc(n)}</option>`;$('#f-ber').value=n;S.fst='offen';$('#f-st').value='offen';lim=40;save();radar();location.hash='radar'};
+function parNet(open){const G=CPG(),L=CPL();$('#b-pq').textContent=L.length?`${L.length} Partner aus ${INT.partner.quelle}. Ansprechpartner verlinken auf HubSpot. Wo FINK kein eigenes Team hat, schlägt Signalwerk den Partner in der Bietstrategie automatisch vor.`:'Kein Partnernetz geladen.';
+   $('#b-par').innerHTML=L.length?'<thead><tr><th>Themengebiet</th><th>FINK-Team</th><th>Partner und Ansprechpartner</th><th>Offene Ausschreibungen</th></tr></thead><tbody>'+G.map(g=>{const ps=L.filter(p=>p.g.includes(g.g)),tm=g.typ==='thema'?pgTeam(g):null,r=pgRx(g),n=r?open.filter(t=>r.test(t.t+' '+(t.txt||'')+(g.typ==='thema'?'':' '+(t.org||'')))).length:'–';
+    return `<tr><td><strong>${esc(g.g)}</strong><small>${g.typ==='branche'?'Branche':g.typ==='kunde'?'Kunde':g.typ==='kapazitaet'?'Kapazität':'Thema'}</small></td><td>${tm?tm.length?`${tm.length} <small>${esc(tm.slice(0,3).map(m=>m.n.split(' ')[0]).join(', '))}${tm.length>3?' …':''}</small>`:'<span class="gap">0</span> <small>nur über Partner</small>':'<small>–</small>'}</td>
+    <td>${ps.map(p=>`<div><strong>${esc(p.n)}</strong>${p.status==='klärung'?' <span class="pill warn">in Klärung</span>':''} <small style="display:inline">${p.kontakt?.length?p.kontakt.map(k=>k.url?`<a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.n)}</a>`:esc(k.n)+(k.rolle?' ('+esc(k.rolle)+')':'')+(k.mail?` · <a href="mailto:${esc(k.mail)}">${esc(k.mail)}</a>`:'')).join(', '):'Ansprechpartner offen'}</small></div>`).join('')}</td><td>${n}</td></tr>`}).join('')+'</tbody>':''}
+const kontaktH=p=>p.kontakt?.length?p.kontakt.map(k=>(k.url?`<a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.n)}</a>`:esc(k.n))+(k.rolle?' ('+esc(k.rolle)+')':'')+(k.mail?` · <a href="mailto:${esc(k.mail)}">${esc(k.mail)}</a>`:'')).join('<br>'):'<small>Ansprechpartner offen</small>';
+let PHIT=new Map();
+function partnerV(){const G=CPG(),L=CPL(),open=bOpen();$('#n-par').textContent=L.length||'';
+  if(!L.length){$('#p-tab').innerHTML='<tr><td>Kein Partnernetz geladen.</td></tr>';$('#b-par').innerHTML='';$('#p-h').textContent='';return}
+  const sel=$('#p-g');if(sel.options.length<2)sel.innerHTML+=G.map(g=>`<option>${esc(g.g)}</option>`).join('');
+  const GH=new Map();for(const g of G){const r=pgRx(g);GH.set(g.g,new Set(open.filter(t=>r&&r.test(t.t+' '+(t.txt||'')+(g.typ==='thema'?'':' '+(t.org||'')))||(g.thx||[]).some(h=>(t.th||[]).includes(h))).map(t=>t.id)))}
+  PHIT=new Map();for(const p of L){const u=new Set();for(const a of p.g)for(const id of GH.get(a)||[])u.add(id);PHIT.set(p.n,u)}
+  const q=($('#p-q').value||'').toLowerCase(),gg=$('#p-g').value,nur=$('#p-nur').checked;
+  let P=L.filter(p=>(!gg||p.g.includes(gg))&&(!nur||PHIT.get(p.n).size)&&(!q||(p.n+' '+p.g.join(' ')+' '+(p.fokus||'')+' '+(p.kontakt||[]).map(k=>k.n+' '+(k.mail||'')).join(' ')).toLowerCase().includes(q)));
+  P.sort($('#p-sort').value==='n'?(a,b)=>a.n.localeCompare(b.n,'de'):(a,b)=>PHIT.get(b.n).size-PHIT.get(a.n).size||(b.prio||0)-(a.prio||0)||a.n.localeCompare(b.n,'de'));
+  $('#p-h').textContent=`${P.length} von ${L.length} Partnern`;
+  $('#p-tab').innerHTML='<thead><tr><th>Partner</th><th>Themengebiete</th><th>Ansprechpartner</th><th>Offene Ausschreibungen</th><th>Rolle für FINK</th></tr></thead><tbody>'+P.map(p=>{const n=PHIT.get(p.n).size,gap=p.g.map(a=>G.find(z=>z.g===a)).filter(g=>g&&g.typ==='thema'&&!pgTeam(g).length).map(g=>g.g);
+    return `<tr><td><strong>${esc(p.n)}</strong>${p.status==='klärung'?' <span class="pill warn">in Klärung</span>':''}${p.fokus?`<small>${esc(p.fokus)}</small>`:''}</td><td>${p.g.map(a=>`<span class="pill th">${esc(a)}</span>`).join(' ')}</td><td>${kontaktH(p)}</td>
+    <td>${n?`<button class="hitb" data-par="${esc(p.n)}">${n}</button>`:'<small>0</small>'}</td><td>${gap.length?`<span class="pill ok">deckt FINK-Lücke: ${esc(gap.join(', '))}</span>`:p.g.some(a=>G.find(z=>z.g===a)?.typ==='branche')?'<span class="pill">Branchenreferenzen</span>':p.g.some(a=>G.find(z=>z.g===a)?.typ==='kapazitaet')?'<span class="pill">Kapazität</span>':'<span class="pill">Verstärkung / Konsortium</span>'}</td></tr>`}).join('')+'</tbody>';
+  parNet(open)}
+['#p-q','#p-g','#p-sort','#p-nur'].forEach(x=>$(x)[x==='#p-q'?'oninput':'onchange']=partnerV);
+$('#p-tab').onclick=e=>{const b=e.target.closest('[data-par]');if(!b)return;const n=b.dataset.par,ids=PHIT.get(n)||new Set();KPL.par=()=>TALL.filter(t=>ids.has(t.id));KPN.par='Passend für Partner: '+n;kpiOpen('par')};
 /* REFERENZEN */
 const rKey=r=>(r.titel||r.t)+'|'+r.kunde;let RHM=null;
 function rHits(open){if(!RHM||RHM.o!==open.length){RHM={o:open.length,m:new Map()};for(const t of open)for(const r of refMatch(t)){const k=rKey(r);if(!RHM.m.has(k))RHM.m.set(k,[]);RHM.m.get(k).push(t)}}return RHM.m}
@@ -1829,7 +1856,7 @@ function referenzen(){RHM=null;const L0=INT.refs||[],open=TALL.filter(t=>(t.fris
 ['#r-q','#r-kat','#r-oe','#r-sort'].forEach(s=>$(s)[s==='#r-q'?'oninput':'onchange']=referenzen);
 $('#r-list').onclick=e=>{const c=e.target.closest('[data-rc]');if(c){const r=INT.refs[+c.dataset.rc];if(r)copy(rText(r),'Referenz kopiert, bereit für das Referenzformular');return}
   const h=e.target.closest('[data-rh]');if(h){const r=INT.refs[+h.dataset.rh];if(!r)return;const k=rKey(r);KPL.ref=()=>[...(rHits(TALL.filter(t=>(t.frist>=0||t.pin)&&(t.th||[]).length)).get(k)||[])];KPN.ref='Passend zur Referenz: '+(r.kunde||'')+', '+String(r.titel||r.t).slice(0,60);kpiOpen('ref')}};
-const VIEWS=['schnell','radar','leads','wettbewerb','angebote','pipeline','referenzen','berater','profil'];
+const VIEWS=['schnell','radar','leads','wettbewerb','angebote','pipeline','referenzen','berater','partner','profil'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
@@ -1842,7 +1869,7 @@ let ALLT=0;
 function all(){for(const k in MEMO)MEMO[k].clear();QS.list=null;QS.dirty=false;BWC.clear();EST.clear();retheme();save();kpis();allViews()}
 function allViews(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
   for(const k of Object.keys(TSV)){if(k===v){TS.stale.delete(k);TSV[k]()}else TS.stale.add(k)}
-  clearTimeout(ALLT);const next=()=>{const cur=location.hash.slice(1)||'radar',k=['radar','schnell','berater','referenzen','angebote','pipeline','profil','leads','wettbewerb'].find(x=>TS.stale.has(x)&&x!==cur);if(!k)return;TS.stale.delete(k);TSV[k]();ALLT=setTimeout(next,40)};ALLT=setTimeout(next,60)}
+  clearTimeout(ALLT);const next=()=>{const cur=location.hash.slice(1)||'radar',k=['radar','schnell','berater','partner','referenzen','angebote','pipeline','profil','leads','wettbewerb'].find(x=>TS.stale.has(x)&&x!==cur);if(!k)return;TS.stale.delete(k);TSV[k]();ALLT=setTimeout(next,40)};ALLT=setTimeout(next,60)}
 
 /* filters setup */
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
