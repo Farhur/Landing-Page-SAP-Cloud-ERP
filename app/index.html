@@ -160,6 +160,8 @@ dialog.tpl{width:min(900px,94vw)}#tpl-x{width:100%;font:13px/1.45 ui-monospace,M
 .mv button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:6px;min-height:36px;font-size:14px}
 .mv button.x{flex:none;width:40px;color:var(--hot)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.bf{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.bf input{flex:1 1 220px}
+#b-tab td .pill{margin:0 4px 4px 0}#b-tab tr.off td{opacity:.55}.gap{color:#b42318;font-weight:700}.hitb{font:inherit;font-weight:700;background:none;border:0;color:var(--co);cursor:pointer;text-decoration:underline;padding:0}
 .tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
 .tb button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:600}
 .tb button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
@@ -207,6 +209,7 @@ tbody tr{cursor:pointer}
     <a href="#wettbewerb" data-v="wettbewerb">Wettbewerb<b id="n-aw"></b></a>
     <a href="#angebote" data-v="angebote">Angebote<b id="n-bid"></b></a>
     <a href="#pipeline" data-v="pipeline">Pipeline<b id="n-pipe"></b></a>
+    <a href="#berater" data-v="berater">Berater<b id="n-ber"></b></a>
     <a href="#profil" data-v="profil">Zielkundenprofil</a>
   </nav>
 </header>
@@ -280,6 +283,17 @@ tbody tr{cursor:pointer}
     <p class="note">Karten ziehen oder mit den Pfeilen verschieben. Gespeichert wird nur in diesem Browser.</p>
   </section>
 
+  <section id="v-berater" hidden aria-label="Berater und Fähigkeiten">
+    <div class="sect">
+      <h2>FITS-Berater und Fähigkeiten</h2>
+      <p class="note">Alle festangestellten Berater der FINK IT-Solutions. Die Fähigkeiten aus der Skill-Tabelle werden mit den FINK-Themen und der SAP-Modulliste abgeglichen. Daraus ergibt sich, wer zu welchen offenen Ausschreibungen passt. Ein Klick auf die Trefferzahl öffnet die Ausschreibungen, gefiltert auf diesen Berater.</p>
+      <div class="bf"><input id="b-q" type="search" placeholder="Name, Skill oder Zertifikat" aria-label="Berater suchen"><select id="b-th" aria-label="Thema"><option value="">Alle Themen</option></select><select id="b-sen" aria-label="Seniorität"><option value="">Alle Senioritäten</option><option>Senior</option><option>Junior</option></select><select id="b-sort" aria-label="Sortierung"><option value="hit">Nach passenden Ausschreibungen</option><option value="n">Nach Name</option></select></div>
+      <h3>Abdeckung je Thema</h3>
+      <div class="tw"><table class="mt" id="b-cov"></table></div>
+      <h3 id="b-h"></h3>
+      <div class="tw"><table class="mt" id="b-tab"></table></div>
+    </div>
+  </section>
   <section id="v-profil" hidden>
     <div class="sect">
       <h2>FINK-Portfolio: Themen und Suchbegriffe</h2>
@@ -744,7 +758,7 @@ function entscheidung(t){
 }
 
 /* ANGEBOTSMAPPE: Zeitplan, Dokumente, Vorlagen */
-const NOB0=['Khurram S. Siddiqui','Christian Fink'];
+const NOB0=['Christian Fink'];
 const TEAM=()=>(INT.team||[]).filter(m=>!(S.noBid??NOB0).includes(m.n));
 const OWN=()=>['Bid Management','Vertrieb','Geschäftsführung',...TEAM().map(m=>m.n)];
 const dAdd=(d,n)=>new Date(d.getTime()+n*DAY);
@@ -1575,7 +1589,34 @@ document.addEventListener('keydown',e=>{if(location.hash!=='#schnell'||e.ctrlKey
 
 $('#nobid').onchange=e=>{const n=e.target.dataset.nob;if(!n)return;const L=new Set(S.noBid??NOB0);e.target.checked?L.add(n):L.delete(n);S.noBid=[...L];MODC.clear();all();toast(e.target.checked?n+' wird nicht mehr angeboten':n+' wird wieder angeboten')};
 /* view routing */
-const VIEWS=['schnell','radar','leads','wettbewerb','angebote','pipeline','profil'];
+/* BERATER UND FÄHIGKEITEN */
+const bTxt=m=>[m.skills,m.rolle,m.kompetenz,m.zert,m.branchen].filter(Boolean).join(' ');
+const bTh=m=>thOf(bTxt(m));
+const bMod=m=>{if(!MODK)return [];const x=bTxt(m),o=[];for(const L of [MODK.sap,MODK.andere])for(const k of L)if(k.rs.test(x)&&!o.includes(k.kz))o.push(k.kz);return o};
+const bOpen=()=>TALL.filter(t=>t.pin||t.frist>=0);
+let BHM=null;function bHits(m,open){if(!BHM||BHM.o!==open.length){BHM={o:open.length,m:new Map()};for(const t of open)for(const x of teamFor(t)){if(!BHM.m.has(x.n))BHM.m.set(x.n,[]);BHM.m.get(x.n).push(t)}}return BHM.m.get(m.n)||[]}
+function berater(){
+  BHM=null;const all=INT.team||[],nb=S.noBid??NOB0,open=bOpen();
+  $('#n-ber').textContent=all.length||'';
+  if(!all.length){$('#b-tab').innerHTML='<tr><td>Keine Beraterliste geladen.</td></tr>';$('#b-cov').innerHTML='';$('#b-h').textContent='';return}
+  const sel=$('#b-th');if(sel.options.length<2)sel.innerHTML+=Object.keys(THRX).map(k=>`<option>${esc(k)}</option>`).join('');
+  const act=all.filter(m=>!nb.includes(m.n));
+  $('#b-cov').innerHTML='<thead><tr><th>Thema</th><th>Berater</th><th>Offene Ausschreibungen</th><th>Einschätzung</th></tr></thead><tbody>'+Object.keys(THRX).map(k=>{const b=act.filter(m=>bTh(m).includes(k)),n=open.filter(t=>(t.th||[]).includes(k)).length;
+    return `<tr><td><strong>${esc(k)}</strong></td><td>${b.length?`${b.length} <small>${esc(b.slice(0,4).map(m=>m.n.split(' ')[0]).join(', '))}${b.length>4?' …':''}</small>`:'<span class="gap">0</span>'}</td><td>${n}</td><td>${!b.length&&n?'<span class="pill warn">Lücke: Partner oder Freelancer einplanen</span>':!b.length?'<span class="pill">kein Berater</span>':n>b.length*3?'<span class="pill warn">Engpass möglich</span>':'<span class="pill ok">abgedeckt</span>'}</td></tr>`}).join('')+'</tbody>';
+  const q=($('#b-q').value||'').toLowerCase(),th=$('#b-th').value,sen=$('#b-sen').value;
+  let L=all.map(m=>({m,th:bTh(m),mod:bMod(m),hit:bHits(m,open)})).filter(r=>(!th||r.th.includes(th))&&(!sen||(r.m.sen||'')===sen)&&(!q||(r.m.n+' '+bTxt(r.m)).toLowerCase().includes(q)));
+  L.sort($('#b-sort').value==='n'?(a,b)=>a.m.n.localeCompare(b.m.n,'de'):(a,b)=>b.hit.length-a.hit.length||a.m.n.localeCompare(b.m.n,'de'));
+  $('#b-h').textContent=`${L.length} von ${all.length} Beratern`;
+  $('#b-tab').innerHTML='<thead><tr><th>Berater</th><th>Themen</th><th>SAP-Module und Skills</th><th>Passende Ausschreibungen</th><th>CV</th></tr></thead><tbody>'+L.map(({m,th,mod,hit})=>{const off=nb.includes(m.n);
+    return `<tr class="${off?'off':''}"><td><strong>${esc(m.n)}</strong><small>${esc(m.rolle||'')}${m.sen?' · '+esc(m.sen):''}</small><small>${esc(m.firma||'FITS')} · ${esc(m.anst||'festangestellt')}${off?' · <b>wird nicht angeboten</b>':''}</small></td>
+    <td>${th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')||'<small>kein FINK-Thema erkannt</small>'}</td>
+    <td>${mod.map(x=>`<span class="pill">${esc(x)}</span>`).join('')||'<small>–</small>'}${m.zert?`<small title="${esc(m.zert)}">Zertifikate: ${esc(m.zert.slice(0,90))}${m.zert.length>90?' …':''}</small>`:''}</td>
+    <td>${hit.length&&!off?`<button class="hitb" data-ber="${esc(m.n)}">${hit.length}</button><small>${esc(hit.slice().sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,2).map(t=>t.t.slice(0,60)).join(' · '))}</small>`:'<small>0</small>'}</td>
+    <td>${/^(cv\/|https:)/.test(m.cv||'')?`<a href="${esc(m.cv)}" target="_blank" rel="noopener">CV (PDF)</a>`:'<small>CV folgt</small>'}</td></tr>`}).join('')+'</tbody>';
+}
+['#b-q','#b-th','#b-sen','#b-sort'].forEach(s=>$(s)[s==='#b-q'?'oninput':'onchange']=berater);
+$('#b-tab').onclick=e=>{const b=e.target.closest('[data-ber]');if(!b)return;const n=b.dataset.ber;S.ber=n;if(![...$('#f-ber').options].some(o=>o.value===n))$('#f-ber').innerHTML+=`<option>${esc(n)}</option>`;$('#f-ber').value=n;S.fst='offen';$('#f-st').value='offen';lim=40;save();radar();location.hash='radar'};
+const VIEWS=['schnell','radar','leads','wettbewerb','angebote','pipeline','berater','profil'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
@@ -1583,7 +1624,7 @@ function route(){
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
 function retheme(){for(const t of TALL)t.th=themeT(t)}
-function all(){for(const k in MEMO)MEMO[k].clear();QS.list=null;QS.dirty=false;BWC.clear();EST.clear();retheme();save();kpis();radar();schnell();leads();wettbewerb();angebote();board();profil()}
+function all(){for(const k in MEMO)MEMO[k].clear();QS.list=null;QS.dirty=false;BWC.clear();EST.clear();retheme();save();kpis();radar();schnell();leads();wettbewerb();angebote();board();berater();profil()}
 
 /* filters setup */
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');

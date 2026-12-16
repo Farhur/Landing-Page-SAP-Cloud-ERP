@@ -26,7 +26,7 @@
     1180,
     1350
    ],
-   "skill": "SAP FI"
+   "skill": "SAP FI\\b|FI/CO|FI-(GL|AP|AR|AA)|Finance"
   },
   {
    "k": "CO",
@@ -39,7 +39,7 @@
     1180,
     1350
    ],
-   "skill": "SAP CO"
+   "skill": "SAP CO\\b|FI/CO|Controlling"
   },
   {
    "k": "PSM",
@@ -78,7 +78,7 @@
     1130,
     1300
    ],
-   "skill": "SAP MM"
+   "skill": "SAP MM\\b|Procurement|Beschaffung"
   },
   {
    "k": "SD",
@@ -91,7 +91,7 @@
     1130,
     1300
    ],
-   "skill": "SAP SD|O2C"
+   "skill": "SAP SD\\b|O2C|Order-to-Cash"
   },
   {
    "k": "PP",
@@ -104,7 +104,7 @@
     1130,
     1300
    ],
-   "skill": "SAP PP"
+   "skill": "SAP PP\\b"
   },
   {
    "k": "PM",
@@ -130,7 +130,7 @@
     1180,
     1350
    ],
-   "skill": "SAP PS"
+   "skill": "SAP PS\\b"
   },
   {
    "k": "QM",
@@ -143,7 +143,7 @@
     1120,
     1250
    ],
-   "skill": "SAP QM"
+   "skill": "SAP QM\\b"
   },
   {
    "k": "EWM",
@@ -169,7 +169,7 @@
     1250,
     1400
    ],
-   "skill": "SAP TM"
+   "skill": "SAP TM\\b"
   },
   {
    "k": "ISU",
@@ -234,7 +234,7 @@
     1150,
     1300
    ],
-   "skill": "BW|SAC|Analytics|Datasphere"
+   "skill": "\\bBW\\b|BW/4|SAC\\b|Analytics Cloud|Datasphere"
   },
   {
    "k": "MDG",
