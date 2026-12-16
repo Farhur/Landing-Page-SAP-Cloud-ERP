@@ -185,7 +185,7 @@ dialog.tpl{width:min(900px,94vw)}#tpl-x{width:100%;font:13px/1.45 ui-monospace,M
 .mv button.x{flex:none;width:40px;color:var(--hot)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .bf{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.bf input{flex:1 1 220px}
-#b-tab td .pill{margin:0 4px 4px 0}#b-tab tr.off td{opacity:.55}.gap{color:#b42318;font-weight:700}.hitb{font:inherit;font-weight:700;background:none;border:0;color:var(--co);cursor:pointer;text-decoration:underline;padding:0}
+#b-tab td .pill{margin:0 4px 4px 0}#b-tab tr.off td{opacity:.55}#b-tab tr.off td .bed-b{opacity:1}.bed-b{font:inherit;font-size:12px;white-space:nowrap;display:inline-block;border:1px solid var(--line);background:var(--bg);color:var(--co2);border-radius:14px;padding:2px 9px;margin-top:4px;cursor:pointer}.bed-b[aria-expanded=true]{background:var(--zone)}.bed-x{color:var(--ok)!important}.bed-r td{background:var(--zone)}.bed-f fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px 12px;background:var(--bg)}.bed-f legend{font-weight:700;font-size:13px}.bed-c{font-size:13px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.bed-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bed-a small{display:inline!important}.gap{color:#b42318;font-weight:700}.hitb{font:inherit;font-weight:700;background:none;border:0;color:var(--co);cursor:pointer;text-decoration:underline;padding:0}
 .tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
 .tb button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:600}
 .tb button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
@@ -609,7 +609,7 @@ try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){S=null}
 S=Object.assign({agents:[],refs:[],tsatz:1000,marge:20,fst:'offen',prof:structuredClone(DEF),pipe:[{id:'T-2611',st:'Qualifiziert'},{id:'L-01',st:'Neu'},{id:'L-04',st:'Angebot'},{id:'T-2577',st:'Verhandlung'}],chk:{'T-2611':[0,2,5]},selT:'T-2611',selL:'L-01',tone:0,reg:'',min:'70',sort:'score'},S||{});
 if((S.pv||0)<2){if(JSON.stringify(S.prof.kw)===JSON.stringify(OLDKW))S.prof.kw=structuredClone(DEF.kw);S.pv=2}
 const saveL=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
-const TS={db:null,user:null,me:'',ready:false,got:{},snap:{},last:{},q:{},nm:{},n:0,ro:false,err:'',stale:new Set(),cols:['dec','bids','pipe','chk']};
+const TS={db:null,user:null,me:'',ready:false,got:{},snap:{},last:{},q:{},nm:{},n:0,ro:false,err:'',stale:new Set(),cols:['dec','bids','pipe','chk','bed']};
 const save=()=>{saveL();syncPush()};
 
 /* scoring */
@@ -999,7 +999,7 @@ let INT={refs:[],team:[]};
 /* Partnernetz aus Confluence (privat in fink-intern.json): Themengebiete mit Suchmuster, Partner mit Ansprechpartnern */
 const PG=new Map(),CPG=()=>INT.partner?.gebiete||[],CPL=()=>INT.partner?.liste||[];
 const pgRx=g=>{if(!PG.has(g.g))PG.set(g.g,g.rx?new RegExp(g.rx,'i'):null);return PG.get(g.g)};
-const pgTeam=g=>{const r=pgRx(g);return r?TEAM().filter(m=>r.test((m.skills||'')+' '+(m.rolle||''))):[]};
+const pgTeam=g=>{const r=pgRx(g);return r?TEAM().filter(m=>r.test(beTxt(m))):[]};
 const kNames=p=>(p.kontakt||[]).map(k=>k.n).join(', ');
 const allRefs=()=>[...(S.refs||[]).map(r=>({t:r,kunde:'',own:1})),...(INT.refs||[])];
 const specTh=t=>{const th=t.th||[],sp=th.filter(x=>x!=='SAP');return sp.length?sp:th};
@@ -1007,7 +1007,10 @@ function refMatch(t){const th=specTh(t),pub=btOf(t)==='oeff';
   return allRefs().map(r=>{const h=thC(r.t+' '+r.kunde+' '+(r.titel||'')).filter(x=>th.includes(x));return {...r,h,sc:h.length*2+(pub&&r.oeff?1:0)+(r.pt?.5:0)}}).filter(r=>r.h.length).sort((a,b)=>b.sc-a.sc)}
 const refLab=r=>r.kunde?`${r.kunde}: ${r.t}${r.zeit?' ('+r.zeit+')':''}`:r.t;
 /* Themen je Berater einmal berechnen statt pro Ausschreibung (Leistung) */
-const mTh=m=>{const k=m.skills+' '+m.rolle;let r=MTH.get(k);if(!r){r=thOf(k);MTH.set(k,r)}return r};
+const BE=m=>{const o=S.bed?.[m.n];return o&&Array.isArray(o.th)&&Array.isArray(o.mod)?o:null};
+const modKz=k=>{for(const L of MODK?[MODK.sap,MODK.andere]:[])for(const x of L)if(x.k===k)return x.kz;return k};
+const beTxt=m=>{const o=BE(m);return o?[...o.th,...o.mod.map(modKz)].join(' '):(m.skills||'')+' '+(m.rolle||'')};
+const mTh=m=>{if(BE(m))return BE(m).th.slice();const k=m.skills+' '+m.rolle;let r=MTH.get(k);if(!r){r=thOf(k);MTH.set(k,r)}return r};
 const teamFor=memo('teamFor',t=>{const th=specTh(t);
   return TEAM().map(m=>{const h=mTh(m).filter(x=>th.includes(x));return {...m,h,sc:h.length}}).filter(m=>m.h.length).sort((a,b)=>b.sc-a.sc).slice(0,3)});
 
@@ -1033,7 +1036,7 @@ function module(t){
     if(out.filter(o=>o.k!=='SCHUL').length>=3)add('PL','mehrere Module brauchen eine Projektleitung');
   }else for(const z of th){const m=MODK.andere.find(a=>a.th===z);if(m)add(m.k,'Kernleistung im Thema '+z,MODK.andere)}
   const tm=TEAM();
-  const r=out.map(m=>({...m,team:tm.filter(p=>m.rs.test(p.skills+' '+p.rolle)).map(p=>p.n)}));
+  const r=out.map(m=>({...m,team:tm.filter(p=>BE(p)?BE(p).mod.includes(m.k):m.rs.test(p.skills+' '+p.rolle)).map(p=>p.n)}));
   MODC.set(t.id,r);return r;
 }
 const TSX=t=>tagessatz(t)?.mix||S.psatz||1100;
@@ -1734,8 +1737,8 @@ $('#nobid').onchange=e=>{const n=e.target.dataset.nob;if(!n)return;const L=new S
 /* view routing */
 /* BERATER UND FÄHIGKEITEN */
 const bTxt=m=>[m.skills,m.rolle,m.kompetenz,m.zert,m.branchen].filter(Boolean).join(' ');
-const bTh=m=>{const k=bTxt(m);let r=BTH.get(k);if(!r){r=thOf(k);BTH.set(k,r)}return r};
-const bMod=m=>{if(!MODK)return [];const x=bTxt(m),o=[];for(const L of [MODK.sap,MODK.andere])for(const k of L)if(k.rs.test(x)&&!o.includes(k.kz))o.push(k.kz);return o};
+const bTh=m=>{if(BE(m))return BE(m).th.slice();const k=bTxt(m);let r=BTH.get(k);if(!r){r=thOf(k);BTH.set(k,r)}return r};
+const bMod=m=>{if(!MODK)return [];if(BE(m))return BE(m).mod.map(modKz);const x=bTxt(m),o=[];for(const L of [MODK.sap,MODK.andere])for(const k of L)if(k.rs.test(x)&&!o.includes(k.kz))o.push(k.kz);return o};
 const bOpen=()=>TALL.filter(t=>t.pin||t.frist>=0);
 let BHM=null;function bHits(m,open){if(!BHM||BHM.o!==open.length){BHM={o:open.length,m:new Map()};for(const t of open)for(const x of teamFor(t)){if(!BHM.m.has(x.n))BHM.m.set(x.n,[]);BHM.m.get(x.n).push(t)}}return BHM.m.get(m.n)||[]}
 function berater(){
@@ -1755,14 +1758,26 @@ function berater(){
   L.sort($('#b-sort').value==='n'?(a,b)=>a.m.n.localeCompare(b.m.n,'de'):(a,b)=>b.hit.length-a.hit.length||a.m.n.localeCompare(b.m.n,'de'));
   $('#b-h').textContent=`${L.length} von ${all.length} Beratern`;
   $('#b-tab').innerHTML='<thead><tr><th>Berater</th><th>Themen</th><th>SAP-Module und Skills</th><th>Passende Ausschreibungen</th><th>CV</th></tr></thead><tbody>'+L.map(({m,th,mod,hit})=>{const off=m.angebot===false||nb.includes(m.n);
-    return `<tr class="${off?'off':''}"><td><strong>${esc(m.n)}</strong><small>${esc(m.rolle||'')}${m.sen?' · '+esc(m.sen):''}</small><small>${esc(m.firma||'FITS')} · ${esc(m.anst||'festangestellt')}${off?' · <b>wird nicht angeboten</b>':''}</small></td>
+    return `<tr class="${off?'off':''}"><td><strong>${esc(m.n)}</strong><small>${esc(m.rolle||'')}${m.sen?' · '+esc(m.sen):''}</small><small>${esc(m.firma||'FITS')} · ${esc(m.anst||'festangestellt')}${off?' · <b>wird nicht angeboten</b>':''}</small><button class="bed-b" data-bed="${esc(m.n)}" aria-expanded="${BEO===m.n}">✎ Skills anpassen</button>${BE(m)?`<small class="bed-x">angepasst${tsWho(S.bed[m.n])}</small>`:''}</td>
     <td>${th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')||'<small>kein FINK-Thema erkannt</small>'}</td>
     <td>${mod.map(x=>`<span class="pill">${esc(x)}</span>`).join('')||'<small>–</small>'}${m.zert?`<small title="${esc(m.zert)}">Zertifikate: ${esc(m.zert.slice(0,90))}${m.zert.length>90?' …':''}</small>`:''}</td>
     <td>${hit.length&&!off?`<button class="hitb" data-ber="${esc(m.n)}">${hit.length}</button><small>${esc(hit.slice().sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,2).map(t=>t.t.slice(0,60)).join(' · '))}</small>`:'<small>0</small>'}</td>
-    <td>${/^(cv\/|https:)/.test(m.cv||'')?`<a href="${esc(m.cv)}" target="_blank" rel="noopener">CV (PDF)</a>`:'<small>CV folgt</small>'}</td></tr>`}).join('')+'</tbody>';
+    <td>${/^(cv\/|https:)/.test(m.cv||'')?`<a href="${esc(m.cv)}" target="_blank" rel="noopener">CV (PDF)</a>`:'<small>CV folgt</small>'}</td></tr>${BEO===m.n?bedRow(m):''}`}).join('')+'</tbody>';
 }
 ['#b-q','#b-th','#b-sen','#b-sort'].forEach(s=>$(s)[s==='#b-q'?'oninput':'onchange']=berater);
-$('#b-tab').onclick=e=>{const b=e.target.closest('[data-ber]');if(!b)return;const n=b.dataset.ber;S.ber=n;if(![...$('#f-ber').options].some(o=>o.value===n))$('#f-ber').innerHTML+=`<option>${esc(n)}</option>`;$('#f-ber').value=n;S.fst='offen';$('#f-st').value='offen';lim=40;save();radar();location.hash='radar'};
+let BEO=null;
+function bedRow(m){const th=bTh(m),mo=BE(m)?BE(m).mod:(()=>{const x=bTxt(m),o=[];for(const L of [MODK.sap,MODK.andere])for(const k of L)if(k.rs.test(x))o.push(k.k);return o})();
+  const box=(nm,v,lab,on)=>`<label class="bed-c"><input type="checkbox" name="${nm}" value="${esc(v)}" ${on?'checked':''}> ${esc(lab)}</label>`;
+  return `<tr class="bed-r"><td colspan="5"><form class="bed-f" data-bedf="${esc(m.n)}"><fieldset><legend>Themen</legend>${Object.keys(THRX).map(k=>box('th',k,k,th.includes(k))).join('')}</fieldset>
+  <fieldset><legend>SAP-Module und Skills</legend>${MODK?[...MODK.sap,...MODK.andere].filter((x,i,a)=>a.findIndex(y=>y.k===x.k)===i).map(x=>box('mod',x.k,x.kz,mo.includes(x.k))).join(''):'<small>Module werden noch geladen …</small>'}</fieldset>
+  <div class="bed-a"><button class="btn sm p">Speichern</button>${BE(m)?'<button type="button" class="btn sm" data-bedr="1">Auf Beraterliste zurücksetzen</button>':''}<button type="button" class="btn sm" data-bedc="1">Abbrechen</button><small>Gilt sofort für Matching, Teamvorschläge und Partnerlücken${TS.db?', für das ganze Team':''}.</small></div></form></td></tr>`}
+function bedDone(n,msg){BEO=null;BTH.clear();MTH.clear();MODC.clear();for(const k in MEMO)MEMO[k].clear();QS.list=null;BWC.clear();EST.clear();save();berater();toast(msg);setTimeout(()=>requestAnimationFrame(()=>setTimeout(()=>{kpis();for(const k of Object.keys(TSV))if(k!=='berater')TS.stale.add(k);allViews()},0)),300)}
+$('#b-tab').addEventListener('submit',e=>{const f=e.target.closest('[data-bedf]');if(!f)return;e.preventDefault();const n=f.dataset.bedf,g=k=>[...f.querySelectorAll(`input[name=${k}]:checked`)].map(i=>i.value);
+  (S.bed=S.bed||{})[n]={th:g('th'),mod:g('mod')};bedDone(n,n.split(' ')[0]+': Themen und Module gespeichert')});
+$('#b-tab').onclick=e=>{const eb=e.target.closest('[data-bed]');if(eb){BEO=BEO===eb.dataset.bed?null:eb.dataset.bed;berater();return}
+  if(e.target.closest('[data-bedc]')){BEO=null;berater();return}
+  const rs=e.target.closest('[data-bedr]');if(rs){const n=rs.closest('[data-bedf]').dataset.bedf;if(S.bed)delete S.bed[n];bedDone(n,n.split(' ')[0]+': wieder wie in der Beraterliste');return}
+  const b=e.target.closest('[data-ber]');if(!b)return;const n=b.dataset.ber;S.ber=n;if(![...$('#f-ber').options].some(o=>o.value===n))$('#f-ber').innerHTML+=`<option>${esc(n)}</option>`;$('#f-ber').value=n;S.fst='offen';$('#f-st').value='offen';lim=40;save();radar();location.hash='radar'};
 /* REFERENZEN */
 const rKey=r=>(r.titel||r.t)+'|'+r.kunde;let RHM=null;
 function rHits(open){if(!RHM||RHM.o!==open.length){RHM={o:open.length,m:new Map()};for(const t of open)for(const r of refMatch(t)){const k=rKey(r);if(!RHM.m.has(k))RHM.m.set(k,[]);RHM.m.get(k).push(t)}}return RHM.m}
