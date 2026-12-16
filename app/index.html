@@ -185,7 +185,7 @@ dialog.tpl{width:min(900px,94vw)}#tpl-x{width:100%;font:13px/1.45 ui-monospace,M
 .mv button.x{flex:none;width:40px;color:var(--hot)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .bf{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.bf input{flex:1 1 220px}
-#b-tab td .pill{margin:0 4px 4px 0}#b-tab tr.off td{opacity:.55}#b-tab tr.off td .bed-b{opacity:1}.bed-b{font:inherit;font-size:12px;white-space:nowrap;display:inline-block;border:1px solid var(--line);background:var(--bg);color:var(--co2);border-radius:14px;padding:2px 9px;margin-top:4px;cursor:pointer}.bed-b[aria-expanded=true]{background:var(--zone)}.bed-x{color:var(--ok)!important}.bed-r td{background:var(--zone)}.bed-f fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px 12px;background:var(--bg)}.bed-f legend{font-weight:700;font-size:13px}.bed-c{font-size:13px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.bed-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bed-a small{display:inline!important}.gap{color:#b42318;font-weight:700}.hitb{font:inherit;font-weight:700;background:none;border:0;color:var(--co);cursor:pointer;text-decoration:underline;padding:0}
+#b-tab td .pill{margin:0 4px 4px 0}#short{display:none!important}.lst{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px}.lst button{font:inherit;font-size:14px;font-weight:600;border:1px solid var(--co2);background:var(--bg);color:var(--co2);border-radius:18px;padding:5px 14px;cursor:pointer}.lst button b{font-weight:700;margin-left:4px}.lst button[aria-pressed=true]{background:var(--co2);color:#fff}.lst small{font-size:12px}#b-tab tr.off td{opacity:.55}#b-tab tr.off td .bed-b{opacity:1}.bed-b{font:inherit;font-size:12px;white-space:nowrap;display:inline-block;border:1px solid var(--line);background:var(--bg);color:var(--co2);border-radius:14px;padding:2px 9px;margin-top:4px;cursor:pointer}.bed-b[aria-expanded=true]{background:var(--zone)}.bed-x{color:var(--ok)!important}.bed-r td{background:var(--zone)}.bed-f fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 8px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px 12px;background:var(--bg)}.bed-f legend{font-weight:700;font-size:13px}.bed-c{font-size:13px;display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.bed-a{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bed-a small{display:inline!important}.gap{color:#b42318;font-weight:700}.hitb{font:inherit;font-weight:700;background:none;border:0;color:var(--co);cursor:pointer;text-decoration:underline;padding:0}
 .tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px}
 .tb button{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:600}
 .tb button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
@@ -273,6 +273,7 @@ tbody tr{cursor:pointer}
     <div class="agents" id="agents" aria-label="Suchagenten"></div>
     <div class="tb" id="tb" aria-label="Themenfilter FINK-Portfolio"></div>
     <details class="fl" id="fl"><summary>Freelancer-Projekte zu Ihren Themen suchen</summary><p class="note">Die Portale bieten keine offene Schnittstelle, freelance.de und GULP untersagen automatisches Auslesen. Darum hier die fertigen Suchen: Projekt öffnen, passende Ausschreibung mit „RFP oder Projekt erfassen“ übernehmen, Signalwerk bewertet sie.</p><div id="fl-links"></div></details>
+    <div class="lst" id="lst" role="group" aria-label="Anzeige"></div>
     <div class="split">
       <div class="list" id="t-list" role="listbox" aria-label="Ausschreibungen"></div>
       <article class="panel" id="t-det"></article>
@@ -549,7 +550,7 @@ function hsT(L){const hit=new Set();for(const t of L){const d=hsMatch(t);if(d)hi
   for(const d of HS())if(d.ph==='aktiv'&&!hit.has(d.id)){const t=loose(d);if(t){hit.add(d.id);HSM.set(t.id,d)}}
   return HS().filter(d=>d.ph==='aktiv'&&!hit.has(d.id)).map(d=>{const [o,...r]=d.n.split(/\s+[–-]\s+/),nr=(d.n.match(/\(([^)]+)\)\s*$/)||[])[1]||'',ti=(r.join(' – ')||d.n).replace(/\s*\([^)]*\)\s*$/,'');
     const fr=d.cl?Math.round((new Date(d.cl+'T00:00')-today)/DAY):30,t={id:'HS-'+d.id,src:'HubSpot',t:ti,org:o.trim(),reg:'',city:'',country:'DEU',cpv:[],nuts:[],typ:'',vol:d.v||0,
-      txt:`${d.n}. Offene Ausschreibung in HubSpot, Phase: ${d.st}.${nr?' Vergabenummer: '+nr+'.':''}`,url:d.url,published:d.cr||'',deadline:d.cl||'',frist:Math.max(fr,0),hsOld:fr<0,btype:'hs'};
+      txt:`${d.n}. Offene Ausschreibung in HubSpot, Phase: ${d.st}.${nr?' Vergabenummer: '+nr+'.':''}${d.notiz?' '+d.notiz:''}`,url:httpsU(d.portal)||d.url,docs:httpsU(d.portal)||'',hsNoPortal:!httpsU(d.portal),published:d.cr||'',deadline:d.cl||'',frist:Math.max(fr,0),hsOld:fr<0,btype:'hs'};
     HSM.set(t.id,d);return t})}
 const privT=()=>(S.priv||[]).map(p=>({...p,src:'Privat',cpv:[],nuts:[],btype:p.kind==='freelance'?'freelance':'privat',frist:Math.round((new Date(p.deadline+'T00:00')-today)/DAY)}));
 const isPriv=t=>t.src==='Privat'||t.src==='FM';
@@ -952,7 +953,7 @@ function angebote(){
   const ids=Object.keys(S.bids||{}).filter(id=>S.dec?.[id]?.d==='bieten'),L=ids.map(id=>TALL.find(t=>t.id===id)).filter(Boolean);
   const HA=HS().filter(d=>d.ph==='aktiv');
   $('#n-bid').textContent=(L.length+HA.length)||'';
-  const hsBox=HA.length?`<div class="hsb"><h3>Aktiv in HubSpot (${HA.length})</h3>${HA.map(d=>{const m=TALL.find(t=>hsMatch(t)===d);return `<div class="hsd">${hsPill(d)} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.n)}</a>${m?` <button class="btn sm" data-hsb="${esc(m.id)}">${bidOf(m.id)&&S.dec?.[m.id]?.d==='bieten'?'Mappe öffnen':'Angebotsmappe starten'}</button>`:' <small class="note">nicht im Radar</small>'}</div>`}).join('')}<p class="note" style="margin:6px 0 0">Stand ${esc(INT.hubspot.stand)}. Gewonnen ${HS().filter(d=>d.ph==='gewonnen').length}, verloren ${HS().filter(d=>d.ph==='verloren').length}, nicht angeboten ${HS().filter(d=>d.ph==='abgesagt').length}.</p></div>`:'';
+  const hsBox=HA.length?`<div class="hsb"><h3>Aktiv in HubSpot (${HA.length})</h3>${HA.map(d=>{const m=TALL.find(t=>hsMatch(t)===d);return `<div class="hsd">${hsPill(d)} <a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.n)}</a>${(()=>{const u=m&&httpsU(m.docs)?{u:httpsU(m.docs),l:'Vergabeunterlagen'}:httpsU(d.portal)?{u:httpsU(d.portal),l:'Bewerbungsportal'}:m&&docU(m)&&!/hubspot\.com/.test(docU(m).u)?{u:docU(m).u,l:'Bekanntmachung'}:null;return u?` <a class="lnk" href="${esc(u.u)}" target="_blank" rel="noopener">${u.l} öffnen</a>`:' <small class="note">Portal-Link fehlt in HubSpot</small>'})()}${m?` <button class="btn sm" data-hsb="${esc(m.id)}">${bidOf(m.id)&&S.dec?.[m.id]?.d==='bieten'?'Mappe öffnen':'Angebotsmappe starten'}</button>`:' <small class="note">nicht im Radar</small>'}</div>`}).join('')}<p class="note" style="margin:6px 0 0">Stand ${esc(INT.hubspot.stand)}. Gewonnen ${HS().filter(d=>d.ph==='gewonnen').length}, verloren ${HS().filter(d=>d.ph==='verloren').length}, nicht angeboten ${HS().filter(d=>d.ph==='abgesagt').length}.</p></div>`:'';
   if(!L.length){$('#b-list').innerHTML=hsBox+'<div class="empty">Noch keine aktive Angebotsmappe. Im Radar bei einer Ausschreibung „Wir bieten“ wählen.</div>';$('#b-det').innerHTML='';return}
   if(!L.find(t=>t.id===S.selB))S.selB=L[0].id;
   $('#b-list').innerHTML=hsBox+L.map(t=>{const b=bidOf(t.id),ul=bewertung(t).ul,fe=ul.D.filter((d,i)=>(b.docs[i]?.st||0)===2).length,pr=Math.round(100*fe/Math.max(1,ul.D.length));
@@ -1142,6 +1143,9 @@ function radar(){
   let L=TALL.map(t=>{const sc=fScore(t);return {...t,...tScore(t),...sc}}).filter(t=>nr?t.id===nr:matchF(t,F,t)).map(t=>({...t,em:empf(t)}));
   L.sort(srt==='frist'?(a,b)=>(a.pin?1e4:a.frist)-(b.pin?1e4:b.frist):srt==='vol'?(a,b)=>b.vol-a.vol:srt==='match'?(a,b)=>b.s-a.s:srt==='empf'?(a,b)=>b.em[3]-a.em[3]||b.f-a.f:srt==='ev'?(a,b)=>sim(b).db-sim(a).db:(a,b)=>b.f-a.f||a.frist-b.frist);
   if(!L.find(t=>t.id===S.selT)&&L[0])S.selT=L[0].id;
+  const SH=L.filter(t=>!t.pin&&t.th.length&&t.frist>=5&&t.em[1]==='ok').sort((a,b)=>b.em[3]-a.em[3]||eScore(b)-eScore(a)||b.f-a.f).slice(0,10),lm=S.lst||'short';
+  $('#lst').innerHTML=`<button data-lst="short" aria-pressed="${lm==='short'}">Shortlist <b>${SH.length}</b></button><button data-lst="long" aria-pressed="${lm==='long'}">Longlist <b>${L.length}</b></button><small class="note">${lm==='short'?'Die bis zu 10 stärksten Ausschreibungen mit Empfehlung „Bieten“ und mindestens 5 Tagen Frist, nach den Filtern oben.':'Alle Ausschreibungen, die zu den Filtern oben passen.'}</small>`;
+  if(lm==='short')L=SH;
   const all=L.length,FULL=L;L=L.slice(0,lim);
   const selI=FULL.findIndex(t=>t.id===S.selT);if(selI>=lim)L=[FULL[selI],...L.slice(0,lim-1)];
   $('#t-list').innerHTML=L.length?L.map(t=>`<div class="iw" role="presentation"><button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
@@ -1153,7 +1157,7 @@ function radar(){
   tDetail(L.find(t=>t.id===S.selT));
 }
 const httpsU=u=>/^https:\/\//.test(u||'')?u.replace(/&amp;/g,'&'):'';
-function docU(t){if(!t||isPriv(t))return null;const d=httpsU(t.docs);if(d)return {u:d,l:'Vergabeunterlagen öffnen'};
+function docU(t){if(!t||isPriv(t))return null;const d=httpsU(t.docs);if(t.src==='HubSpot')return d?{u:d,l:'Bewerbungsportal öffnen'}:{u:t.url,l:'Deal in HubSpot (Portal-Link fehlt)'};if(d)return {u:d,l:'Vergabeunterlagen öffnen'};
   const p=httpsU(t.portal)||(['UK','AT','simap'].includes(t.src)?httpsU(t.url):'');if(p)return {u:p,l:'Vergabeunterlagen im Portal'};
   const u=httpsU(t.url);return u?{u,l:'Bekanntmachung mit Unterlagen-Link'}:null}
 const docBtn=(t,c='btn p')=>{const d=docU(t);return d?`<a class="${c} docl" href="${esc(d.u)}" target="_blank" rel="noopener" title="${esc(d.u)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>${esc(d.l)}</a>`:''};
@@ -1835,7 +1839,7 @@ function allViews(){const v=VIEWS.includes(location.hash.slice(1))?location.hash
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
 $('#f-sig').innerHTML+=Object.keys(SIGW).map(k=>`<option>${k}</option>`).join('');
 $('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${esc(b)}</option>`).join('');
-const dnSet=()=>{const on=S.dense!==false;document.body.classList.toggle('dense',on);const b=$('#dn-t');b.setAttribute('aria-pressed',on);b.textContent=on?'Ansicht: kompakt':'Ansicht: ausführlich'};dnSet();$('#dn-t').onclick=()=>{S.dense=S.dense===false;dnSet();save()};
+const dnSet=()=>{const on=S.dense!==false;document.body.classList.toggle('dense',on);const b=$('#dn-t');b.setAttribute('aria-pressed',on);b.textContent=on?'Ansicht: kompakt':'Ansicht: ausführlich'};dnSet();$('#lst').onclick=e=>{const b=e.target.closest('[data-lst]');if(!b)return;S.lst=b.dataset.lst;lim=40;save();radar()};$('#dn-t').onclick=()=>{S.dense=S.dense===false;dnSet();save()};
 $('#f-reg').value=S.reg;$('#f-art').value=S.art||'';$('#f-src').value=S.src||'';$('#f-min').value=S.min;$('#f-sort').value=S.sort;
 $('#f-st').value=S.fst||'offen';
 ['#f-reg','#f-min','#f-sort','#f-src','#f-bt','#f-art','#f-st','#f-ber'].forEach(s=>$(s).onchange=()=>{S.art=$('#f-art').value;S.fst=$('#f-st').value;S.ber=$('#f-ber').value;lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
