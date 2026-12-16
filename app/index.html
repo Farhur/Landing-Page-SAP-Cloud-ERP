@@ -868,7 +868,7 @@ function entscheidung(t){
 
 /* ANGEBOTSMAPPE: Zeitplan, Dokumente, Vorlagen */
 const NOB0=['Christian Fink'];
-const TEAM=()=>(INT.team||[]).filter(m=>!(S.noBid??NOB0).includes(m.n));
+const TEAM=()=>(INT.team||[]).filter(m=>m.angebot!==false&&!(S.noBid??NOB0).includes(m.n));
 const OWN=()=>['Bid Management','Vertrieb','Geschäftsführung',...TEAM().map(m=>m.n)];
 const dAdd=(d,n)=>new Date(d.getTime()+n*DAY);
 const iso10=d=>d.toISOString().slice(0,10);
@@ -1701,7 +1701,7 @@ function profil(){
   $('#kw').innerHTML=S.prof.kw.map((k,i)=>`<span class="chip">${esc(k)}<button data-kw="${i}" aria-label="${esc(k)} entfernen">×</button></span>`).join('');
   $('#regs').innerHTML=REGIONS.map(r=>`<label><input type="checkbox" data-reg="${esc(r)}" ${S.prof.regs.includes(r)?'checked':''}> ${esc(r)}</label>`).join('');
   $('#minvol').value=S.prof.minvol;
-  {const nb=S.noBid??NOB0;$('#nobid').innerHTML=(INT.team||[]).map(m=>`<label><input type="checkbox" data-nob="${esc(m.n)}" ${nb.includes(m.n)?'checked':''}> ${esc(m.n)} <small class="note">${esc(m.rolle)}</small>${/^cv\//.test(m.cv||'')?` <a href="${esc(m.cv)}" target="_blank" rel="noopener">CV</a>`:''}</label>`).join('')||'<p class="note">Keine Berater-CVs geladen.</p>'}
+  {const nb=S.noBid??NOB0;$('#nobid').innerHTML=(INT.team||[]).map(m=>`<label><input type="checkbox" data-nob="${esc(m.n)}" ${nb.includes(m.n)||m.angebot===false?'checked':''} ${m.angebot===false?'disabled':''}> ${esc(m.n)} <small class="note">${esc(m.angebot===false?'Vertrieb/Produktmanagement, wird nicht als Berater angeboten':m.rolle)}</small>${/^cv\//.test(m.cv||'')?` <a href="${esc(m.cv)}" target="_blank" rel="noopener">CV</a>`:''}</label>`).join('')||'<p class="note">Keine Berater-CVs geladen.</p>'}
   const Fm=firma();$('#firma').innerHTML=FIRMA_F.map(([k,l])=>`<label>${esc(l)} <input type="text" data-firma="${k}" value="${esc(Fm[k]||'')}"></label>`).join('');
   if(document.activeElement!==$('#refs'))$('#refs').value=(S.refs||[]).join('\n');
   $('#tsatz').value=S.tsatz??1000;$('#tsmin').value=S.tsMin??900;$('#marge').value=S.marge??20;
@@ -1743,7 +1743,7 @@ function berater(){
   $('#n-ber').textContent=all.length||'';
   if(!all.length){$('#b-tab').innerHTML='<tr><td>Keine Beraterliste geladen.</td></tr>';$('#b-cov').innerHTML='';$('#b-h').textContent='';return}
   const sel=$('#b-th');if(sel.options.length<2)sel.innerHTML+=Object.keys(THRX).map(k=>`<option>${esc(k)}</option>`).join('');
-  const act=all.filter(m=>!nb.includes(m.n));
+  const act=all.filter(m=>m.angebot!==false&&!nb.includes(m.n));
   $('#b-cov').innerHTML='<thead><tr><th>Thema</th><th>Berater</th><th>Offene Ausschreibungen</th><th>Partner</th><th>Einschätzung</th></tr></thead><tbody>'+Object.keys(THRX).map(k=>{const b=act.filter(m=>bTh(m).includes(k)),n=open.filter(t=>(t.th||[]).includes(k)).length,gs=CPG().filter(g=>(g.th||[]).includes(k)).map(g=>g.g),pp=CPL().filter(p=>p.g.some(a=>gs.includes(a)));
     return `<tr><td><strong>${esc(k)}</strong></td><td>${b.length?`${b.length} <small>${esc(b.slice(0,4).map(m=>m.n.split(' ')[0]).join(', '))}${b.length>4?' …':''}</small>`:'<span class="gap">0</span>'}</td><td>${n}</td><td>${pp.length?`${pp.length} <small>${esc(pp.slice(0,3).map(p=>p.n).join(', '))}${pp.length>3?' …':''}</small>`:'<small>–</small>'}</td><td>${!b.length&&n?(pp.length?`<span class="pill ok">Lücke: über ${esc(pp[0].n)} abdecken</span>`:'<span class="pill warn">Lücke: Partner oder Freelancer einplanen</span>'):!b.length?'<span class="pill">kein Berater</span>':n>b.length*3?'<span class="pill warn">Engpass möglich</span>':'<span class="pill ok">abgedeckt</span>'}</td></tr>`}).join('')+'</tbody>';
   {const G=CPG(),L=CPL();$('#b-pq').textContent=L.length?`${L.length} Partner aus ${INT.partner.quelle}. Ansprechpartner verlinken auf HubSpot. Wo FINK kein eigenes Team hat, schlägt Signalwerk den Partner in der Bietstrategie automatisch vor.`:'Kein Partnernetz geladen.';
@@ -1754,7 +1754,7 @@ function berater(){
   let L=all.map(m=>({m,th:bTh(m),mod:bMod(m),hit:bHits(m,open)})).filter(r=>(!th||r.th.includes(th))&&(!sen||(r.m.sen||'')===sen)&&(!q||(r.m.n+' '+bTxt(r.m)).toLowerCase().includes(q)));
   L.sort($('#b-sort').value==='n'?(a,b)=>a.m.n.localeCompare(b.m.n,'de'):(a,b)=>b.hit.length-a.hit.length||a.m.n.localeCompare(b.m.n,'de'));
   $('#b-h').textContent=`${L.length} von ${all.length} Beratern`;
-  $('#b-tab').innerHTML='<thead><tr><th>Berater</th><th>Themen</th><th>SAP-Module und Skills</th><th>Passende Ausschreibungen</th><th>CV</th></tr></thead><tbody>'+L.map(({m,th,mod,hit})=>{const off=nb.includes(m.n);
+  $('#b-tab').innerHTML='<thead><tr><th>Berater</th><th>Themen</th><th>SAP-Module und Skills</th><th>Passende Ausschreibungen</th><th>CV</th></tr></thead><tbody>'+L.map(({m,th,mod,hit})=>{const off=m.angebot===false||nb.includes(m.n);
     return `<tr class="${off?'off':''}"><td><strong>${esc(m.n)}</strong><small>${esc(m.rolle||'')}${m.sen?' · '+esc(m.sen):''}</small><small>${esc(m.firma||'FITS')} · ${esc(m.anst||'festangestellt')}${off?' · <b>wird nicht angeboten</b>':''}</small></td>
     <td>${th.map(x=>`<span class="pill th">${esc(x)}</span>`).join('')||'<small>kein FINK-Thema erkannt</small>'}</td>
     <td>${mod.map(x=>`<span class="pill">${esc(x)}</span>`).join('')||'<small>–</small>'}${m.zert?`<small title="${esc(m.zert)}">Zertifikate: ${esc(m.zert.slice(0,90))}${m.zert.length>90?' …':''}</small>`:''}</td>
