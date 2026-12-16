@@ -35,6 +35,10 @@ nav a[aria-current=page] b{background:var(--zone)}
 main{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 48px}
 .sync{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}.sync.warn{background:#f5b84133}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:20px}
+.qs-rest{margin-top:18px}.qs-rest h3{margin:0 0 2px}.qs-rest ol{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.qs-rest li button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);touch-action:manipulation}
+.qs-rest li button:hover,.qs-rest li button:focus-visible{border-color:var(--co2);outline:2px solid var(--co2)}.qr-t small,.qr-f small{display:block;color:var(--mut);font-size:13px}.qr-f{text-align:right;white-space:nowrap;font-weight:600}.qr-f.hot{color:var(--hot)}
+@media(max-width:600px){.qs-rest li button{grid-template-columns:auto 1fr}.qs-rest li button .amp,.qr-f small{display:none}}
 .kpi{background:var(--bg);padding:14px 16px;font:inherit;color:inherit;text-align:left;border:0;cursor:pointer;display:block;width:100%;touch-action:manipulation}.kpi:hover,.kpi:focus-visible{background:var(--zone);outline:2px solid var(--co2);outline-offset:-2px}.kpi:hover span::after{content:' →'}
 .kdlg{width:min(1100px,96vw);max-height:90vh}.kd-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.kd-top h2{margin:0}.kd-f{display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap}.kd-f input{flex:1;min-width:200px}
 #kpi-t tr[data-kt]{cursor:pointer}#kpi-t tr[data-kt]:hover,#kpi-t tr[data-kt]:focus-visible{background:var(--zone);outline:none}#kpi-t td small{display:block;color:var(--mut)}
@@ -1034,7 +1038,8 @@ let QS={nein:false,hist:[],list:null,dirty:false};
 const fmMatch=t=>[...new Set(module(t).filter(m=>m.src==='genannt').flatMap(m=>m.team))];
 function qsQueue(){const td=iso10(today);
   if(!QS.list)QS.list=qsBuild();
-  return QS.list.filter(x=>!S.dec?.[x.t.id]&&S.skip?.[x.t.id]!==td)}
+  const L=QS.list.filter(x=>!S.dec?.[x.t.id]&&S.skip?.[x.t.id]!==td),i=QS.front?L.findIndex(x=>x.t.id===QS.front):-1;
+  if(i>0)L.unshift(...L.splice(i,1));return L}
 function qsBuild(){const td=iso10(today);
   return TALL.filter(t=>!t.pin&&t.frist>=0&&(t.th||[]).length&&(t.src!=='FM'||fmMatch(t).length)&&!S.dec?.[t.id]&&!(hsMatch(t)&&['aktiv','abgesagt'].includes(hsMatch(t).ph))&&S.skip?.[t.id]!==td)
    .map(t=>({t,em:empf(t)})).sort((a,b)=>b.em[3]-a.em[3]||a.t.frist-b.t.frist)}
@@ -1059,8 +1064,10 @@ function schnell(){
    <div class="grid2"><ul class="pc pro">${pc.pro.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Keine starken Argumente</li>'}</ul><ul class="pc con">${pc.con.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>Nichts Wesentliches</li>'}</ul></div>
    <div class="qs-act"><button class="btn qs-no" data-qa="nein"><span>✕</span> Nicht bieten <kbd>N</kbd></button><button class="btn qs-yes" data-qa="ja"><span>✓</span> Bieten <kbd>J</kbd></button></div>
    <div class="qs-sub"><button class="linkb" data-qa="spaeter">Später entscheiden (S)</button><button class="linkb" data-qa="det">Details ansehen (D)</button>${QS.hist.length?'<button class="linkb" data-qa="undo">Letzte Entscheidung zurück (Z)</button>':''}<span class="note">Am Handy: rechts wischen = Bieten, links = Nicht bieten</span></div>
-  </div>`;
+  </div>
+  ${Q.length>1?`<div class="qs-rest"><h3>Noch offen: ${Q.length-1} weitere</h3><p class="note">Sortiert nach Empfehlung und Frist. Klick holt die Ausschreibung nach vorne.</p><ol>${Q.slice(1,QS.all?999:30).map(({t,em})=>{const n=eScore(t);return `<li><button data-qf="${esc(t.id)}">${amp(em[1],em[0])}<span class="pill ${eCol(n)}">${n}</span><span class="qr-t"><strong>${esc(t.t.slice(0,100))}</strong><small>${esc(t.org)} · ${esc(em[0])}${(t.th||[]).length?' · '+esc(t.th.slice(0,2).join(', ')):''}</small></span><span class="qr-f ${t.frist<=7?'hot':''}">${dstr(addD(t.frist))}<small>noch ${t.frist} T.</small></span></button></li>`}).join('')}</ol>${Q.length-1>30&&!QS.all?`<button class="btn" id="qs-all">Alle ${Q.length-1} zeigen</button>`:''}</div>`:''}`;
 }
+document.addEventListener('click',e=>{const b=e.target.closest('.qs-rest [data-qf]');if(b){QS.front=b.dataset.qf;schnell();$('#qs').scrollIntoView({block:'start',behavior:'smooth'});return}if(e.target.id==='qs-all'){QS.all=true;schnell()}});
 function qsRef(){QS.dirty=true;save();schnell();const n=qsQueue().length;$('#n-qs').textContent=n||''}
 function qsDo(a,g){
   const Q=qsQueue();if(!Q.length)return;const t=Q[0].t;
