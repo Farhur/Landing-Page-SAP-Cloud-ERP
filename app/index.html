@@ -411,7 +411,8 @@ const LAND={DEU:'Deutschland',AUT:'Österreich',CHE:'Schweiz',GBR:'Vereinigtes K
 let THEMEN={SAP:['SAP','S/4HANA'],OpenText:['OpenText','xECM'],Fuhrparksoftware:['Fuhrpark'],CRM:['CRM'],BPM:['BPM'],EAM:['EAM'],'KI-Telefonassistenz':['Voicebot','Telefonassistent']};
 let THRX={};
 const rxEsc=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-function buildTh(){const src={...THEMEN,...(S.thKw||{})};THRX=Object.fromEntries(Object.entries(src).map(([t,ks])=>[t,ks.filter(Boolean).map(k=>/^[A-Z0-9/]{2,5}$/.test(k)?new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}(?![\\p{L}\\d])`,'u'):new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}`,'iu'))]))}
+const MTH=new Map(),BTH=new Map();
+function buildTh(){MTH.clear();BTH.clear();const src={...THEMEN,...(S.thKw||{})};THRX=Object.fromEntries(Object.entries(src).map(([t,ks])=>[t,ks.filter(Boolean).map(k=>/^[A-Z0-9/]{2,5}$/.test(k)?new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}(?![\\p{L}\\d])`,'u'):new RegExp(`(^|[^\\p{L}\\d])${rxEsc(k)}`,'iu'))]))}
 const thOf=x=>Object.keys(THRX).filter(t=>THRX[t].some(r=>r.test(x)));
 const themeT=t=>{const it=t.src==='Demo'||[].concat(t.cpv).some(c=>/^(48|72)/.test(c))||t.src==='simap';return it?thOf(t.t+' '+(t.txt||'')):thOf(t.t)};
 
@@ -974,8 +975,10 @@ const specTh=t=>{const th=t.th||[],sp=th.filter(x=>x!=='SAP');return sp.length?s
 function refMatch(t){const th=specTh(t),pub=btOf(t)==='oeff';
   return allRefs().map(r=>{const h=thOf(r.t+' '+r.kunde).filter(x=>th.includes(x));return {...r,h,sc:h.length*2+(pub&&r.oeff?1:0)+(r.pt?.5:0)}}).filter(r=>r.h.length).sort((a,b)=>b.sc-a.sc)}
 const refLab=r=>r.kunde?`${r.kunde}: ${r.t}${r.zeit?' ('+r.zeit+')':''}`:r.t;
-function teamFor(t){const th=specTh(t);
-  return TEAM().map(m=>{const h=thOf(m.skills+' '+m.rolle).filter(x=>th.includes(x));return {...m,h,sc:h.length}}).filter(m=>m.h.length).sort((a,b)=>b.sc-a.sc).slice(0,3)}
+/* Themen je Berater einmal berechnen statt pro Ausschreibung (Leistung) */
+const mTh=m=>{const k=m.skills+' '+m.rolle;let r=MTH.get(k);if(!r){r=thOf(k);MTH.set(k,r)}return r};
+const teamFor=memo('teamFor',t=>{const th=specTh(t);
+  return TEAM().map(m=>{const h=mTh(m).filter(x=>th.includes(x));return {...m,h,sc:h.length}}).filter(m=>m.h.length).sort((a,b)=>b.sc-a.sc).slice(0,3)});
 
 /* MODULE UND TAGESSÄTZE */
 let MODK=null;const MODC=new Map();
@@ -1068,12 +1071,12 @@ function schnell(){
   ${Q.length>1?`<div class="qs-rest"><h3>Noch offen: ${Q.length-1} weitere</h3><p class="note">Sortiert nach Empfehlung und Frist. Klick holt die Ausschreibung nach vorne.</p><ol>${Q.slice(1,QS.all?999:30).map(({t,em})=>{const n=eScore(t);return `<li><button data-qf="${esc(t.id)}">${amp(em[1],em[0])}<span class="pill ${eCol(n)}">${n}</span><span class="qr-t"><strong>${esc(t.t.slice(0,100))}</strong><small>${esc(t.org)} · ${esc(em[0])}${(t.th||[]).length?' · '+esc(t.th.slice(0,2).join(', ')):''}</small></span><span class="qr-f ${t.frist<=7?'hot':''}">${dstr(addD(t.frist))}<small>noch ${t.frist} T.</small></span></button></li>`}).join('')}</ol>${Q.length-1>30&&!QS.all?`<button class="btn" id="qs-all">Alle ${Q.length-1} zeigen</button>`:''}</div>`:''}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.qs-rest [data-qf]');if(b){QS.front=b.dataset.qf;schnell();$('#qs').scrollIntoView({block:'start',behavior:'smooth'});return}if(e.target.id==='qs-all'){QS.all=true;schnell()}});
-function qsRef(){QS.dirty=true;save();schnell();const n=qsQueue().length;$('#n-qs').textContent=n||''}
+function qsRef(){if(QS.chg){for(const k in MEMO)MEMO[k].delete(QS.chg);BWC.delete(QS.chg);QS.chg=null}save();schnell();kpis();for(const k of Object.keys(TSV))if(k!=='schnell')TS.stale.add(k);const n=qsQueue().length;$('#n-qs').textContent=n||''}
 function qsDo(a,g){
-  const Q=qsQueue();if(!Q.length)return;const t=Q[0].t;
+  const Q=qsQueue();if(!Q.length)return;const t=Q[0].t;QS.chg=t.id;
   if(a==='nein'){a='grund';g=qsGrund(t)}
   if(a==='det'){S.selT=t.id;lim=40;$('#q').value='';location.hash='#radar';save();radar();return}
-  if(a==='undo'){const h=QS.hist.pop();if(h){if(h.a==='skip')delete S.skip[h.id];else{delete S.dec[h.id];if(h.a==='ja'){delete S.bids[h.id];S.pipe=S.pipe.filter(p=>p.id!==h.id||h.inP)}}}QS.nein=false;qsRef();toast('Zurückgenommen');return}
+  if(a==='undo'){const h=QS.hist.pop();if(h){QS.chg=h.id;if(h.a==='skip')delete S.skip[h.id];else{delete S.dec[h.id];if(h.a==='ja'){delete S.bids[h.id];S.pipe=S.pipe.filter(p=>p.id!==h.id||h.inP)}}}QS.nein=false;qsRef();toast('Zurückgenommen');return}
   if(a==='spaeter'){S.skip={...(S.skip||{}),[t.id]:iso10(today)};QS.hist.push({a:'skip',id:t.id})}
   if(a==='ja'){QS.hist.push({a:'ja',id:t.id,inP:S.pipe.some(p=>p.id===t.id)});startBid(t);toast('Bieten: Angebotsmappe für „'+t.t.slice(0,50)+'“ angelegt')}
   if(a==='grund'){S.dec={...(S.dec||{}),[t.id]:{d:'nein',g,at:heute()}};QS.hist.push({a:'nein',id:t.id});toast('Nicht bieten: '+g+' (Grund oben änderbar)')}
@@ -1456,7 +1459,7 @@ function lDetail(l){
 }
 
 /* TEAM-SYNC: gemeinsames Backend (artifact db). Ohne db: nur localStorage. */
-const TSV={radar:()=>radar(),angebote:()=>angebote(),pipeline:()=>board(),schnell:()=>schnell()};
+const TSV={radar:()=>radar(),angebote:()=>angebote(),pipeline:()=>board(),schnell:()=>schnell(),leads:()=>leads(),wettbewerb:()=>wettbewerb(),berater:()=>berater(),profil:()=>profil()};
 const dk=id=>String(id).replace(/[^A-Za-z0-9_-]/g,c=>'~'+c.charCodeAt(0).toString(16).padStart(2,'0'));
 const tsK=v=>{if(v&&typeof v==='object'&&!Array.isArray(v)){const {by,ts,...r}=v;return JSON.stringify(r)}return JSON.stringify(v)};
 const tsPend=p=>{const q=TS.q[p];return !!q&&(q.busy||q.next!==undefined)};
@@ -1687,7 +1690,7 @@ $('#nobid').onchange=e=>{const n=e.target.dataset.nob;if(!n)return;const L=new S
 /* view routing */
 /* BERATER UND FÄHIGKEITEN */
 const bTxt=m=>[m.skills,m.rolle,m.kompetenz,m.zert,m.branchen].filter(Boolean).join(' ');
-const bTh=m=>thOf(bTxt(m));
+const bTh=m=>{const k=bTxt(m);let r=BTH.get(k);if(!r){r=thOf(k);BTH.set(k,r)}return r};
 const bMod=m=>{if(!MODK)return [];const x=bTxt(m),o=[];for(const L of [MODK.sap,MODK.andere])for(const k of L)if(k.rs.test(x)&&!o.includes(k.kz))o.push(k.kz);return o};
 const bOpen=()=>TALL.filter(t=>t.pin||t.frist>=0);
 let BHM=null;function bHits(m,open){if(!BHM||BHM.o!==open.length){BHM={o:open.length,m:new Map()};for(const t of open)for(const x of teamFor(t)){if(!BHM.m.has(x.n))BHM.m.set(x.n,[]);BHM.m.get(x.n).push(t)}}return BHM.m.get(m.n)||[]}
@@ -1724,7 +1727,12 @@ function route(){
   document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
 function retheme(){for(const t of TALL)t.th=themeT(t)}
-function all(){for(const k in MEMO)MEMO[k].clear();QS.list=null;QS.dirty=false;BWC.clear();EST.clear();retheme();save();kpis();radar();schnell();leads();wettbewerb();angebote();board();berater();profil()}
+/* Neu zeichnen: sichtbarer Reiter sofort, die anderen nacheinander im Hintergrund (oder sofort beim Öffnen) */
+let ALLT=0;
+function all(){for(const k in MEMO)MEMO[k].clear();QS.list=null;QS.dirty=false;BWC.clear();EST.clear();retheme();save();kpis();allViews()}
+function allViews(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'radar';
+  for(const k of Object.keys(TSV)){if(k===v){TS.stale.delete(k);TSV[k]()}else TS.stale.add(k)}
+  clearTimeout(ALLT);const next=()=>{const cur=location.hash.slice(1)||'radar',k=['radar','schnell','berater','angebote','pipeline','profil','leads','wettbewerb'].find(x=>TS.stale.has(x)&&x!==cur);if(!k)return;TS.stale.delete(k);TSV[k]();ALLT=setTimeout(next,40)};ALLT=setTimeout(next,60)}
 
 /* filters setup */
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
