@@ -972,6 +972,25 @@ function toWord(titel,text){
   if(DLP){DLP.then(dl=>{if(!dl){toast('Speichern ist hier nicht verfügbar – bitte „Kopieren“ nutzen');return null}return dl.save({filename:fn,data:doc}).then(()=>toast('Gespeichert – Datei mit Word öffnen'))}).catch(e=>{if(e?.code!=='declined')toast('Speichern nicht möglich – bitte „Kopieren“ nutzen')});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
 }
+/* Export: Ausschreibungen als CSV für Excel, Links als HYPERLINK-Formel (klickbar) plus Klartext-URL */
+let RLIST=[];
+function origU(t){if(t.src==='HubSpot')return httpsU(t.portal)||httpsU(t.docs)||'';return httpsU(t.portal)||httpsU(t.url)||''}
+function xpT(L,name){if(!L.length){toast('Keine Ausschreibungen in der Liste');return}
+  const csv=xpCSV(L),fn=`Ausschreibungen_${name}_${iso10(today)}.csv`.replace(/\s+/g,'_');
+  return xpSave(csv,fn,L.length)}
+function xpCSV(L){
+  const dt=n=>{if(!(n>=0))return '';const d=new Date(today);d.setDate(d.getDate()+n);return d.toLocaleDateString('de-DE')};
+  const hl=(u,l)=>u?`=HYPERLINK("${u.replace(/"/g,'%22')}";"${l}")`:'';
+  const dec=t=>{const d=S.dec?.[t.id];return d?d.d==='bieten'?'Bieten':'Nicht bieten'+(d.g?': '+d.g:''):'offen'};
+  const H=['Titel','Auftraggeber','Ort/Region','Quelle','Verfahren','Frist (Datum)','Tage bis Frist','Auftragswert','Themen','Empfehlung','Empfehlungs-Score','Entscheidung','Zur Ausschreibung (Originalportal)','Vergabeunterlagen','URL Originalportal','URL Vergabeunterlagen','ID'];
+  const R=L.map(t=>{const e=empf(t),est=estimate(t),o=origU(t),d=httpsU(t.docs)||'',v=t.vol||est.v||0;
+    return [t.t,t.org||'',t.city||t.reg||'',t.src||'',t.typ||'',t.pin?'':dt(t.frist),t.pin?'':t.frist,v?(t.vol?'':'ca. ')+Math.round(v).toLocaleString('de-DE')+' €':'',(t.th||[]).join(', '),e[0]+(e[2]?': '+e[2]:''),eScore(t),dec(t),hl(o,'Zur Ausschreibung'+(o?' ('+hostOf(o)+')':'')),d&&d!==o?hl(d,'Vergabeunterlagen'):'',o,d,t.id]});
+  const csv='\ufeff'+[H,...R].map(r=>r.map(c=>{c=String(c??'').replace(/\r?\n/g,' ');if(/^[+\-@]/.test(c)||(/^=/.test(c)&&!/^=HYPERLINK\("https:/.test(c)))c="'"+c;return '"'+c.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
+  return csv}
+function xpSave(csv,fn,n){const L={length:n};
+  if(DLP){DLP.then(dl=>{if(!dl){copy(csv,'Speichern nicht verfügbar: CSV kopiert, in Excel einfügen');return null}return dl.save({filename:fn,data:csv}).then(()=>toast(`${L.length} Ausschreibung${L.length>1?'en':''} exportiert, Datei mit Excel öffnen`))}).catch(e=>{if(e?.code!=='declined')toast('Speichern nicht möglich')});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  toast(`${L.length} Ausschreibung${L.length>1?'en':''} exportiert`)}
 const DLP=window.claude?.use?window.claude.use('downloads'):null;
 if(DLP)DLP.then(dl=>{if(!dl){const b=document.getElementById('tpl-doc');if(b)b.hidden=true}}).catch(()=>{});
 const DST=[['offen','hot'],['in Arbeit','warn'],['fertig','ok']];
@@ -1170,9 +1189,9 @@ function radar(){
   L.sort(srt==='frist'?(a,b)=>(a.pin?1e4:a.frist)-(b.pin?1e4:b.frist):srt==='vol'?(a,b)=>b.vol-a.vol:srt==='match'?(a,b)=>b.s-a.s:srt==='empf'?(a,b)=>b.em[3]-a.em[3]||b.f-a.f:srt==='ev'?(a,b)=>sim(b).db-sim(a).db:(a,b)=>b.f-a.f||a.frist-b.frist);
   if(!L.find(t=>t.id===S.selT)&&L[0])S.selT=L[0].id;
   const SH=L.filter(t=>!t.pin&&t.th.length&&t.frist>=5&&t.em[1]==='ok').sort((a,b)=>b.em[3]-a.em[3]||eScore(b)-eScore(a)||b.f-a.f).slice(0,10),lm=S.lst||'short';
-  $('#lst').innerHTML=`<button data-lst="short" aria-pressed="${lm==='short'}">Shortlist <b>${SH.length}</b></button><button data-lst="long" aria-pressed="${lm==='long'}">Longlist <b>${L.length}</b></button><small class="note">${lm==='short'?'Die bis zu 10 stärksten Ausschreibungen mit Empfehlung „Bieten“ und mindestens 5 Tagen Frist, nach den Filtern oben.':'Alle Ausschreibungen, die zu den Filtern oben passen.'}</small>`;
+  $('#lst').innerHTML=`<button data-lst="short" aria-pressed="${lm==='short'}">Shortlist <b>${SH.length}</b></button><button data-lst="long" aria-pressed="${lm==='long'}">Longlist <b>${L.length}</b></button><small class="note">${lm==='short'?'Die bis zu 10 stärksten Ausschreibungen mit Empfehlung „Bieten“ und mindestens 5 Tagen Frist, nach den Filtern oben.':'Alle Ausschreibungen, die zu den Filtern oben passen.'}</small><button class="btn sm" id="xp" title="Die angezeigte Liste als Excel-Datei (CSV) speichern, mit Link zum Originalportal">⤓ Export (Excel)</button>`;
   if(lm==='short')L=SH;
-  const all=L.length,FULL=L;L=L.slice(0,lim);
+  const all=L.length,FULL=L;RLIST=FULL;L=L.slice(0,lim);
   const selI=FULL.findIndex(t=>t.id===S.selT);if(selI>=lim)L=[FULL[selI],...L.slice(0,lim-1)];
   $('#t-list').innerHTML=L.length?L.map(t=>`<div class="iw" role="presentation"><button class="item" role="option" data-t="${t.id}" aria-selected="${t.id===S.selT}">
     <div class="score" style="--w:${t.f}%;--c:${fcol(t.f)}"><span>FINK ${t.f}</span><i></i>${amp(t.em[1],t.em[0])}<span class="pill ${t.em[1]}">${esc(t.em[0])}</span><span class="pill ${eCol(eScore(t))}" title="Empfehlungs-Score 0 bis 100">${eScore(t)}/100</span></div>
@@ -1195,7 +1214,7 @@ function tDetail(t){
   const c=S.chk[t.id]||[],ok=c.length,inP=S.pipe.some(p=>p.id===t.id);
   const v=ok>=5?['Go: Angebot vorbereiten','var(--ok)','ok']:ok>=3?['Prüfen: Lücken schließen','var(--warn)','warn']:['No-Go, solange offen','var(--hot)','hot'];
   el.innerHTML=`<div class="ph"><div class="meta"><span>${t.id}</span><span>${esc(t.typ)}</span></div><h2>${esc(t.t)}</h2>
-   ${docU(t)?`<div class="btns" style="margin-bottom:8px">${docBtn(t)}</div>`:''}
+   <div class="btns" style="margin-bottom:8px">${docU(t)?docBtn(t):''}<button class="btn sm" data-xp1="${esc(t.id)}" title="Diese Ausschreibung als Excel-Datei (CSV) speichern, mit Link zum Originalportal">⤓ Exportieren</button></div>
    <div class="btns">${t.pin?'<span class="pill warn">Geplant · Vorinformation</span>':t.frist<0?'<span class="pill hot">Frist abgelaufen</span>':fristPill(t.frist)}${[].concat(t.cpv).slice(0,4).map(c=>`<span class="pill">CPV ${esc(c)}</span>`).join('')}</div></div>
    <div class="pb">
     ${entscheidung(t)}
@@ -1885,7 +1904,7 @@ function allViews(){const v=VIEWS.includes(location.hash.slice(1))?location.hash
 $('#f-reg').innerHTML='<option value="">alle</option>'+REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
 $('#f-sig').innerHTML+=Object.keys(SIGW).map(k=>`<option>${k}</option>`).join('');
 $('#f-br').innerHTML+=[...new Set(LEADS.map(l=>l.br))].sort().map(b=>`<option>${esc(b)}</option>`).join('');
-const dnSet=()=>{const on=S.dense!==false;document.body.classList.toggle('dense',on);const b=$('#dn-t');b.setAttribute('aria-pressed',on);b.textContent=on?'Ansicht: kompakt':'Ansicht: ausführlich'};dnSet();$('#lst').onclick=e=>{const b=e.target.closest('[data-lst]');if(!b)return;S.lst=b.dataset.lst;lim=40;save();radar()};$('#dn-t').onclick=()=>{S.dense=S.dense===false;dnSet();save()};
+const dnSet=()=>{const on=S.dense!==false;document.body.classList.toggle('dense',on);const b=$('#dn-t');b.setAttribute('aria-pressed',on);b.textContent=on?'Ansicht: kompakt':'Ansicht: ausführlich'};dnSet();$('#lst').onclick=e=>{if(e.target.id==='xp'){xpT(RLIST,S.lst==='long'?'Longlist':'Shortlist');return}const b=e.target.closest('[data-lst]');if(!b)return;S.lst=b.dataset.lst;lim=40;save();radar()};$('#dn-t').onclick=()=>{S.dense=S.dense===false;dnSet();save()};
 $('#f-reg').value=S.reg;$('#f-art').value=S.art||'';$('#f-src').value=S.src||'';$('#f-min').value=S.min;$('#f-sort').value=S.sort;
 $('#f-st').value=S.fst||'offen';
 ['#f-reg','#f-min','#f-sort','#f-src','#f-bt','#f-art','#f-st','#f-ber'].forEach(s=>$(s).onchange=()=>{S.art=$('#f-art').value;S.fst=$('#f-st').value;S.ber=$('#f-ber').value;lim=40;S.src=$('#f-src').value;S.reg=$('#f-reg').value;S.min=$('#f-min').value;S.sort=$('#f-sort').value;save();radar()});
@@ -1926,7 +1945,7 @@ $('#agents').onclick=e=>{const x=e.target.closest('[data-agx]');if(x){const s=sn
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ger]');if(!b)return;const t=TALL.find(x=>x.id===b.dataset.ger);if(!t)return;
   navigator.clipboard?.writeText(geruest(t)).then(()=>toast('Angebotsgerüst kopiert, bereit für Word oder Mail'),()=>toast('Kopieren nicht möglich'))});
 $('#t-det').onchange=e=>{const i=e.target.dataset.c;if(i===undefined)return;const c=new Set(S.chk[S.selT]||[]);e.target.checked?c.add(+i):c.delete(+i);S.chk[S.selT]=[...c];save();radar()};
-$('#t-det').onclick=e=>{
+$('#t-det').onclick=e=>{const xb=e.target.closest('[data-xp1]');if(xb){const t=TALL.find(x=>x.id===xb.dataset.xp1);if(t)xpT([t],t.id);return}
   const t=TALL.find(x=>x.id===S.selT);
   const bb=e.target.closest('[data-bid]');if(bb){const s=snap();startBid(t);S.selB=t.id;all();location.hash='#angebote';toast('Angebotsmappe gestartet. Zeitplan und Dokumente stehen bereit.',s);return}
   const ob=e.target.closest('[data-open-bid]');if(ob){S.selB=t.id;save();angebote();location.hash='#angebote';return}
