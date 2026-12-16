@@ -21,7 +21,7 @@ const CPV = ['48000000', '48100000', '48400000', '48440000', '48443000', '484500
   '72265000', '72266000', '72267000', '72500000'];
 const COUNTRIES = ['DEU', 'AUT'];
 const DAYS_BACK = 90;
-const FIELDS = ['publication-number', 'notice-title', 'title-proc', 'buyer-name', 'buyer-country', 'organisation-city-buyer',
+const FIELDS = ['publication-number', 'internal-identifier-proc', 'notice-title', 'title-proc', 'buyer-name', 'buyer-country', 'organisation-city-buyer',
   'classification-cpv', 'deadline-receipt-tender-date-lot', 'deadline-receipt-request', 'estimated-value-proc',
   'estimated-value-lot', 'estimated-value-cur-lot', 'publication-date', 'notice-type', 'procedure-type',
   'description-proc', 'description-lot', 'place-of-performance', 'contract-nature-main-proc',
@@ -77,7 +77,7 @@ function map(n, watched) {
     .filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 900);
   const nr = n['publication-number'];
   return {
-    id: nr, src: 'TED', t: title, org: pick(n['buyer-name']), city: pick(n['organisation-city-buyer']) || '',
+    id: nr, src: 'TED', ref: pick(n['internal-identifier-proc']) || '', t: title, org: pick(n['buyer-name']), city: pick(n['organisation-city-buyer']) || '',
     country: (n['buyer-country'] || [])[0] || '', nuts: [...new Set((n['place-of-performance'] || []).filter(p => p.length > 3))],
     cpv: [...new Set(n['classification-cpv'] || [])], deadline: dl, published: (n['publication-date'] || '').slice(0, 10),
     vol, typ: PROC[n['procedure-type']] || n['procedure-type'] || '', nature: n['contract-nature-main-proc'] || '',

@@ -43,7 +43,7 @@ export function parseEforms(x, { src, prefix, country, today, ignoreHosts = /(oe
     .map(m => (m[1].match(/<cbc:URI>(https:[^<]+)</) || [])[1]).find(Boolean)?.replace(/&amp;/g, '&') || '';
   const id = one(x, re(`<cbc:ID schemeName='Q'notice-id'Q'>([^<]+)<`));
   return {
-    id: prefix + id.slice(0, 8), uuid: id, src, t, th,
+    id: prefix + id.slice(0, 8), uuid: id, src, ref: one(proj, /<cbc:ID[^>]*>([^<]+)</), t, th,
     org: one(org, /<cac:PartyName>\s*<cbc:Name[^>]*>([^<]+)</), city: one(org, /<cbc:CityName>([^<]+)</),
     country: one(org, /<cbc:IdentificationCode[^>]*>([^<]+)</) || country,
     nuts: [one(org, /<cbc:CountrySubentityCode[^>]*>([^<]+)</)].filter(Boolean), cpv, deadline,
