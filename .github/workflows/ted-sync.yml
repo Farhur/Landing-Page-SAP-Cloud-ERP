@@ -1,0 +1,46 @@
+name: Ausschreibungen und Zuschläge aktualisieren (TED, DE, CH, AT, UK)
+on:
+  schedule:
+    - cron: '17 4 * * *'   # täglich 05:17 MEZ
+  workflow_dispatch:
+    inputs:
+      notices:
+        description: 'Zusätzliche TED-Nummern, z. B. 99468-2024 (Leerzeichen getrennt)'
+        required: false
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: TED-Ausschreibungen
+        env:
+          NOTICES: ${{ github.event.inputs.notices }}
+        run: node scripts/ted-sync.mjs $NOTICES
+      # Jede Quelle für sich: fällt eine aus, bleiben ihre letzten Daten stehen und die anderen laufen weiter.
+      - name: TED-Zuschläge (12 Monate)
+        run: node scripts/ted-awards-sync.mjs 12
+        continue-on-error: true
+      - name: Deutschland national (Ausschreibungen und Zuschläge)
+        run: node scripts/bund-sync.mjs 30
+        continue-on-error: true
+      - name: Schweiz (simap.ch)
+        run: node scripts/simap-sync.mjs 60
+        continue-on-error: true
+      - name: Österreich (Kerndaten)
+        run: node scripts/at-sync.mjs 90
+        continue-on-error: true
+      - name: UK (Find a Tender)
+        run: node scripts/uk-sync.mjs 90
+        continue-on-error: true
+      - name: Änderungen committen
+        run: |
+          git config user.name "ted-sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add app/data/*.json
+          git diff --cached --quiet || (git commit -m "Ausschreibungs- und Zuschlagsdaten aktualisiert" && git push)

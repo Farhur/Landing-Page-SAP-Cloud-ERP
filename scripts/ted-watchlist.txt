@@ -1,0 +1,2 @@
+# TED-Bekanntmachungen, die immer geladen werden (eine Nummer pro Zeile)
+99468-2024
