@@ -284,7 +284,7 @@ tbody tr{cursor:pointer}
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
     <div class="agents" id="agents" aria-label="Suchagenten"></div>
-    <details class="fl" id="fl" hidden><summary>Freelancer-Projekte zu Ihren Themen suchen</summary><p class="note">Die Portale bieten keine offene Schnittstelle, freelance.de und GULP untersagen automatisches Auslesen. Darum hier die fertigen Suchen: Projekt öffnen, passende Ausschreibung mit „RFP oder Projekt erfassen“ übernehmen, Signalwerk bewertet sie.</p><div id="fl-links"></div></details>
+    <details class="fl" id="fl" hidden><summary>Freelancer-Projekte zu Ihren Themen suchen</summary><p class="note">Die Portale bieten keine offene Schnittstelle, freelance.de, GULP und darize lesen wir nicht automatisch aus. Darum hier die fertigen Suchen: Projekt öffnen, passende Ausschreibung mit „RFP oder Projekt erfassen“ übernehmen, Signalwerk bewertet sie.</p><div id="fl-links"></div></details>
     <div class="lst" id="lst" role="group" aria-label="Anzeige"></div>
     <div class="split">
       <div class="list" id="t-list" role="listbox" aria-label="Ausschreibungen"></div>
@@ -840,7 +840,7 @@ document.addEventListener('submit',e=>{const f=e.target.closest('.qk .qf');if(!f
 const FLQ={SAP:'SAP S/4HANA','SAP EAM/PM':'SAP PM','SAP Archiv':'SAP Archivierung','KI-Telefonassistenz':'Voicebot',Fuhrparksoftware:'Fuhrparkmanagement'};
 function flLinks(){
   const th=(S.thOn||[]).filter(x=>THRX[x]);
-  $('#fl-links').innerHTML=th.map(x=>{const qq=encodeURIComponent(FLQ[x]||x);return `<span class="fll"><strong>${esc(x)}</strong> <a href="https://www.freelancermap.de/projekte?query=${qq}" target="_blank" rel="noopener">freelancermap</a> <a href="https://www.gulp.de/gulp2/g/projekte?query=${qq}" target="_blank" rel="noopener">GULP</a></span>`}).join('');
+  $('#fl-links').innerHTML=th.map(x=>{const qq=encodeURIComponent(FLQ[x]||x);return `<span class="fll"><strong>${esc(x)}</strong> <a href="https://www.freelancermap.de/projekte?query=${qq}" target="_blank" rel="noopener">freelancermap</a> <a href="https://www.gulp.de/gulp2/g/projekte?query=${qq}" target="_blank" rel="noopener">GULP</a></span>`}).join('')+`<span class="fll"><strong>Weitere Portale</strong> <a href="https://experten.darize.com/projekte" target="_blank" rel="noopener">darize Experten-Projekte</a></span>`;
 }
 /* Ampel: grün bieten, orange prüfen, rot nicht bieten */
 const AMP={ok:['grün','var(--ok)'],warn:['orange','var(--warn)'],hot:['rot','var(--hot)']};
