@@ -110,14 +110,16 @@ for (let i = 0; i < STICHWORTE.length; i += 12) {
   }
 }
 for (const n of byId.values()) n.th = themeOf(n);
-// Frühindikatoren: Vorinformationen (geplante Ausschreibungen) der letzten 180 Tage
+// Leadsignale: Vorinformationen und Aufrufe zur Interessenbekundung (PIN als Aufruf zum Wettbewerb) der letzten 180 Tage
 const pinFrom = new Date(today); pinFrom.setDate(pinFrom.getDate() - 180);
-const pinBase = `buyer-country IN (${COUNTRIES.join(' ')}) AND notice-type IN (pin-only pin-buyer) AND publication-date>=${ymd(pinFrom)}`;
+const pinBase = `buyer-country IN (${COUNTRIES.join(' ')}) AND notice-type IN (pin-only pin-buyer pin-rtl pin-cfc-standard pin-cfc-social) AND publication-date>=${ymd(pinFrom)}`;
 let pins = 0;
 const addPin = (n, needTheme) => {
   const id = n['publication-number'];
   if (byId.has(id)) return;
   const m = { ...map(n, false), pin: true, deadline: null };
+  const nt = [].concat(n['notice-type'] || []).join(' ');
+  m.lead = /cfc/.test(nt) ? 'Aufruf zur Interessenbekundung' : 'Vorinformation';
   m.th = themeOf(m);
   if (needTheme && !m.th.length) return;
   byId.set(id, m); pins++;

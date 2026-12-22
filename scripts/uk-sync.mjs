@@ -41,6 +41,7 @@ for await (const r of releases(DAYS)) {
   seen++;
   const tag = (r.tag || []).join();
   if (/award|contract/.test(tag)) { award(r); continue; }
+  if (/planning/.test(tag) && !/tender/.test(tag)) { planning(r); continue; }
   if (!/^tender/.test(tag) || /Cancellation/.test(tag)) continue;
   const tn = r.tender || {}, c = cpvs(r), t = tn.title || '', txt = (tn.description || '').replace(/\s+/g, ' ').slice(0, 900);
   const th = theme(c, t, txt);
@@ -51,6 +52,19 @@ for await (const r of releases(DAYS)) {
   notices.set(r.ocid, { id: 'UK-' + r.id, src: 'UK', t, org: r.buyer?.name || b.name || '', city: b.address?.locality || '', country: 'GBR',
     nuts: [], cpv: c.slice(0, 6), deadline, published: (r.date || '').slice(0, 10), vol: Math.round(amt * (tn.value?.currency === 'GBP' ? GBP : 1)),
     cur: tn.value?.currency || 'GBP', typ: tn.procurementMethodDetails || tn.procurementMethod || '', nature: tn.mainProcurementCategory || '',
+    txt, th, url: `https://www.find-tender.service.gov.uk/Notice/${r.id}` });
+}
+// Leadsignale: Markterkundung (Preliminary market engagement, RFI) und geplante Vergaben (Planned procurement)
+function planning(r) {
+  const tn = r.tender || {}, pl = r.planning || {}, c = cpvs(r), t = tn.title || pl.rationale || '', txt = (tn.description || pl.rationale || '').replace(/\s+/g, ' ').slice(0, 900);
+  if (!t || (notices.has(r.ocid) && !notices.get(r.ocid).pin)) return;
+  const th = theme(c, t, txt);
+  if (!th.length) return; // Leadsignale nur mit FINK-Thema, sonst zu viel Rauschen
+  const b = party(r, r.buyer?.id), amt = tn.value?.amount || 0;
+  const eng = /engagement|market/i.test(JSON.stringify(pl).slice(0, 4000) + (r.description || '')) || (pl.milestones || []).some(m => /engagement/i.test(m.type || m.title || ''));
+  notices.set(r.ocid, { id: 'UK-' + r.id, src: 'UK', t, org: r.buyer?.name || b.name || '', city: b.address?.locality || '', country: 'GBR',
+    nuts: [], cpv: c.slice(0, 6), deadline: null, pin: true, lead: eng ? 'Markterkundung (RFI)' : 'Geplante Vergabe', published: (r.date || '').slice(0, 10),
+    vol: Math.round(amt * (tn.value?.currency === 'GBP' ? GBP : 1)), cur: tn.value?.currency || 'GBP', typ: '', nature: tn.mainProcurementCategory || '',
     txt, th, url: `https://www.find-tender.service.gov.uk/Notice/${r.id}` });
 }
 function award(r) {
@@ -67,7 +81,7 @@ function award(r) {
 }
 if (!seen) { console.error('UK: keine Releases erhalten, bestehende Datei bleibt stehen'); process.exit(1); }
 for (const k of awards.keys()) notices.delete(k);
-const n = [...notices.values()].sort((a, b) => a.deadline.localeCompare(b.deadline));
+const n = [...notices.values()].sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
 const a = [...awards.values()].sort((x, y) => y.date.localeCompare(x.date));
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({ fetched: new Date().toISOString(), count: n.length, notices: n, awards: a }) + '\n');
