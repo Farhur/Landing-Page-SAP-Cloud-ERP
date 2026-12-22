@@ -55,6 +55,15 @@ select,input[type=number],input[type=text]{background:var(--bg);border:1px solid
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:861px){.split>.list{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;align-content:start;padding:2px 8px 2px 2px;scrollbar-gutter:stable}
 .split>.panel{max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}}
+#v-radar .split{grid-template-columns:minmax(0,1fr)}
+#v-radar .split>.list{position:static;max-height:none;overflow:visible;padding:0}
+#det-wrap{display:none}
+body.det-open{overflow:hidden}
+body.det-open #det-wrap{display:block;position:fixed;top:0;right:0;bottom:0;width:min(940px,100vw);overflow-y:auto;overscroll-behavior:contain;z-index:60;background:var(--bg,#fff);box-shadow:-8px 0 32px rgba(0,0,0,.25)}
+body.det-open #det-bg{display:block;position:fixed;inset:0;z-index:59;background:rgba(10,20,60,.35)}
+#det-wrap .det-top{position:sticky;top:0;z-index:2;background:inherit;padding:10px 16px;border-bottom:1px solid var(--line)}
+#det-wrap #t-det{max-height:none;overflow:visible;margin:0;border-radius:0}
+details.more{flex-basis:100%}details.more>summary{cursor:pointer;font-weight:600;padding:6px 0}details.more .bar.in{margin-top:6px}
 .docl{display:inline-flex;align-items:center;gap:6px}
 
 .qa{border:1px solid var(--co2);border-radius:12px;padding:14px;background:var(--zone)}.qa.drop{outline:3px dashed var(--co);outline-offset:-6px}
@@ -259,27 +268,29 @@ tbody tr{cursor:pointer}
 
   <section id="v-radar">
     <div class="bar">
+      <label>Min. FINK-Score <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
+      <label>Sortierung <select id="f-sort"><option value="empf">Empfehlung</option><option value="score">FINK-Score</option><option value="ev">Erwarteter Deckungsbeitrag</option><option value="match">Profil-Match</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
+      <details class="more" id="more-f"><summary>Weitere Filter <span id="more-n"></span></summary><div class="bar in">
       <label>Region <select id="f-reg"></select></label>
       <label>Berater <select id="f-ber"><option value="">Alle</option></select></label>
       <label>Status <select id="f-st"><option value="offen">Offene Ausschreibungen</option><option value="pin">Geplant (Frühindikatoren)</option><option value="alle">Offen und geplant</option></select></label>
-      <label>Min. FINK-Score <select id="f-min"><option value="0">alle</option><option value="50">ab 50</option><option value="70" selected>ab 70</option><option value="85">ab 85</option></select></label>
-      <label>Sortierung <select id="f-sort"><option value="empf">Empfehlung</option><option value="score">FINK-Score</option><option value="ev">Erwarteter Deckungsbeitrag</option><option value="match">Profil-Match</option><option value="frist">Frist zuerst</option><option value="vol">Volumen</option></select></label>
       <label>Quelle <select id="f-src"><option value="">alle</option><option value="TED">TED (EU-Amtsblatt)</option><option value="Bund">National (DTVP u. a.)</option><option value="simap">Schweiz (simap.ch)</option><option value="AT">Österreich national (Kerndaten)</option><option value="FM">Freelancer (freelancermap)</option><option value="HubSpot">HubSpot (offene Ausschreibungen)</option><option value="UK">UK (Find a Tender)</option><option value="Privat">Private RFPs</option><option value="Demo">Beispiele</option></select></label>
       <label>Auftraggeber <select id="f-bt"><option value="">alle</option><option value="oeff">Öffentliche Hand</option><option value="firma">Unternehmen (Sektoren, Stadtwerke u. a.)</option><option value="privat">Private RFPs</option><option value="freelance">Freelancer-Projekte</option></select></label>
       <label>Art <select id="f-art"><option value="">alle</option><option value="p-ohne">Projekt ohne Lizenzkauf</option><option value="p-mit">Projekt mit Lizenzkauf</option><option value="ams">Betrieb / AMS</option><option value="p+ams">Projekt + Betrieb</option><option value="lief">Nur Lizenzen oder Lieferung</option></select></label>
       <button type="button" class="dn-t" id="dn-t" aria-pressed="true" title="Kästen kompakt oder ausführlich anzeigen">Kompakt</button>
+      <div class="tb" id="tb" aria-label="Themenfilter FINK-Portfolio"></div></div></details>
       <button class="btn p" id="rfp-new">RFP oder Projekt erfassen</button>
       <button class="btn" id="ag-save">Als Suchagent speichern</button>
       <span class="note" id="ted-st">Beispieldaten, fiktive Vergabestellen</span>
     </div>
     <div class="agents" id="agents" aria-label="Suchagenten"></div>
-    <div class="tb" id="tb" aria-label="Themenfilter FINK-Portfolio"></div>
     <details class="fl" id="fl" hidden><summary>Freelancer-Projekte zu Ihren Themen suchen</summary><p class="note">Die Portale bieten keine offene Schnittstelle, freelance.de und GULP untersagen automatisches Auslesen. Darum hier die fertigen Suchen: Projekt öffnen, passende Ausschreibung mit „RFP oder Projekt erfassen“ übernehmen, Signalwerk bewertet sie.</p><div id="fl-links"></div></details>
     <div class="lst" id="lst" role="group" aria-label="Anzeige"></div>
     <div class="split">
       <div class="list" id="t-list" role="listbox" aria-label="Ausschreibungen"></div>
-      <article class="panel" id="t-det"></article>
     </div>
+    <div id="det-bg" hidden></div>
+    <div id="det-wrap" role="dialog" aria-modal="true" aria-label="Ausschreibung im Detail"><div class="det-top"><button class="btn" id="det-x">✕ Zurück zur Liste</button></div><article class="panel" id="t-det"></article></div>
   </section>
 
   <section id="v-leads" hidden>
@@ -697,7 +708,7 @@ function kpiPaint(){const qq=$('#kpi-q').value.toLowerCase(),so=$('#kpi-s').valu
   $('#kpi-n').textContent=`${L.length} Ausschreibungen. Klick auf eine Zeile öffnet die Details.`;
   $('#kpi-t').innerHTML='<thead><tr><th>Ausschreibung</th><th>Empfehlung</th><th>Frist</th><th>Wert</th><th>Themen</th></tr></thead><tbody>'+L.slice(0,300).map(t=>{const e=empf(t),n=eScore(t),v=t.vol||estimate(t).v;
     return `<tr data-kt="${esc(t.id)}" tabindex="0"><td><strong>${esc(t.t.slice(0,110))}</strong><small>${esc(t.org)}</small></td><td class="nw">${amp(e[1],e[0])} <span class="pill ${eCol(n)}">${n}/100</span><small>${esc(e[0])}</small></td><td class="nw">${t.pin?'Vorinformation':t.frist<0?'abgelaufen':dstr(addD(t.frist))+(t.frist<=7?` <small style="color:var(--hot)">noch ${t.frist} T.</small>`:'')}</td><td class="nw">${v?(t.vol?'':'≈ ')+eur(v):'–'}</td><td>${artPill(t)} ${(t.th||[]).map(x=>`<span class="pill th">${esc(x)}</span>`).join(' ')}</td></tr>`}).join('')+'</tbody>'+(L.length>300?`<caption>Die ersten 300 von ${L.length}</caption>`:'')}
-function kpiGo(id){$('#kpi-dlg').close();const t=TALL.find(x=>x.id===id);if(!t)return;S.selT=id;lim=40;$('#q').value='';if(t.pin){S.fst='pin';$('#f-st').value='pin'}location.hash=rHash(t);save();radar();$('#t-det').scrollTop=0;$('#t-det').scrollIntoView({block:'start'});$('#t-list [aria-selected="true"]')?.scrollIntoView({block:'nearest'})}
+function kpiGo(id){$('#kpi-dlg').close();const t=TALL.find(x=>x.id===id);if(!t)return;S.selT=id;lim=40;$('#q').value='';if(t.pin){S.fst='pin';$('#f-st').value='pin'}location.hash=rHash(t);save();radar();detOpen(true);$('#t-det').scrollTop=0;$('#t-det').scrollIntoView({block:'start'});$('#t-list [aria-selected="true"]')?.scrollIntoView({block:'nearest'})}
 function kpis(){
   const act=TALL.filter(t=>t.frist>=0||t.pin);
   const hot=act.filter(t=>!FLX(t)&&t.th.length&&fScore(t).f>=60).length,hotP=act.filter(t=>FLX(t)&&t.th.length&&fScore(t).f>=60).length;
@@ -1197,7 +1208,7 @@ function qsRef(){if(QS.chg){for(const k in MEMO)MEMO[k].delete(QS.chg);BWC.delet
 function qsDo(a,g){
   const Q=qsQueue();if(!Q.length)return;const t=Q[0].t;QS.chg=t.id;
   if(a==='nein'){a='grund';g=qsGrund(t)}
-  if(a==='det'){S.selT=t.id;lim=40;$('#q').value='';location.hash=rHash(t);save();radar();return}
+  if(a==='det'){S.selT=t.id;lim=40;$('#q').value='';location.hash=rHash(t);save();radar();detOpen(true);return}
   if(a==='undo'){const h=QS.hist.pop();if(h){QS.chg=h.id;if(h.a==='skip')delete S.skip[h.id];else{delete S.dec[h.id];if(h.a==='ja'){delete S.bids[h.id];S.pipe=S.pipe.filter(p=>p.id!==h.id||h.inP)}}}QS.nein=false;qsRef();toast('Zurückgenommen');return}
   if(a==='spaeter'){S.skip={...(S.skip||{}),[t.id]:iso10(today)};QS.hist.push({a:'skip',id:t.id})}
   if(a==='ja'){QS.hist.push({a:'ja',id:t.id,inP:S.pipe.some(p=>p.id===t.id)});startBid(t);toast('Bieten: Angebotsmappe für „'+t.t.slice(0,50)+'“ angelegt')}
@@ -1211,7 +1222,7 @@ function tbar(){
   const names=Object.keys(THRX),act=TALL.filter(t=>!t.pin&&(t.frist>=0||t.watched));
   $('#tb').innerHTML=`<label><input type="checkbox" id="fink" ${S.fink?'checked':''}> Nur FINK-Portfolio</label>`+names.map(n=>`<button data-th="${esc(n)}" aria-pressed="${S.thOn.includes(n)}">${esc(n)} · ${act.filter(t=>t.th.includes(n)).length}</button>`).join('');
 }
-function radar(){
+function radar(){{const n=['f-reg','f-ber','f-src','f-bt','f-art'].filter(id=>$('#'+id)?.value).length+($('#f-st')?.value&&$('#f-st').value!=='offen'?1:0);const m=$('#more-n');if(m)m.textContent=n?`(${n} aktiv)`:''}
   tbar();
   const srt=$('#f-sort').value,qq=q(),F=curF();
   const nr=(qq.match(/\d+-\d{4}/)||[])[0];
@@ -1980,7 +1991,11 @@ $('#w-tab').onkeydown=e=>{if(e.key==='Enter')$('#w-tab').onclick(e)};
 $('#w-csv').onclick=()=>{const W=topWinners(awFilter());copy([['Gewinner','Zuschläge','Volumen EUR','Themen','Letzter Zuschlag','Auftraggeber']].concat(W.map(w=>[w.name,w.n,Math.round(w.v),w.th.join(', '),w.last,w.buy.slice(0,5).join(' | ')])).map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\n'),'Gewinnerliste kopiert, in Excel einfügen')};
 
 /* radar events */
-$('#t-list').onclick=e=>{if(e.target.id==='more'){lim+=40;radar();return}const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();$('#t-det').scrollTop=0;if(innerWidth<860)$('#t-det').scrollIntoView({block:'start'})};
+$('#t-list').onclick=e=>{if(e.target.id==='more'){lim+=40;radar();return}const b=e.target.closest('[data-t]');if(!b)return;S.selT=b.dataset.t;save();radar();detOpen(true)};
+function detOpen(on){document.body.classList.toggle('det-open',on);$('#det-bg').hidden=!on;if(on){$('#det-wrap').scrollTop=0;$('#det-x').focus({preventScroll:true})}}
+$('#det-x').onclick=$('#det-bg').onclick=()=>detOpen(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('det-open')&&!document.querySelector('dialog[open]'))detOpen(false)});
+addEventListener('hashchange',()=>setTimeout(()=>{const t=TALL.find(x=>x.id===S.selT);if($('#v-radar').hidden||!t||location.hash.replace('#','')!==String(rHash(t)).replace('#',''))detOpen(false)},0));
 $('#rfp-reg').innerHTML=REGIONS.map(r=>`<option>${esc(r)}</option>`).join('');
 $('#rfp-new').onclick=()=>{$('#rfp-f').reset();$('#rfp-dlg').showModal()};
 $('#rfp-f').kind.onchange=e=>{if(e.target.value==='freelance')$('#rfp-f').typ.value='Projekt über Portal'};
@@ -1997,7 +2012,7 @@ $('#kpis').onclick=e=>{const b=e.target.closest('[data-kpi]');if(b)kpiOpen(b.dat
 $('#kpi-q').oninput=kpiPaint;$('#kpi-s').onchange=kpiPaint;
 $('#kpi-t').onclick=e=>{const r=e.target.closest('[data-kt]');if(r)kpiGo(r.dataset.kt)};
 $('#kpi-t').onkeydown=e=>{const r=e.target.closest('[data-kt]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();kpiGo(r.dataset.kt)}};
-$('#short').onclick=e=>{const b=e.target.closest('[data-sl]');if(!b)return;S.selT=b.dataset.sl;lim=40;$('#q').value='';location.hash=rHash(TALL.find(x=>x.id===b.dataset.sl));save();radar();$('#t-det').scrollTop=0;$('#t-det').scrollIntoView({block:'start'});$('#t-list [aria-selected="true"]')?.scrollIntoView({block:'nearest'})};
+$('#short').onclick=e=>{const b=e.target.closest('[data-sl]');if(!b)return;S.selT=b.dataset.sl;lim=40;$('#q').value='';location.hash=rHash(TALL.find(x=>x.id===b.dataset.sl));save();radar();detOpen(true);$('#t-det').scrollTop=0;$('#t-det').scrollIntoView({block:'start'});$('#t-list [aria-selected="true"]')?.scrollIntoView({block:'nearest'})};
 $('#agents').onclick=e=>{const x=e.target.closest('[data-agx]');if(x){const s=snap();S.agents.splice(+x.dataset.agx,1);save();radar();toast('Suchagent gelöscht',s);return}
   const b=e.target.closest('[data-ag]');if(!b)return;const a=S.agents[+b.dataset.ag],f=a.f;
   $('#f-st').value=S.fst=f.st||'offen';$('#f-bt').value=f.bt||'';$('#f-reg').value=S.reg=f.reg||'';$('#f-min').value=S.min=f.min||'0';$('#f-src').value=S.src=f.src||'';$('#q').value=f.q||'';S.fink=f.fink;S.thOn=[...f.thOn];
@@ -2028,7 +2043,7 @@ $('#b-det').onchange=e=>{const t=TALL.find(x=>x.id===S.selB);if(!t)return;const 
 $('#b-det').onclick=e=>{const t=TALL.find(x=>x.id===S.selB);if(!t)return;
   const tp=e.target.closest('[data-tpl]');if(tp){const i=+tp.dataset.tpl;openTpl(t,'d'+i,bewertung(t).ul.D[i].n);return}
   const tx=e.target.closest('[data-tplx]');if(tx){openTpl(t,tx.dataset.tplx,EXTRA.find(x=>x[0]===tx.dataset.tplx)[1]);return}
-  const g=e.target.closest('[data-goto]');if(g){S.selT=g.dataset.goto;save();radar();return}
+  const g=e.target.closest('[data-goto]');if(g){S.selT=g.dataset.goto;save();radar();detOpen(true);return}
   const x=e.target.closest('[data-bidx]');if(x){const s=snap();delete S.dec[t.id];all();toast('Angebotsmappe geschlossen. Die Inhalte bleiben gespeichert.',s)}};
 $('#tpl-save').onclick=()=>{if(!TPLK)return;bidOf(TPLK.id).txt[TPLK.key]=$('#tpl-x').value;save();angebote();$('#tpl-reset').hidden=false;toast('Vorlage gespeichert')};
 $('#tpl-copy').onclick=()=>navigator.clipboard?.writeText($('#tpl-x').value).then(()=>toast('In die Zwischenablage kopiert'),()=>toast('Kopieren nicht möglich'));
