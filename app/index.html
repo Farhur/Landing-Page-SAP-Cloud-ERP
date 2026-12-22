@@ -790,7 +790,7 @@ function anBox(t){const a=ANA(t);if(!a)return '';const ul=L=>L?.length?`<ul clas
    ${a.leist?.length?`<h4>Gesuchte Leistungen</h4>${ul(a.leist.map(esc))}`:''}
    ${a.passt?.length?`<h4>Abgleich mit unserem Produkt</h4><table class="ant"><tr><th>${esc((a.passtKopf||[])[0]||'Anforderung')}</th><th>${esc((a.passtKopf||[])[1]||'Einschätzung')}</th></tr>${a.passt.map(([k,v,c])=>`<tr><td>${esc(k)}</td><td>${amp(c||'warn')} ${esc(v)}</td></tr>`).join('')}</table>`:''}
    ${a.refs?.length?`<h4>Zwingende Referenzen</h4><table class="ant"><tr><th>Referenzkategorie</th><th>Mindestanzahl</th></tr>${a.refs.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`:''}
-   ${a.eck?.length?`<h4>Eckpunkte</h4><table class="ant">${a.eck.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`:''}
+   ${a.eck?.length?`<h4>Eckpunkte</h4><table class="ant">${a.eck.map(([k,v])=>{const m=/^(cv\/[\w.-]+\.pdf)(.*)$/.exec(v);return `<tr><th>${esc(k)}</th><td>${m?`<a href="${esc(m[1])}" target="_blank" rel="noopener">📄 CV öffnen</a>${esc(m[2])}`:esc(v)}</td></tr>`}).join('')}</table>`:''}
    ${a.klaer?.length?`<h4>Vor dem Angebot klären</h4>${ul(a.klaer.map(x=>amp('warn')+' '+esc(x)))}`:''}
    ${a.tech?.length?`<h4>Technisch prüfen</h4>${ul(a.tech.map(x=>amp('warn')+' '+esc(x)))}`:''}</details>`}
 const anPill=t=>{const a=ANA(t);return a?`<span class="pill ${a.ampel==='hot'?'hot':a.ampel==='ok'?'ok':'warn'}" title="${esc(a.empf||'')}">Analyse: ${esc(a.kurz||(a.empf||'').split('.')[0].slice(0,40))}</span>`:''};
