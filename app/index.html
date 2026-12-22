@@ -579,7 +579,7 @@ function hsT(L){const hit=new Set();for(const t of L){const d=hsMatch(t);if(d)hi
       txt:`${d.n}. Offene Ausschreibung im CRM, Phase: ${d.st}.${nr?' Vergabenummer: '+nr+'.':''}${d.notiz?' '+d.notiz:''}${d.analyse?' '+[d.analyse.fazit,...(d.analyse.leist||[]),...(d.analyse.ausschluss||[]),...(d.analyse.tech||[])].join(' '):''}`,url:httpsU(d.portal)||(d.ted?'https://ted.europa.eu/de/notice/-/detail/'+d.ted:'')||d.url,docs:httpsU(d.docs)||httpsU(d.portal)||'',hsNoPortal:!httpsU(d.portal)&&!d.ted,published:d.cr||'',deadline:d.cl||'',frist:Math.max(fr,0),hsOld:fr<0,btype:'hs'};
     HSM.set(t.id,d);return t})}
 // In HubSpot abgesagte Ausschreibungen hier automatisch auf „Nicht bieten“ setzen (eigene Entscheidung im Radar hat Vorrang)
-function hsDec(){S.dec=S.dec||{};let n=0;for(const e of INT.pm_entscheidungen||[]){if(e.d!=='nein'||S.dec[e.id])continue;S.dec[e.id]={d:'nein',g:e.g||'Können wir nicht',at:e.at||heute(),pm:1};n++}for(const t of TALL){if(S.dec[t.id])continue;const d=hsMatch(t);if(d?.ph==='abgesagt'){S.dec[t.id]={d:'nein',g:'In HubSpot abgesagt',at:d.cl?new Date(d.cl+'T00:00').toLocaleDateString('de-DE'):heute(),hs:1};n++}}if(n)saveL();return n}
+function hsDec(){S.dec=S.dec||{};let n=0;for(const e of INT.pm_entscheidungen||[]){if(S.dec[e.id])continue;if(e.d==='nein'){S.dec[e.id]={d:'nein',g:e.g||'Können wir nicht',at:e.at||heute(),pm:1};n++}else if(e.d==='bieten'){S.dec[e.id]={d:'bieten',at:e.at||heute(),pm:1};n++}}for(const t of TALL){if(S.dec[t.id])continue;const d=hsMatch(t);if(d?.ph==='abgesagt'){S.dec[t.id]={d:'nein',g:'In HubSpot abgesagt',at:d.cl?new Date(d.cl+'T00:00').toLocaleDateString('de-DE'):heute(),hs:1};n++}}if(n)saveL();return n}
 const privT=()=>(S.priv||[]).map(p=>({...p,src:'Privat',cpv:[],nuts:[],btype:p.kind==='freelance'?'freelance':'privat',frist:Math.round((new Date(p.deadline+'T00:00')-today)/DAY)}));
 const isPriv=t=>t.src==='Privat'||t.src==='FM';
 const fmT=d=>(d?.projects||[]).map(p=>{const dl=new Date(Date.parse(p.published+'T00:00')+14*DAY);return {...p,src:'FM',kind:'freelance',btype:'freelance',typ:'Freelancer-Projekt',cpv:[],nuts:[],reg:'',vol:0,pin:false,lots:0,deadline:iso10(dl),frist:Math.round((dl-today)/DAY)}});
@@ -786,7 +786,7 @@ const ANA=t=>(INT.analysen||{})[t.id]||hsMatch(t)?.analyse||null;
 function anBox(t){const a=ANA(t);if(!a)return '';const ul=L=>L?.length?`<ul class="chk2">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
   return `<details class="anb${a.ampel==='hot'?' hot':a.ampel==='ok'?' go':''}" open><summary>${amp(a.ampel||'warn')} <b>Interne Analyse der Unterlagen</b> <small class="note">Stand ${esc(a.stand||'')}${a.quelle?' · Quelle: '+esc(a.quelle):''}</small></summary>
    <p><b>Empfehlung:</b> ${esc(a.empf||'')}</p>${a.fazit?`<p>${esc(a.fazit)}</p>`:''}${a.ziel?`<p><b>Ziel des Auftraggebers:</b> ${esc(a.ziel)}</p>`:''}
-   ${a.ausschluss?.length?`<h4>Ausschlusskriterien und Hürden</h4>${ul([].concat(a.ausschluss).map(x=>amp('hot')+' '+esc(x)))}`:''}${a.hinweis?`<p class="note">${esc(a.hinweis)}</p>`:''}
+   ${a.ausschluss?.length?`<h4>Ausschlusskriterien und Hürden</h4>${ul([].concat(a.ausschluss).map(x=>amp('hot')+' '+esc(x)))}`:''}${a.hinweis?`<p class="note" style="white-space:pre-line">${esc(a.hinweis)}</p>`:''}
    ${a.leist?.length?`<h4>Gesuchte Leistungen</h4>${ul(a.leist.map(esc))}`:''}
    ${a.passt?.length?`<h4>Abgleich mit unserem Produkt</h4><table class="ant"><tr><th>${esc((a.passtKopf||[])[0]||'Anforderung')}</th><th>${esc((a.passtKopf||[])[1]||'Einschätzung')}</th></tr>${a.passt.map(([k,v,c])=>`<tr><td>${esc(k)}</td><td>${amp(c||'warn')} ${esc(v)}</td></tr>`).join('')}</table>`:''}
    ${a.refs?.length?`<h4>Zwingende Referenzen</h4><table class="ant"><tr><th>Referenzkategorie</th><th>Mindestanzahl</th></tr>${a.refs.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`:''}
@@ -1109,7 +1109,7 @@ const ruleMod=(m,o)=>{const NU=INT.nur||[],V=INT.vorrang||{};o=o.filter(k=>!(m.o
 const teamFor=memo('teamFor',t=>{const th=specTh(t);
   const V=INT.vorrang||{},pr=n=>{let b=99;for(const z of th){const i=(V[z]||[]).indexOf(n);if(i>=0)b=Math.min(b,i)}return b};
   const NU=INT.nur||[],ok=(n,z)=>{const r=NU.find(e=>e.th.includes(z));return !r||r.n.includes(n)};
-  return TEAM().map(m=>{const h=mTh(m).filter(x=>th.includes(x)&&ok(m.n,x)),p=pr(m.n);for(const z of th)if((V[z]||[]).includes(m.n)&&!h.includes(z))h.push(z);return {...m,h,sc:h.length,p}}).filter(m=>m.h.length).sort((a,b)=>a.p-b.p||b.sc-a.sc).slice(0,3)});
+  const L=TEAM().map(m=>{const h=mTh(m).filter(x=>th.includes(x)&&ok(m.n,x)),p=pr(m.n);for(const z of th)if((V[z]||[]).includes(m.n)&&!h.includes(z))h.push(z);return {...m,h,sc:h.length,p}}).filter(m=>m.h.length).sort((a,b)=>a.p-b.p||b.sc-a.sc).slice(0,3);const fx=(INT.pm_entscheidungen||[]).find(e=>e.id===t.id&&e.berater?.length);if(fx){const pre=fx.berater.map(n=>TEAM().find(m=>m.n===n)).filter(Boolean).map(m=>({...m,h:th.length?th:['SAP DRC'],sc:9,p:-1}));return [...pre,...L.filter(m=>!fx.berater.includes(m.n))].slice(0,3)}return L});
 /* Vorrang je Modul: Themen-Vorrang (z. B. SAP VIM) gilt auch für das gleichnamige Modul */
 const modVor=k=>{const V=INT.vorrang||{},L=[];for(const z in V)if(Array.isArray(V[z])&&(MODTH[z]||[])[0]===k)L.push(...V[z]);return L};
 
