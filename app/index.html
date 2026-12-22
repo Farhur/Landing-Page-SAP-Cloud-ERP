@@ -596,7 +596,7 @@ const awOfBuyer=t=>(AWB.get(bkey(t.org))||[]).slice().sort((a,b)=>b.date.localeC
 async function loadTed(){
   const [d,b,c,th,at,uk,ta,fi,mo,fm]=await Promise.all(['ted','bund','simap','themen','at','uk','ted-awards','fink-intern','module','freelance'].map(n=>getJ(`data/${n}.json`)));
   if(mo)modInit(mo);FMT=fmT(fm);
-  if(fi){INT=fi;PG.clear();BWC.clear?.();MODC.clear();HSM.clear();$('#f-ber').innerHTML='<option value="">Alle</option>'+TEAM().map(m=>`<option>${esc(m.n)}</option>`).join('');$('#f-ber').value=S.ber||''}
+  if(fi){INT=fi;for(const k in MEMO)MEMO[k].clear();PG.clear();BWC.clear?.();MODC.clear();HSM.clear();$('#f-ber').innerHTML='<option value="">Alle</option>'+TEAM().map(m=>`<option>${esc(m.n)}</option>`).join('');$('#f-ber').value=S.ber||''}
   if(th){THEMEN=th;if(!S.thOn||!S.thOn.length)S.thOn=Object.keys(th);const seen=new Set(S.thSeen||['SAP','OpenText','Fuhrparksoftware','CRM','BPM','EAM','KI-Telefonassistenz']);for(const k of Object.keys(th))if(!seen.has(k)){S.thOn.push(k);seen.add(k)}S.thSeen=[...seen];buildTh()}
   AW=[...(ta?.awards||[]),...(b?.awards||[]).map(a=>({...a,src:'Bund'})),...(at?.awards||[]),...(uk?.awards||[])].filter(a=>a.winners?.length);
   const ak=new Set();AW=AW.filter(a=>{const k=bkey(a.buyer)+'|'+norm(a.t).slice(0,60)+'|'+wkey(a.winners[0]);if(ak.has(k))return false;ak.add(k);return true});
@@ -670,6 +670,7 @@ function fScore0(t){
   const p=PROC(t);b.push(['Verfahren',10,p[0],p[1]]);
   const h=awOfBuyer(t),own=h.some(a=>a.winners.some(isFink)),inc=h.filter(a=>a.th?.some(x=>th.includes(x)));
   b.push(['Wettbewerbslage',10,own?10:inc.length?4:h.length?6:7,own?'FINK hat hier schon gewonnen':inc.length?`Amtsinhaber im Thema: ${[...new Set(inc.flatMap(a=>a.winners))].slice(0,2).join(', ')}`:h.length?`${h.length} frühere Zuschläge, keiner im Thema`:'keine Zuschläge bekannt']);
+  const an=(INT.analysen||{})[t.id];if(an?.fscore!=null){b.push(['Interne Bewertung',100,an.fscore,`FINK-Score manuell auf ${an.fscore} gesetzt (${an.stand||''})`]);return {f:an.fscore,fb:b,hist:h,man:1}}
   return {f:Math.min(100,b.reduce((a,x)=>a+x[2],0)),fb:b,hist:h};
 }
 function lScore(l){
