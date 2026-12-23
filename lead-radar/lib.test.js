@@ -143,3 +143,33 @@ test('Größe: alle Schreibweisen, Rangfolge, Handauswahl', () => {
   a.equal(R.size(l, {min: 10001, max: null}).staff, 'über 10.000');
   a.equal(R.mapCsv(R.parseCsv('Firma;Mitarbeiter\nA;1.200'), 'csv').rows[0].size, '1.200');
 });
+test('SAP-Einsatz: Beleg schlägt Interesse schlägt anderes ERP', () => {
+  const e = (items, sw, man) => { const r = R.erp(R.mergeLeads(items.map(i => ({name: 'A', domain: 'a.de', ...i})))[0], sw, man); return [r.cls, r.note]; };
+  a.deepEqual(e([{src: 'csv'}]), ['', 'noch nicht geprüft']);
+  a.deepEqual(e([{src: 'csv'}], 'OTX VIM; S/4HANA'), ['sap', 'HubSpot: OTX VIM; S/4HANA']);
+  a.equal(e([{src: 'csv'}], 'Neptune DXP')[0], '');
+  a.deepEqual(e([{src: 'apollo', title: 'Leiter SAP', contact: 'E'}]), ['sap', 'Kontakt: Leiter SAP']);
+  a.equal(e([{src: 'apollo', title: 'Head of ERP', contact: 'E'}])[0], '');
+  // Unsere eigenen Listen- und Leadnamen belegen nichts
+  a.equal(e([{src: 'amplemarket', list: 'SAP Cloud ERP'}, {src: 'hubspot', signal: 'SAP Migration'}])[0], '');
+  a.deepEqual(e([{src: 'hubspot', want: 'S/4HANA'}]), ['sucht', 'Interesse: S/4HANA']);
+  a.equal(e([{src: 'hubspot', want: 'E-Rechnung'}])[0], '');
+  a.equal(e([{src: 'feed', form: 'Seite SAP: Fink IT | SAP Cloud ERP'}])[0], 'sucht');
+  a.equal(e([{src: 'hubspot', want: 'S/4HANA'}, {src: 'jobs', signal: 'SAP Consultant'}])[0], 'sap');
+  a.equal(e([{src: 'jobs', signal: 'Projektleiter Einführung SAP S/4HANA', topics: 'SAP'}])[0], 'sucht');
+  a.equal(e([{src: 'jobs', signal: 'Controller', topics: 'Excel, SAP'}])[0], 'sap');
+  a.equal(e([{src: 'jobs', signal: 'Controller', topics: 'Microsoft Dynamics CRM'}])[0], '');
+  a.deepEqual(e([{src: 'csv', title: 'ERP Manager Microsoft Dynamics 365'}])[0], 'anderes');
+  a.deepEqual(e([{src: 'csv'}], '', 'sucht'), ['sucht', 'Von Hand gesetzt']);
+  a.equal(e([{src: 'csv', title: 'Sapiens Informationsmanager'}])[0], '');
+});
+test('Clay-Prüfung: Fund, kein Fund, unbekannt; ohne neue Firma oder Quelle', () => {
+  const rows = R.mapCheck({companies: {'a.de': {size: '1,001-5,000 employees'}, 'b.de': {}}, contacts: [{companyIdentifier: 'a.de', latest_experience_title: 'Team Lead SAP'}, {companyIdentifier: 'a.de', latest_experience_title: 'Solution Lead (Data)'}]},
+    [{name: 'A', domain: 'a.de'}, {name: 'B', domain: 'b.de'}, {name: 'C', domain: 'c.de'}]);
+  a.deepEqual(rows.map(r => [r.known, r.roles]), [[true, ['Team Lead SAP']], [true, []], [false, []]]);
+  a.equal(R.mergeLeads(rows).length, 0);
+  const ls = R.mergeLeads([...['a', 'b', 'c'].map(d => ({src: 'csv', name: d, domain: d + '.de'})), ...rows]);
+  a.deepEqual(ls.map(l => R.erp(l).note), ['Mitarbeiter: Team Lead SAP', 'geprüft, nichts gefunden', 'Clay kennt die Firma nicht']);
+  a.deepEqual([ls[0].sources, ls[0].people, ls[0].auto.unit, R.size(ls[0]).staff], [['csv'], [], 'offen', '1.001 bis 5.000']);
+  a.throws(() => R.mapCheck({}, []), /Format/);
+});

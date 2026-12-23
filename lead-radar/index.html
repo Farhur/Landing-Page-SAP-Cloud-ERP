@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Lead-Radar</title>
-<meta name="claude:search" content="Vertriebs-Cockpit, das Leads aus HubSpot, Amplemarket, Crossbeam, Stellenanzeigen und CSV-Dateien zu einer Liste pro Firma zusammenführt. Zwei Bereiche, FINK IT und FINK Digital, zeigen Unternehmen, Kontakt, Thema und Einschätzung. Man ordnet Leads zu, bewertet sie mit Weiterverfolgen oder Nicht weiter, sieht die Firmengröße, notiert und legt Firmen nach Freigabe im CRM an. Auch: Leadliste, Lead-Scoring, Sales-Dashboard.">
+<meta name="claude:search" content="Vertriebs-Cockpit, das Leads aus HubSpot, Amplemarket, Crossbeam, Stellenanzeigen und CSV-Dateien zu einer Liste pro Firma zusammenführt. Zwei Bereiche, FINK IT und FINK Digital, zeigen Unternehmen, Kontakt, Thema und Einschätzung. Man ordnet Leads zu, bewertet sie mit Weiterverfolgen oder Nicht weiter, sieht die Firmengröße und ob SAP im Einsatz ist, notiert und legt Firmen nach Freigabe im CRM an. Auch: Leadliste, Lead-Scoring, Sales-Dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
 <style>
@@ -60,11 +60,12 @@ thead{display:none}table,tbody{display:block}tr{display:block;border-bottom:1px 
 <select id="sol" aria-label="Lösung"><option value="">Alle Lösungen</option></select>
 <select id="level" aria-label="Einschätzung"><option value="">Jede Einschätzung</option><option value="heiss">Heiß</option><option value="warm">Warm</option><option value="kalt">Beobachten</option></select>
 <select id="size" aria-label="Firmengröße"><option value="">Jede Größe</option><option value="gross">Groß, über 1.000</option><option value="mittel">Mittel, 201 bis 1.000</option><option value="klein">Klein, bis 200</option><option value="unbekannt">Größe unbekannt</option></select>
+<select id="erp" aria-label="SAP-Einsatz"><option value="">SAP-Einsatz: alle</option><option value="sap">SAP im Einsatz</option><option value="sucht">Sucht Lösung</option><option value="anderes">Anderes ERP</option><option value="offen">Ungeklärt</option></select>
 <select id="sort" aria-label="Sortierung"><option value="score">Höchster Score zuerst</option><option value="date">Neuestes Signal zuerst</option><option value="size">Größte Firma zuerst</option></select>
 <button id="copy">Liste kopieren</button></div>
 <table><thead><tr><th>Unternehmen</th><th>Kontakt</th><th>Thema</th><th>Einschätzung</th></tr></thead><tbody id="rows"></tbody></table>
 <div class="empty" id="empty" hidden></div>
-<section id="sources"><h2>Quellen</h2><p class="mute">HubSpot und Amplemarket laden beim Öffnen. Crossbeam, Apollo und Stellenanzeigen laden nur auf Klick. Clay sucht fehlende Ansprechpartner direkt in den Details einer Firma.</p>
+<section id="sources"><h2>Quellen</h2><p class="mute">HubSpot und Amplemarket laden beim Öffnen. Crossbeam, Apollo und Stellenanzeigen laden nur auf Klick. Clay sucht fehlende Ansprechpartner direkt in den Details einer Firma und prüft auf Klick den SAP-Einsatz.</p>
 <div id="srcs"></div>
 <div class="src"><div><b>CSV-Datei</b><small id="csvinfo">Export aus Crossbeam, Messeliste oder jede andere Liste mit einer Firmenspalte. Kontakte aus der Datei werden in dieser Seite gespeichert und sind für alle sichtbar, denen du sie freigibst.</small></div>
 <div><select id="csvsrc" aria-label="Herkunft der Datei"><option value="crossbeam">Crossbeam</option><option value="apollo">Apollo</option><option value="amplemarket">Amplemarket</option><option value="csv">Andere Liste</option></select><button id="csvbtn">Datei wählen</button><input id="file" type="file" accept=".csv,.tsv,.txt" hidden></div></div>

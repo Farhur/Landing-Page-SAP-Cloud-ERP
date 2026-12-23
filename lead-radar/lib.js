@@ -50,6 +50,7 @@ const Radar = (() => {
     let path = ''; try { path = decodeURIComponent(new URL(p.hs_analytics_last_url).pathname).replace(/[-_/]+/g, ' ').trim(); } catch {}
     return {src: 'feed', name: p.company || '', domain: normDomain(p.hs_email_domain), contact: [p.firstname, p.lastname].filter(Boolean).join(' '), title: p.jobtitle, email: p.email, phone: p.phone,
       events, date: events.map(e => e.date).sort().pop().slice(0, 10), page: path,
+      topics: p.eingesetzte_software || '', want: p.eingesetzte_software || '',
       form: events.some(e => e.kind === 'formular') ? p.recent_conversion_event_name : ''};
   }
   const strongest = l => l.items.flatMap(i => (i.events || []).map(e => ({...e, who: i.contact}))).sort((a, b) => REACT.findIndex(r => r[0] === a.kind) - REACT.findIndex(r => r[0] === b.kind) || b.date.localeCompare(a.date))[0];
@@ -58,7 +59,7 @@ const Radar = (() => {
   function classify(items) {
     const it = new Map(), dig = new Map(), count = (m, x) => m.set(x, (m.get(x) || 0) + 1);
     for (const i of items) {
-      if (i.src === 'clay') continue; // nur Kontaktdaten, kein Bedarfssignal
+      if (i.src === 'clay' || i.src === 'check') continue; // nur Kontaktdaten, kein Bedarfssignal
       const form = String(i.form || '');
       if (/fink[\s-]?digital/i.test(form)) count(dig, 'Formular FINK Digital');
       else if (/fink[\s-]?it|(?<!\p{L})fits(?!\p{L})/iu.test(form)) count(it, 'Formular FINK IT');
@@ -93,7 +94,7 @@ const Radar = (() => {
         if (byDomain.has(k)) byDomain.get(k).push(item); else byDomain.set(k, add(item));
       }
     }
-    return groups.map(items => {
+    return groups.filter(g => g.some(i => i.src !== 'check')).map(items => {
       const domain = items.map(i => i.domain).find(Boolean) || '';
       const pick = f => items.map(i => i[f]).find(Boolean) || '';
       const people = [], seen = new Set();
@@ -150,10 +151,45 @@ const Radar = (() => {
     const n = (String(v ?? '').replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').match(/\d+/g) || []).map(Number);
     return n[0] > 0 ? [n[0], n[1] || (/\+/.test(v) ? null : n[0])] : null;
   }
+  // SAP-Lage: Nur Belege für laufende Systeme zählen als Einsatz, bekundetes Interesse zählt als Suche. Listennamen und CRM-Leadnamen sind keins von beidem.
+  const ERPS = {sap: 'SAP im Einsatz', sucht: 'Sucht Lösung', anderes: 'Anderes ERP'};
+  const SAP = new RegExp(word('sap|abap|hana|s/4').source + '|s/4hana|(?<!\\p{L})vim(?!\\p{L})', 'iu');
+  const OTHER = [['Microsoft Dynamics', /navision|business central|dynamics(?! ?(365 )?crm)/i], ['proALPHA', word('proalpha')], ['abas', word('abas')], ['Infor', word('infor')], ['NetSuite', word('netsuite')], ['Odoo', word('odoo')], ['Sage', /(?<!\p{L})sage (100|x3|b7|erp)/iu]];
+  const NEW = /(einführ|auswahl|ablös|neue[ns]? ).{0,40}(erp|sap|s\/4)|(erp|sap|s\/4 ?hana).{0,40}(einführ|auswahl|ablös)|greenfield/i;
+  const WANT = new RegExp(word('erp|sap').source + '|s/4|hana', 'iu');
+  function erp(l, software, manual) {
+    const has = [], wants = [], other = [], short = s => String(s).trim().slice(0, 70);
+    const see = (text, from) => {
+      if (!text) return;
+      const o = OTHER.find(x => x[1].test(text));
+      if (NEW.test(text)) wants.push(`${from}: ${short(text)}`);
+      else if (SAP.test(text)) has.push(`${from}: ${short(text)}`);
+      else if (o) other.push({name: o[0], why: `${from}: ${short(text)}`});
+    };
+    see(software, 'HubSpot');
+    for (const i of l.items) {
+      see(i.software, 'Liste');
+      if (i.src === 'check') (i.roles || []).forEach(r => see(r, 'Mitarbeiter')); else see(i.title, 'Kontakt');
+      if (i.src === 'jobs') { if (NEW.test(i.signal) || SAP.test(i.signal)) see(i.signal, 'Stelle'); else if (SAP.test(i.topics)) has.push(`Stelle verlangt SAP: ${short(i.signal)}`); else see(i.topics, 'Stelle verlangt'); }
+      see(i.hook, 'Aufhänger'); see(i.question, 'Einstiegsfrage');
+      if (i.want && WANT.test(i.want)) wants.push(`Interesse: ${short(i.want)}`);
+      const form = String(i.form || '').split(': ').pop(); if (WANT.test(form)) wants.push(`Formular: ${short(form)}`);
+    }
+    const auto = has.length ? 'sap' : wants.length ? 'sucht' : other.length ? 'anderes' : '', cls = ERPS[manual] ? manual : auto;
+    const why = [...new Set([...has, ...wants, ...other.map(o => o.why)])], check = l.items.find(i => i.src === 'check');
+    return {cls, auto, why, checked: !!check, label: cls === 'anderes' && other[0] ? `Anderes ERP: ${other[0].name}` : ERPS[cls] || '',
+      note: cls && cls === auto ? why[0] : cls ? 'Von Hand gesetzt' : check ? (check.known ? 'geprüft, nichts gefunden' : 'Clay kennt die Firma nicht') : l.domain ? 'noch nicht geprüft' : 'ohne Domain nicht prüfbar'};
+  }
+  // Clay-Antwort auf die ERP-Prüfung: je gefragter Domain eine Zeile, auch ohne Fund
+  function mapCheck(p, asked) {
+    if (!p || !Array.isArray(p.contacts)) throw new Error('Clay antwortet in einem unbekannten Format.');
+    return asked.map(l => ({src: 'check', name: l.name, domain: l.domain, known: !!p.companies?.[l.domain], size: p.companies?.[l.domain]?.size || '',
+      roles: [...new Set(p.contacts.filter(c => (c.companyIdentifier || c.domain) === l.domain).map(c => c.latest_experience_title).filter(t => t && (SAP.test(t) || OTHER.some(o => o[1].test(t)))))]}));
+  }
   const SIZES = {klein: 'Klein', mittel: 'Mittel', gross: 'Groß'};
   // Handauswahl, dann HubSpot, dann die Quellen in fester Reihenfolge
   function size(l, crm, manual) {
-    const item = ORDER.map(s => l.items.find(i => i.src === s && parseSize(i.size))).find(Boolean);
+    const item = [...ORDER, 'check'].map(s => l.items.find(i => i.src === s && parseSize(i.size))).find(Boolean);
     const r = parseSize(crm) || parseSize(item?.size), from = parseSize(crm) ? 'hubspot' : item?.src || '', f = n => n.toLocaleString('de-DE');
     const auto = !r ? '' : r[0] > 1000 ? 'gross' : r[0] > 200 ? 'mittel' : 'klein', cls = SIZES[manual] ? manual : auto;
     return {cls, auto, from, min: r ? r[0] : 0, label: SIZES[cls] || '', staff: !r ? '' : r[1] === null ? `über ${f(r[0] - r[0] % 10)}` : r[0] === r[1] ? f(r[0]) : `${f(r[0])} bis ${f(r[1])}`};
@@ -189,6 +225,7 @@ const Radar = (() => {
     mail: /^(e-?mail(-?adresse| address)?|work email)$/i, first: /^(vorname|first name|firstname)$/i, last: /^(nachname|last name|lastname)$/i,
     contact: /^(name|kontakt|ansprechpartner|contact( name)?|full name|person)$/i, title: /^(position|titel|title|job ?title|funktion|rolle|jobbezeichnung)$/i,
     size: /^(mitarbeiter|mitarbeiterzahl|mitarbeiteranzahl|anzahl (der )?mitarbeiter|unternehmensgröße|firmengröße|#? ?employees|number of employees|employee count|company size)$/i,
+    software: /^(erp|erp[- ]system|eingesetzte software|software|systeme?)$/i,
     partner: /^(partner( name)?s?|partner organi[sz]ation)$/i, signal: /^(thema|interesse|notiz|notizen|signal|topic|notes?)$/i, date: /^(datum|date|overlap (time|date)|created( at)?)$/i};
   function mapCsv(rows, src) {
     if (!rows.length) throw new Error('Die Datei ist leer.');
@@ -202,7 +239,7 @@ const Radar = (() => {
       const v = k => at[k] < 0 ? '' : (r[at[k]] || '').slice(0, 300);
       const iso = v('date').replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4}).*/, (_, d, m, y) => `${y}-${m.padStart(2, 0)}-${d.padStart(2, 0)}`).slice(0, 10);
       return {src, name: v('name'), domain: normDomain(v('domain')) || normDomain(v('mail')), contact: [v('first'), v('last')].filter(Boolean).join(' ') || v('contact'),
-        title: v('title'), size: v('size'), signal: v('signal'), date: /^\d{4}-\d\d-\d\d$/.test(iso) ? iso : '', partners: v('partner') ? v('partner').split(/[;,]/).map(s => s.trim()).filter(Boolean) : []};
+        title: v('title'), size: v('size'), software: v('software'), signal: v('signal'), date: /^\d{4}-\d\d-\d\d$/.test(iso) ? iso : '', partners: v('partner') ? v('partner').split(/[;,]/).map(s => s.trim()).filter(Boolean) : []};
     }).filter(r => r.name || r.domain);
     return {rows: out, skipped: rows.length - 1 - out.length};
   }
@@ -220,6 +257,6 @@ const Radar = (() => {
     return out;
   }
   const toTsv = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[\t\r\n]+/g, ' ').replace(/^(?=[=+\-@])/, "'")).join('\t')).join('\n');
-  return {SOLUTIONS, OPEN, solution, SIZES, parseSize, size, mapApollo, normDomain, normName, classify, mergeLeads, scoreLead, assess, topics, mapActivity, parseCsv, mapCsv, mapCrossbeam, toTsv};
+  return {SOLUTIONS, OPEN, solution, SIZES, parseSize, size, ERPS, erp, mapCheck, mapApollo, normDomain, normName, classify, mergeLeads, scoreLead, assess, topics, mapActivity, parseCsv, mapCsv, mapCrossbeam, toTsv};
 })();
 if (typeof module !== 'undefined') module.exports = Radar;

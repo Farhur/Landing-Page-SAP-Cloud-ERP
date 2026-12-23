@@ -34,3 +34,5 @@
 **Größe:** Klein bis 200, Mittel 201 bis 1.000, Groß über 1.000 Mitarbeiter. Rangfolge: Handauswahl, HubSpot, übrige Quellen. Die Größe geht nicht in den Score ein.
 
 **Urteil:** Zwei Buttons je Firma, „Weiterverfolgen“ und „Nicht weiter“. Es gilt je Bereich (`status_it`, `status_digital`), Aussortiertes bleibt unter „Aussortiert“ auffindbar.
+
+**SAP-Einsatz:** „SAP im Einsatz“ (Beleg aus HubSpot-Feld der Firma, Rolle eines Mitarbeiters, Stelle, Aufhänger), „Sucht Lösung“ (Einführungsprojekt, Formular oder Kontaktthema zu SAP/ERP ohne Einsatzbeleg), „Anderes ERP“, sonst ungeklärt. Eigene Listen- und Leadnamen zählen nicht. Handauswahl gewinnt. Clay prüft auf Klick je zehn Firmen über Mitarbeiterrollen; „nichts gefunden“ ist kein Beleg gegen SAP. Nicht im Score. Das HubSpot-Feld „SAP Kundennummer“ bleibt außen vor, weil seine Bedeutung nicht eindeutig ist.

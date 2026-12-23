@@ -21,11 +21,12 @@ const src = {
   amplemarket: {msg: 'Leads aus euren Themenlisten', acts: [['load-amplemarket', 'Neu laden']]},
   crossbeam: {msg: 'Kunden eurer Partner in Deutschland, Österreich und der Schweiz', acts: [['load-crossbeam', 'Laden']]},
   apollo: {msg: 'Entscheider in deutschen Unternehmen mit 201 bis 5.000 Mitarbeitern. Nachnamen kürzt Apollo.', acts: [['apollo-it', '60 SAP-Entscheider'], ['apollo-digital', '60 Digital-Entscheider']]},
+  check: {msg: 'Sucht über Mitarbeiterrollen, ob SAP oder ein anderes ERP läuft. Startet mit den besten ungeklärten Firmen im gewählten Bereich.', acts: [['check-erp', '30 Firmen prüfen']]},
   jobs: {msg: 'Unternehmen, die in Deutschland gerade suchen. 25 Hirebase-Einheiten pro Klick.', acts: [['jobs-sap', '25 SAP-Stellen'], ['jobs-ki', '25 KI-Stellen']]}};
 let mcp = null, db = null, imports = [], decisions = {}, crm = {}, crmName = null, leads = [], open = new Set(), shown = {}, unit = HASH[location.hash.slice(1)] || 'it', undo = null;
 
 for (const u of ['it', 'digital']) $('sol').insertAdjacentHTML('beforeend', Radar.SOLUTIONS[u].map(s => `<option data-u="${u}">${esc(s)}</option>`).join(''));
-try { const f = JSON.parse(localStorage.leadRadar || '{}'); for (const k of ['q', 'view', 'level', 'size', 'sort']) if (f[k]) $(k).value = f[k]; } catch {}
+try { const f = JSON.parse(localStorage.leadRadar || '{}'); for (const k of ['q', 'view', 'level', 'size', 'erp', 'sort']) if (f[k]) $(k).value = f[k]; } catch {}
 const F = () => ({q: $('q').value.trim().toLowerCase(), view: $('view').value, level: $('level').value});
 
 // ---------- Connectoren ----------
@@ -51,9 +52,10 @@ async function call(server, tool, input, read = true) {
   }
 }
 const hs = (tool, input) => call('HubSpot', tool, tool === 'search_crm_objects' ? {...input, chatInsights: {userIntent: 'Show open leads and matching companies in an internal lead overview', satisfaction: 'NEUTRAL'}} : input);
-const crmOf = c => ({id: c.id, customer: c.properties.lifecyclestage === 'customer', deals: +c.properties.hs_num_open_deals || 0, size: c.properties.numberofemployees});
+const crmOf = c => ({id: c.id, customer: c.properties.lifecyclestage === 'customer', deals: +c.properties.hs_num_open_deals || 0, size: c.properties.numberofemployees,
+  software: [c.properties.eingesetzte_software, c.properties.einsatzbereich_software_fits].filter(Boolean).join('; ')});
 const saveCrm = c => { const d = Radar.normDomain(c.properties.domain); if (d) crm[d] = crmOf(c); };
-const CP = ['name', 'domain', 'lifecyclestage', 'hs_num_open_deals', 'numberofemployees'];
+const CP = ['name', 'domain', 'lifecyclestage', 'hs_num_open_deals', 'numberofemployees', 'eingesetzte_software', 'einsatzbereich_software_fits'];
 
 async function fetchHubspot() {
   const rows = [];
@@ -71,7 +73,7 @@ async function fetchHubspot() {
     return out;
   };
   const co = await byId('COMPANY', 'hs_primary_company_id', CP);
-  const pe = await byId('CONTACT', 'hs_primary_contact_id', ['firstname', 'lastname', 'jobtitle', 'company', 'email', 'phone', 'hs_email_domain', 'recent_conversion_event_name', 'thema', 'welche_themen_sind_interessant_fur_sie_']);
+  const pe = await byId('CONTACT', 'hs_primary_contact_id', ['firstname', 'lastname', 'jobtitle', 'company', 'email', 'phone', 'hs_email_domain', 'recent_conversion_event_name', 'eingesetzte_software', 'thema', 'welche_themen_sind_interessant_fur_sie_']);
   Object.values(co).forEach(saveCrm);
   return rows.map(r => {
     const p = r.properties, c = co[p.hs_primary_company_id]?.properties || {}, k = pe[p.hs_primary_contact_id]?.properties || {};
@@ -79,7 +81,8 @@ async function fetchHubspot() {
     return {src: 'hubspot', name: c.name || k.company || p.hs_lead_name, domain: c.domain || k.hs_email_domain, contact, title: k.jobtitle, email: k.email, phone: k.phone, size: c.numberofemployees,
       // „Vorname Nachname 2026-12“ ist kein Thema
       signal: /\s\d{4}-\d\d$/.test(p.hs_lead_name || '') || p.hs_lead_name === contact ? '' : p.hs_lead_name, form: k.recent_conversion_event_name,
-      topics: [k.thema, k.welche_themen_sind_interessant_fur_sie_].filter(Boolean).join(' '), date: (p.hs_createdate || '').slice(0, 10),
+      // Am Kontakt heißt „eingesetzte_software“ in HubSpot „Thema der Kontaktaufnahme“: Interesse, kein Einsatz
+      topics: [k.eingesetzte_software, k.thema, k.welche_themen_sind_interessant_fur_sie_].filter(Boolean).join(' '), want: [k.eingesetzte_software, k.thema, k.welche_themen_sind_interessant_fur_sie_].filter(Boolean).join('; '), date: (p.hs_createdate || '').slice(0, 10),
       stage: p.hs_pipeline_stage === 'qualified-stage-id' ? 'qualified' : 'active', companyId: co[p.hs_primary_company_id]?.id};
   });
 }
@@ -88,7 +91,7 @@ async function fetchFeed() {
   const any = ['hs_last_sales_activity_timestamp', 'hs_analytics_last_visit_timestamp', 'recent_conversion_date', 'hs_email_last_click_date'];
   for (let offset = 0; ;) {
     const p = await hs('search_crm_objects', {objectType: 'CONTACT', limit: 200, ...(offset && {offset}), filterGroups: any.map(propertyName => ({filters: [{propertyName, operator: 'GTE', value: since}]})),
-      properties: ['firstname', 'lastname', 'company', 'jobtitle', 'email', 'phone', 'hs_email_domain', 'hs_analytics_last_url', 'hs_analytics_last_visit_timestamp', 'recent_conversion_date', 'recent_conversion_event_name',
+      properties: ['firstname', 'lastname', 'company', 'jobtitle', 'email', 'phone', 'hs_email_domain', 'hs_analytics_last_url', 'hs_analytics_last_visit_timestamp', 'recent_conversion_date', 'recent_conversion_event_name', 'eingesetzte_software',
         'hs_email_last_open_date', 'hs_email_last_click_date', 'hs_sales_email_last_opened', 'hs_sales_email_last_clicked', 'hs_sales_email_last_replied']});
     rows.push(...p.results);
     if (!p.results.length || rows.length >= p.total) break;
@@ -104,6 +107,13 @@ async function findContacts(l) {
   const rows = (p.contacts || []).map(c => ({src: 'clay', name: l.name, domain: l.domain, contact: c.name, title: c.latest_experience_title, link: c.url}));
   if (rows.length) await saveImport('clay', 'Kontakte aus Clay', rows, 'clay', 'clay-' + safe(l.domain));
   return rows.length;
+}
+async function checkErp(list) {
+  const p = await call('Clay', 'search-contacts', {companyIdentifiers: list.map(l => l.domain), intent: 'Check which ERP system companies run by looking at employee roles',
+    dslQuery: 'select from people where experiences.any(is_current = true and job_title contains ("SAP", "ABAP", "S/4HANA", "Navision", "Dynamics", "proALPHA", "abas", "Infor", "NetSuite", "Odoo")) limit 3 by clay_company_id'});
+  const rows = Radar.mapCheck(p, list);
+  await saveImport('check', 'SAP-Prüfung über Clay', rows, 'check', 'check-' + Date.now().toString(36));
+  return rows;
 }
 async function fetchAmplemarket() {
   const intent = 'The user opens an internal lead overview page that merges sales leads from several tools; this call reads existing topic lead lists so their companies and contacts can be displayed there today.';
@@ -180,7 +190,7 @@ async function check() {
   looking = false; rebuild();
 }
 async function run(act) {
-  const k = act.startsWith('jobs') ? 'jobs' : act.startsWith('apollo') ? 'apollo' : act.slice(5), s = src[k];
+  const k = act.startsWith('check') ? 'check' : act.startsWith('jobs') ? 'jobs' : act.startsWith('apollo') ? 'apollo' : act.slice(5), s = src[k];
   if (s.busy) return;
   s.busy = true; s.err = ''; renderSources();
   try {
@@ -189,8 +199,14 @@ async function run(act) {
     if (k === 'amplemarket') { const r = await fetchAmplemarket(); live.amplemarket = r.rows; s.msg = `${r.rows.length} Leads aus ${r.note}`; }
     if (k === 'crossbeam') { const rows = await fetchCrossbeam(); if (rows.length) await saveImport('crossbeam', 'Crossbeam', rows); s.msg = `${rows.length} Firmen geladen`; }
     if (k === 'apollo') { const rows = await fetchApollo(act); if (rows.length) await saveImport(act, act === 'apollo-it' ? 'Apollo: SAP-Entscheider' : 'Apollo: Digital-Entscheider', rows); s.msg = `${rows.length} Entscheider geladen`; }
+    if (k === 'check') {
+      const todo = leads.filter(l => l.domain && !l.erp.cls && !l.erp.checked && inUnit(l, unit) && inView(l, 'neu')).sort((a, b) => b.score - a.score).slice(0, 30), done = [];
+      const say = () => { const n = done.filter(r => r.roles.length).length; s.msg = todo.length ? `${done.length} Firmen geprüft, bei ${n} ein ERP gefunden` : 'In diesem Bereich ist keine ungeklärte Firma mit Domain mehr offen.'; };
+      for (const part of chunk(todo, 10)) { done.push(...await checkErp(part)); say(); renderSources(); }
+      say();
+    }
     if (k === 'jobs') { const r = await fetchJobs(act); if (r.rows.length) await saveImport(act, act === 'jobs-sap' ? 'SAP-Stellen' : 'KI-Stellen', r.rows); s.msg = `${r.rows.length} Stellen geladen` + (r.left != null ? `, noch ${r.left} Hirebase-Einheiten` : ''); }
-  } catch (e) { s.err = explain(e, k === 'jobs' ? 'Hirebase' : k === 'feed' || k === 'hubspot' ? 'HubSpot' : SRC[k]); }
+  } catch (e) { s.err = explain(e, k === 'jobs' ? 'Hirebase' : k === 'check' ? 'Clay' : k === 'feed' || k === 'hubspot' ? 'HubSpot' : SRC[k]); }
   s.busy = false; rebuild(); check();
 }
 
@@ -210,11 +226,11 @@ async function removeImport(group) {
 const queue = {};
 function decide(l, patch, silent) {
   const id = safe(l.key), before = l.dec, next = {...before, ...patch, at: Date.now()};
-  decisions[id] = next; l.dec = next; l.unit = next.unit || l.auto.unit; l.size = Radar.size(l, l.crm.size, next.size);
+  decisions[id] = next; l.dec = next; l.unit = next.unit || l.auto.unit; l.size = Radar.size(l, l.crm.size, next.size); l.erp = Radar.erp(l, l.crm.software, next.erp);
   if (db) queue[id] = (queue[id] || Promise.resolve()).then(() => db.doc('decisions/' + id).set(next)).catch(() => toast('Nicht gespeichert. Dir fehlt vermutlich das Schreibrecht.'));
   const verdict = Object.entries(patch).find(([k]) => k.startsWith('status'))?.[1];
   if (!silent) toast(`${l.name}: ${verdict || 'gespeichert'}`, () => decide(l, Object.fromEntries(Object.keys(patch).map(k => [k, before[k] || ''])), true));
-  if (Object.keys(patch).some(k => /^(sol_|status|size)/.test(k))) render(); else { renderTabs(); renderRow(l); }
+  if (Object.keys(patch).some(k => /^(sol_|status|size|erp)/.test(k))) render(); else { renderTabs(); renderRow(l); }
 }
 
 // ---------- Liste ----------
@@ -223,7 +239,7 @@ function rebuild() {
   leads = Radar.mergeLeads(all).map(l => {
     const byDomain = crm[l.domain] || {}, byName = crmName?.[Radar.normName(l.name)];
     const c = byDomain.customer || byDomain.deals || !byName ? byDomain : byName, dec = l.keys.map(k => decisions[safe(k)]).find(Boolean) || {};
-    return {...l, crm: {...c, id: c.id || l.items.find(i => i.companyId)?.companyId}, dec, unit: dec.unit || l.auto.unit, size: Radar.size(l, c.size, dec.size), ...Radar.assess(l, c)};
+    return {...l, crm: {...c, id: c.id || l.items.find(i => i.companyId)?.companyId}, dec, unit: dec.unit || l.auto.unit, size: Radar.size(l, c.size, dec.size), erp: Radar.erp(l, c.software, dec.erp), ...Radar.assess(l, c)};
   });
   render();
 }
@@ -242,7 +258,7 @@ function filtered() {
   const f = F();
   const order = $('sort').value === 'size' ? (a, b) => b.size.min - a.size.min || b.score - a.score : $('sort').value === 'date' ? (a, b) => b.date.localeCompare(a.date) || b.score - a.score : (a, b) => b.score - a.score || b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'de');
   const sol = $('sol').value;
-  return [...leads].sort(order).filter(l => inUnit(l, unit) && (!sol || solOf(l) === sol) && inView(l, f.view) && (!f.level || l.level === f.level) && (!$('size').value || (l.size.cls || 'unbekannt') === $('size').value) &&
+  return [...leads].sort(order).filter(l => inUnit(l, unit) && (!sol || solOf(l) === sol) && inView(l, f.view) && (!f.level || l.level === f.level) && (!$('size').value || (l.size.cls || 'unbekannt') === $('size').value) && (!$('erp').value || (l.erp.cls || 'offen') === $('erp').value) &&
     (!f.q || [l.name, l.domain, ...l.people.flatMap(p => [p.name, p.title]), ...labels(l), ...listNames(l), l.dec.note].join(' ').toLowerCase().includes(f.q)));
 }
 function setSolutions() { $('sol').value = ''; $('sol').hidden = unit === 'offen'; [...$('sol').options].forEach(o => o.hidden = o.disabled = !!o.dataset.u && o.dataset.u !== unit); }
@@ -255,7 +271,8 @@ function renderTabs() {
 const link = (u, t) => /^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
 function rowHtml(l) {
   const p = l.people[0], id = esc(l.key), isOpen = open.has(l.key), sig = l.items.find(i => i.signal)?.signal, names = listNames(l), st = statusOf(l), rest = labels(l).filter(t => t !== solOf(l) && !(t === 'SAP allgemein' && Radar.SOLUTIONS.it.includes(solOf(l))));
-  let h = `<tr data-k="${id}"><td data-l="Unternehmen"><b>${esc(l.name)}</b><small>${esc([l.domain, l.sources.map(s => SRC[s]).join(' + ')].filter(Boolean).join(' · '))}</small><small>${l.size.cls ? `<span class="lvl">${l.size.label}</span> ${l.size.staff ? l.size.staff + ' Mitarbeiter' : ''}` : 'Größe unbekannt'}</small></td>
+  let h = `<tr data-k="${id}"><td data-l="Unternehmen"><b>${esc(l.name)}</b><small>${esc([l.domain, l.sources.map(s => SRC[s]).join(' + ')].filter(Boolean).join(' · '))}</small><small>${l.size.cls ? `<span class="lvl">${l.size.label}</span> ${l.size.staff ? l.size.staff + ' Mitarbeiter' : ''}` : 'Größe unbekannt'}</small>
+<small>${l.erp.cls ? `<span class="lvl">${esc(l.erp.label)}</span> ${esc(l.erp.note)}` : `SAP-Einsatz: ${esc(l.erp.note)}`}</small></td>
 <td data-l="Kontakt">${p ? `<b>${esc(p.name)}</b><small>${esc(p.title)}</small>${l.people.length > 1 ? `<small>und ${l.people.length - 1} weitere</small>` : ''}` : '<span class="mute">Noch kein Kontakt</span>'}</td>
 <td data-l="Thema"><b>${esc(solOf(l) === Radar.OPEN ? names.join(', ') || 'Offen' : solOf(l))}</b>${rest.length ? `<small>Auch: ${esc(rest.join(', '))}</small>` : ''}<small>${esc(sig || (names.length ? 'Liste: ' + names.join(', ') : ''))}</small></td>
 <td data-l="Einschätzung"><span class="lvl ${l.level}">${LEVEL[l.level]} · ${l.score}</span> ${st === 'Kontaktiert' ? '<span class="lvl">Kontaktiert</span>' : ''}<div>${esc(l.next)}</div><div class="vote" role="group" aria-label="${esc(l.name)} bewerten"><button data-a="yes" aria-pressed="${st === YES || st === 'Kontaktiert'}">Weiterverfolgen</button><button data-a="no" aria-pressed="${st === NO}">Nicht weiter</button></div><button class="more" data-a="open" aria-expanded="${isOpen}">${isOpen ? 'Schließen' : 'Details und Zuordnung'}</button></td></tr>`;
@@ -265,12 +282,14 @@ function rowHtml(l) {
 <div><label>Zuordnung<select data-a="unit">${opt('', `Automatisch (${{it: 'FINK IT', digital: 'FINK Digital', beide: 'Beide', offen: 'offen'}[l.auto.unit]})`, l.dec.unit || '')}${opt('it', 'FINK IT', l.dec.unit)}${opt('digital', 'FINK Digital', l.dec.unit)}${opt('beide', 'Beide', l.dec.unit)}</select></label>
 ${unit === 'offen' ? '' : `<label>Lösung<select data-a="sol_${unit}">${opt('', `Automatisch (${Radar.solution(l, unit)})`, l.dec['sol_' + unit] || '')}${Radar.SOLUTIONS[unit].map(s => opt(s, s, l.dec['sol_' + unit])).join('')}</select></label>`}
 <label>Größe<select data-a="size">${opt('', `Automatisch (${Radar.SIZES[l.size.auto] || 'unbekannt'}${l.size.from ? ' laut ' + (l.size.from === 'hubspot' ? 'HubSpot' : SRC[l.size.from]) : ''})`, l.dec.size || '')}${opt('klein', 'Klein, bis 200', l.dec.size)}${opt('mittel', 'Mittel, 201 bis 1.000', l.dec.size)}${opt('gross', 'Groß, über 1.000', l.dec.size)}</select></label>
+<label>SAP-Einsatz<select data-a="erp">${opt('', `Automatisch (${Radar.ERPS[l.erp.auto] || 'ungeklärt'})`, l.dec.erp || '')}${Object.entries(Radar.ERPS).map(([k, t]) => opt(k, t, l.dec.erp)).join('')}</select></label>
 <label>Status<select data-a="status">${STATUS.map(s => opt(s, s, st)).join('')}</select></label>
 <label>Notiz<textarea data-a="note" rows="2" maxlength="2000">${esc(l.dec.note)}</textarea></label></div>
 <div><h3>Kontakte</h3><ul>${l.people.slice(0, 6).map(p => `<li><b>${esc(p.name)}</b>${esc([p.title, p.email, p.phone].filter(Boolean).join(' · '))}</li>`).join('') || '<li>Keine bekannt</li>'}</ul>${l.domain && !l.sources.includes('clay') ? '<button data-a="clay" style="margin-top:8px">Ansprechpartner in Clay suchen</button>' : ''}
 ${l.question ? `<h3 style="margin-top:12px">Einstiegsfrage</h3><p>${esc(l.question)}</p>` : ''}</div>
 <div><h3>So entsteht der Score</h3><ul>${l.why.map(w => `<li>${esc(w[0])}<span class="pts">+${w[1]}</span></li>`).join('') || '<li>Noch keine Signale</li>'}</ul>
-<h3 style="margin-top:12px">Signale</h3><ul>${l.items.slice(0, 6).map(i => `<li>${SRC[i.src]}: ${link(i.link, i.signal || i.list || (i.events || []).map(e => ACT[e.kind]).join(', ') || (i.src === 'clay' && `Profil ${i.contact}`) || (i.partners || []).join(', ') || 'Eintrag')}${i.date ? `, ${new Date(i.date + 'T12:00').toLocaleDateString('de-DE')}` : ''}</li>`).join('')}</ul>
+${l.erp.why.length || !l.erp.checked && l.domain ? `<h3 style="margin-top:12px">Hinweise zum SAP-Einsatz</h3><ul>${l.erp.why.slice(0, 5).map(w => `<li>${esc(w)}</li>`).join('')}</ul>${!l.erp.checked && l.domain ? '<button data-a="check">SAP-Einsatz in Clay prüfen</button>' : ''}` : ''}
+<h3 style="margin-top:12px">Signale</h3><ul>${l.items.filter(i => i.src !== 'check').slice(0, 6).map(i => `<li>${SRC[i.src]}: ${link(i.link, i.signal || i.list || (i.events || []).map(e => ACT[e.kind]).join(', ') || (i.src === 'clay' && `Profil ${i.contact}`) || (i.partners || []).join(', ') || 'Eintrag')}${i.date ? `, ${new Date(i.date + 'T12:00').toLocaleDateString('de-DE')}` : ''}</li>`).join('')}</ul>
 <p style="margin-top:12px">${l.crm.id ? link(HS + l.crm.id, 'In HubSpot öffnen') : crmState === 'ok' ? '<button data-a="create">In HubSpot anlegen</button>' : '<small>HubSpot-Abgleich steht noch aus</small>'}</p></div></div></td></tr>`;
 }
 function renderRow(l) {
@@ -305,7 +324,7 @@ function render() {
   $('state').classList.toggle('err', !['ok', 'pending'].includes(crmState));
 }
 function renderSources() {
-  $('srcs').innerHTML = Object.entries(src).map(([k, s]) => `<div class="src"><div><b>${k === 'jobs' ? 'Stellenanzeigen' : k === 'hubspot' ? 'HubSpot-Leads' : k === 'feed' ? 'HubSpot-Aktivitätenfeed' : SRC[k]}</b><small class="${s.err ? 'err' : ''}">${esc(s.busy ? 'Lädt …' : s.err || s.msg)}</small></div><div>${s.acts.map(([a, t]) => `<button data-run="${a}" ${s.busy ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`).join('');
+  $('srcs').innerHTML = Object.entries(src).map(([k, s]) => `<div class="src"><div><b>${k === 'jobs' ? 'Stellenanzeigen' : k === 'check' ? 'SAP-Prüfung über Clay' : k === 'hubspot' ? 'HubSpot-Leads' : k === 'feed' ? 'HubSpot-Aktivitätenfeed' : SRC[k]}</b><small class="${s.err ? 'err' : ''}">${esc(s.busy ? 'Lädt …' : s.err || s.msg)}</small></div><div>${s.acts.map(([a, t]) => `<button data-run="${a}" ${s.busy ? 'disabled' : ''}>${t}</button>`).join('')}</div></div>`).join('');
   const g = new Map(); for (const i of imports) { const x = g.get(i.group) || {...i, n: 0}; x.n += i.rows.length; g.set(i.group, x); }
   $('imports').innerHTML = [...g.values()].sort((a, b) => b.at - a.at).map(i => `<div class="src"><div><b>${esc(i.label)}</b><small>${i.n} Einträge, geladen am ${new Date(i.at).toLocaleDateString('de-DE')}</small></div><div><button data-del="${esc(i.group)}">Entfernen</button></div></div>`).join('');
 }
@@ -340,12 +359,14 @@ $('rows').addEventListener('click', e => { const m = e.target.closest('[data-mor
   const a = e.target.closest('button')?.dataset.a, l = a && find(e); if (!l) return;
   if (a === 'yes' || a === 'no') { if (e.detail > 1) return; const v = a === 'yes' ? YES : NO, on = e.target.closest('button').getAttribute('aria-pressed') === 'true'; decide(l, {[statusKey(unit)]: on ? 'Neu' : v}); return; }
   if (a === 'open') { open.has(l.key) ? open.delete(l.key) : open.add(l.key); renderRow(l); } if (a === 'create') ask(l);
+  if (a === 'check') { const b = e.target.closest('button'); b.disabled = true; b.textContent = 'Clay prüft …';
+    checkErp([l]).then(([r]) => { rebuild(); toast(r.roles.length ? `${l.name}: ${r.roles[0]}` : `${l.name}: kein Hinweis auf ein ERP gefunden`); }, x => { toast(explain(x, 'Clay')); renderRow(l); }); }
   if (a === 'clay') { const b = e.target.closest('button'); b.disabled = true; b.textContent = 'Clay sucht …';
     findContacts(l).then(n => { toast(n ? `${n} Kontakte für ${l.name} gefunden` : `Clay kennt bei ${l.name} niemanden in passender Rolle.`); if (n) rebuild(); else renderRow(l); }, x => { toast(explain(x, 'Clay')); renderRow(l); }); } });
-$('rows').addEventListener('change', e => { const l = find(e), a = e.target.dataset.a; if (l && (a === 'unit' || a === 'status' || a === 'size' || a?.startsWith('sol_'))) decide(l, {[a === 'status' ? statusKey(unit) : a]: e.target.value}); });
+$('rows').addEventListener('change', e => { const l = find(e), a = e.target.dataset.a; if (l && (a === 'unit' || a === 'status' || a === 'size' || a === 'erp' || a?.startsWith('sol_'))) decide(l, {[a === 'status' ? statusKey(unit) : a]: e.target.value}); });
 let nt; const typed = e => { if (e.target.dataset.a !== 'note') return; const l = find(e), v = e.target.value; clearTimeout(nt); const save = () => { if (l && v !== (l.dec.note || '')) { const n = {...l.dec, note: v, at: Date.now()}, id = safe(l.key); l.dec = decisions[id] = n; if (db) queue[id] = (queue[id] || Promise.resolve()).then(() => db.doc('decisions/' + id).set(n)).catch(() => toast('Notiz nicht gespeichert.')); } }; e.type === 'change' ? save() : nt = setTimeout(save, 900); };
 $('rows').addEventListener('input', typed); $('rows').addEventListener('change', typed);
-for (const id of ['q', 'view', 'level', 'size', 'sort', 'sol']) $(id).addEventListener('input', () => { shown = {}; try { localStorage.leadRadar = JSON.stringify({q: $('q').value, view: $('view').value, level: $('level').value, size: $('size').value, sort: $('sort').value}); } catch {} render(); });
+for (const id of ['q', 'view', 'level', 'size', 'erp', 'sort', 'sol']) $(id).addEventListener('input', () => { shown = {}; try { localStorage.leadRadar = JSON.stringify({q: $('q').value, view: $('view').value, level: $('level').value, size: $('size').value, erp: $('erp').value, sort: $('sort').value}); } catch {} render(); });
 $('sources').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.run) run(b.dataset.run); if (b?.dataset.del) removeImport(b.dataset.del).catch(() => toast('Entfernen hat nicht geklappt.')); });
 $('toast').lastElementChild.onclick = () => { $('toast').hidden = true; undo?.(); };
 $('no').onclick = () => $('dlg').close(); $('yes').onclick = create;
@@ -364,7 +385,7 @@ $('file').onchange = async () => {
   } catch (e) { $('csvinfo').className = 'err'; $('csvinfo').textContent = e.message || 'Die Datei konnte nicht gespeichert werden.'; }
 };
 $('copy').onclick = async () => {
-  const xs = filtered(), t = Radar.toTsv([['Unternehmen', 'Domain', 'Größe', 'Mitarbeiter', 'Kontakt', 'Position', 'Lösung', 'Weitere Themen', 'Einschätzung', 'Score', 'Empfehlung', 'Status', 'Notiz'], ...xs.map(l => [l.name, l.domain, l.size.label, l.size.staff, l.people[0]?.name, l.people[0]?.title, solOf(l), labels(l).filter(t => t !== solOf(l)).join(', '), LEVEL[l.level], l.score, l.next, statusOf(l), l.dec.note])]);
+  const xs = filtered(), t = Radar.toTsv([['Unternehmen', 'Domain', 'Größe', 'Mitarbeiter', 'SAP-Einsatz', 'Beleg', 'Kontakt', 'Position', 'Lösung', 'Weitere Themen', 'Einschätzung', 'Score', 'Empfehlung', 'Status', 'Notiz'], ...xs.map(l => [l.name, l.domain, l.size.label, l.size.staff, l.erp.label || 'Ungeklärt', l.erp.note, l.people[0]?.name, l.people[0]?.title, solOf(l), labels(l).filter(t => t !== solOf(l)).join(', '), LEVEL[l.level], l.score, l.next, statusOf(l), l.dec.note])]);
   try { await navigator.clipboard.writeText(t); toast(`${xs.length} Zeilen kopiert. In Excel einfach einfügen.`); } catch { toast('Der Browser hat das Kopieren abgelehnt.'); }
 };
 addEventListener('hashchange', () => { unit = HASH[location.hash.slice(1)] || 'it'; shown = {}; setSolutions(); render(); });
