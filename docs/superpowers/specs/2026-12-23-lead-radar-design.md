@@ -30,3 +30,7 @@
 **Ergänzung vom 23.12.2026:** Die Seite wird angepinnt. Je Einheit eine Tabelle mit den Spalten Unternehmen, Kontakt, Thema, Einschätzung. Die Einschätzung ist regelbasiert: Stufe aus dem Score (heiß ab 55, warm ab 35), Empfehlung aus dem stärksten Signal.
 
 **Lösungsgruppen:** Jeder Bereich ist nach dem Portfolio gegliedert (`IT` und `DIG` in `lib.js`). Eine Firma steht je Bereich unter der Lösung mit den meisten Signalen, weitere Themen stehen darunter. Handauswahl gewinnt. „SAP allgemein“ gilt nur ohne konkretere Lösung.
+
+**Größe:** Klein bis 200, Mittel 201 bis 1.000, Groß über 1.000 Mitarbeiter. Rangfolge: Handauswahl, HubSpot, übrige Quellen. Die Größe geht nicht in den Score ein.
+
+**Urteil:** Zwei Buttons je Firma, „Weiterverfolgen“ und „Nicht weiter“. Es gilt je Bereich (`status_it`, `status_digital`), Aussortiertes bleibt unter „Aussortiert“ auffindbar.

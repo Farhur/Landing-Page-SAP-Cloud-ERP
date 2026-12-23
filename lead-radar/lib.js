@@ -144,10 +144,24 @@ const Radar = (() => {
   }
   // Eine Firma steht je Einheit unter genau einer Lösung: Handauswahl, sonst die stärkste
   const solution = (l, unit, manual) => SOLUTIONS[unit]?.includes(manual) ? manual : (l.auto[unit] || []).find(t => SOLUTIONS[unit].includes(t)) || OPEN;
-  function mapApollo(p) {
+  // Mitarbeiterzahl als [von, bis]; bis = null heißt „und mehr“. Versteht Zahl, „501-1000 employees“, „10001+“ und {min, max}
+  function parseSize(v) {
+    if (v && typeof v === 'object') return Array.isArray(v) ? v : v.min > 0 ? [v.min, v.max || null] : null;
+    const n = (String(v ?? '').replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1').match(/\d+/g) || []).map(Number);
+    return n[0] > 0 ? [n[0], n[1] || (/\+/.test(v) ? null : n[0])] : null;
+  }
+  const SIZES = {klein: 'Klein', mittel: 'Mittel', gross: 'Groß'};
+  // Handauswahl, dann HubSpot, dann die Quellen in fester Reihenfolge
+  function size(l, crm, manual) {
+    const item = ORDER.map(s => l.items.find(i => i.src === s && parseSize(i.size))).find(Boolean);
+    const r = parseSize(crm) || parseSize(item?.size), from = parseSize(crm) ? 'hubspot' : item?.src || '', f = n => n.toLocaleString('de-DE');
+    const auto = !r ? '' : r[0] > 1000 ? 'gross' : r[0] > 200 ? 'mittel' : 'klein', cls = SIZES[manual] ? manual : auto;
+    return {cls, auto, from, min: r ? r[0] : 0, label: SIZES[cls] || '', staff: !r ? '' : r[1] === null ? `über ${f(r[0] - r[0] % 10)}` : r[0] === r[1] ? f(r[0]) : `${f(r[0])} bis ${f(r[1])}`};
+  }
+  function mapApollo(p, size) {
     if (!p || !Array.isArray(p.people)) throw new Error('Apollo antwortet in einem unbekannten Format. Bitte den CSV-Export nutzen.');
     return p.people.filter(x => x.organization?.name).map(x => ({src: 'apollo', name: x.organization.name, domain: normDomain(x.organization.primary_domain),
-      contact: [x.first_name, x.last_name || x.last_name_obfuscated].filter(Boolean).join(' '), title: x.title || ''}));
+      contact: [x.first_name, x.last_name || x.last_name_obfuscated].filter(Boolean).join(' '), title: x.title || '', size}));
   }
   // Themen ohne den Formular-Hinweis, passend zur Ansicht
   const topics = (l, unit) => [...(unit === 'digital' ? [] : l.auto.it), ...(unit === 'it' ? [] : l.auto.digital)].filter(t => !t.startsWith('Formular'));
@@ -174,6 +188,7 @@ const Radar = (() => {
     domain: /^(domain|website|webseite|company (domain|website|url)|account (domain|website)|url|homepage)$/i,
     mail: /^(e-?mail(-?adresse| address)?|work email)$/i, first: /^(vorname|first name|firstname)$/i, last: /^(nachname|last name|lastname)$/i,
     contact: /^(name|kontakt|ansprechpartner|contact( name)?|full name|person)$/i, title: /^(position|titel|title|job ?title|funktion|rolle|jobbezeichnung)$/i,
+    size: /^(mitarbeiter|mitarbeiterzahl|mitarbeiteranzahl|anzahl (der )?mitarbeiter|unternehmensgröße|firmengröße|#? ?employees|number of employees|employee count|company size)$/i,
     partner: /^(partner( name)?s?|partner organi[sz]ation)$/i, signal: /^(thema|interesse|notiz|notizen|signal|topic|notes?)$/i, date: /^(datum|date|overlap (time|date)|created( at)?)$/i};
   function mapCsv(rows, src) {
     if (!rows.length) throw new Error('Die Datei ist leer.');
@@ -187,7 +202,7 @@ const Radar = (() => {
       const v = k => at[k] < 0 ? '' : (r[at[k]] || '').slice(0, 300);
       const iso = v('date').replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4}).*/, (_, d, m, y) => `${y}-${m.padStart(2, 0)}-${d.padStart(2, 0)}`).slice(0, 10);
       return {src, name: v('name'), domain: normDomain(v('domain')) || normDomain(v('mail')), contact: [v('first'), v('last')].filter(Boolean).join(' ') || v('contact'),
-        title: v('title'), signal: v('signal'), date: /^\d{4}-\d\d-\d\d$/.test(iso) ? iso : '', partners: v('partner') ? v('partner').split(/[;,]/).map(s => s.trim()).filter(Boolean) : []};
+        title: v('title'), size: v('size'), signal: v('signal'), date: /^\d{4}-\d\d-\d\d$/.test(iso) ? iso : '', partners: v('partner') ? v('partner').split(/[;,]/).map(s => s.trim()).filter(Boolean) : []};
     }).filter(r => r.name || r.domain);
     return {rows: out, skipped: rows.length - 1 - out.length};
   }
@@ -205,6 +220,6 @@ const Radar = (() => {
     return out;
   }
   const toTsv = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[\t\r\n]+/g, ' ').replace(/^(?=[=+\-@])/, "'")).join('\t')).join('\n');
-  return {SOLUTIONS, OPEN, solution, mapApollo, normDomain, normName, classify, mergeLeads, scoreLead, assess, topics, mapActivity, parseCsv, mapCsv, mapCrossbeam, toTsv};
+  return {SOLUTIONS, OPEN, solution, SIZES, parseSize, size, mapApollo, normDomain, normName, classify, mergeLeads, scoreLead, assess, topics, mapActivity, parseCsv, mapCsv, mapCrossbeam, toTsv};
 })();
 if (typeof module !== 'undefined') module.exports = Radar;

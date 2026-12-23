@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Lead-Radar</title>
-<meta name="claude:search" content="Vertriebs-Cockpit, das Leads aus HubSpot, Amplemarket, Crossbeam, Stellenanzeigen und CSV-Dateien zu einer Liste pro Firma zusammenführt. Zwei Bereiche, FINK IT und FINK Digital, zeigen Unternehmen, Kontakt, Thema und Einschätzung. Man ordnet Leads zu, setzt einen Status, notiert und legt Firmen nach Freigabe im CRM an. Auch: Leadliste, Lead-Scoring, Sales-Dashboard.">
+<meta name="claude:search" content="Vertriebs-Cockpit, das Leads aus HubSpot, Amplemarket, Crossbeam, Stellenanzeigen und CSV-Dateien zu einer Liste pro Firma zusammenführt. Zwei Bereiche, FINK IT und FINK Digital, zeigen Unternehmen, Kontakt, Thema und Einschätzung. Man ordnet Leads zu, bewertet sie mit Weiterverfolgen oder Nicht weiter, sieht die Firmengröße, notiert und legt Firmen nach Freigabe im CRM an. Auch: Leadliste, Lead-Scoring, Sales-Dashboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
 <style>
@@ -29,6 +29,8 @@ td b{display:block}td small{display:block}
 .lvl{display:inline-block;border-radius:4px;padding:1px 9px;font-weight:700;font-size:14px;border:1px solid var(--line)}
 .heiss{background:var(--hot);color:#101418;border-color:var(--hot)}.warm{border-color:var(--ink)}.bestand{background:var(--soft)}
 .grp th{padding:30px 10px 10px;border-bottom:2px solid var(--ink);color:var(--ink)}.grp h2{display:inline;margin-right:12px;font-size:22px}.grp span{color:var(--mute);font-weight:400}.grp-more td{text-align:center}
+.vote{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.vote button{font-size:14px}.vote [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+td small .lvl{color:var(--ink);margin-top:4px}
 .more{min-height:44px;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;background:none;font-size:14px}
 .det td{background:var(--soft);padding:18px 14px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
 .cols h3{font-size:15px;margin:0 0 6px}.cols ul{margin:0;padding:0;list-style:none;font-size:14px}.cols li{padding:3px 0}
@@ -54,10 +56,11 @@ thead{display:none}table,tbody{display:block}tr{display:block;border-bottom:1px 
 <nav id="tabs" aria-label="Bereich"></nav></header>
 <main>
 <div class="bar"><input id="q" type="search" placeholder="Firma, Kontakt oder Thema suchen" aria-label="Suchen">
-<select id="view" aria-label="Auswahl"><option value="neu">Neugeschäft</option><option value="bestand">Kunden und offene Deals</option><option value="raus">Aussortiert</option><option value="alle">Alle</option></select>
+<select id="view" aria-label="Auswahl"><option value="neu">Neugeschäft</option><option value="offen">Noch zu bewerten</option><option value="ja">Weiterverfolgen</option><option value="bestand">Kunden und offene Deals</option><option value="raus">Aussortiert</option><option value="alle">Alle</option></select>
 <select id="sol" aria-label="Lösung"><option value="">Alle Lösungen</option></select>
 <select id="level" aria-label="Einschätzung"><option value="">Jede Einschätzung</option><option value="heiss">Heiß</option><option value="warm">Warm</option><option value="kalt">Beobachten</option></select>
-<select id="sort" aria-label="Sortierung"><option value="score">Höchster Score zuerst</option><option value="date">Neuestes Signal zuerst</option></select>
+<select id="size" aria-label="Firmengröße"><option value="">Jede Größe</option><option value="gross">Groß, über 1.000</option><option value="mittel">Mittel, 201 bis 1.000</option><option value="klein">Klein, bis 200</option><option value="unbekannt">Größe unbekannt</option></select>
+<select id="sort" aria-label="Sortierung"><option value="score">Höchster Score zuerst</option><option value="date">Neuestes Signal zuerst</option><option value="size">Größte Firma zuerst</option></select>
 <button id="copy">Liste kopieren</button></div>
 <table><thead><tr><th>Unternehmen</th><th>Kontakt</th><th>Thema</th><th>Einschätzung</th></tr></thead><tbody id="rows"></tbody></table>
 <div class="empty" id="empty" hidden></div>

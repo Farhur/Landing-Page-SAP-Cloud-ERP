@@ -6,7 +6,10 @@ const UNITS = {it: 'FINK IT', digital: 'FINK Digital', offen: 'Noch offen'};
 const HASH = {'fink-it': 'it', 'fink-digital': 'digital', 'noch-offen': 'offen'};
 const LEVEL = {heiss: 'Heiß', warm: 'Warm', kalt: 'Beobachten', bestand: 'Kunde oder Deal'};
 const SRC = {hubspot: 'HubSpot-Lead', feed: 'HubSpot-Aktivität', amplemarket: 'Amplemarket', crossbeam: 'Crossbeam', apollo: 'Apollo', clay: 'Clay', jobs: 'Stellenanzeige', csv: 'CSV-Liste'};
-const STATUS = ['Neu', 'Vorgemerkt', 'Kontaktiert', 'Kein Fit'];
+const YES = 'Weiterverfolgen', NO = 'Nicht weiterverfolgen', STATUS = ['Neu', YES, 'Kontaktiert', NO], OLD = {Vorgemerkt: YES, 'Kein Fit': NO};
+// Das Urteil gilt je Bereich: Was FINK IT aussortiert, bleibt bei FINK Digital sichtbar
+const statusKey = u => u === 'offen' ? 'status' : 'status_' + u;
+const statusOf = (l, u = unit) => { const s = l.dec[statusKey(u)] || l.dec.status || 'Neu'; return OLD[s] || s; };
 const ACT = {antwort: 'Antwort', formular: 'Formular', klick: 'Klick', besuch: 'Website-Besuch', geoeffnet: 'E-Mail geöffnet'};
 const HS = 'https://app-eu1.hubspot.com/contacts/9421648/record/0-2/';
 const PAGE = 10;
@@ -17,12 +20,12 @@ const src = {
   feed: {msg: 'Antworten, Formulare, Klicks, Besuche und Öffnungen der letzten 30 Tage', acts: [['load-feed', 'Neu laden']]},
   amplemarket: {msg: 'Leads aus euren Themenlisten', acts: [['load-amplemarket', 'Neu laden']]},
   crossbeam: {msg: 'Kunden eurer Partner in Deutschland, Österreich und der Schweiz', acts: [['load-crossbeam', 'Laden']]},
-  apollo: {msg: 'Entscheider in deutschen Unternehmen mit 201 bis 5.000 Mitarbeitern. Nachnamen kürzt Apollo.', acts: [['apollo-it', '50 SAP-Entscheider'], ['apollo-digital', '50 Digital-Entscheider']]},
+  apollo: {msg: 'Entscheider in deutschen Unternehmen mit 201 bis 5.000 Mitarbeitern. Nachnamen kürzt Apollo.', acts: [['apollo-it', '60 SAP-Entscheider'], ['apollo-digital', '60 Digital-Entscheider']]},
   jobs: {msg: 'Unternehmen, die in Deutschland gerade suchen. 25 Hirebase-Einheiten pro Klick.', acts: [['jobs-sap', '25 SAP-Stellen'], ['jobs-ki', '25 KI-Stellen']]}};
 let mcp = null, db = null, imports = [], decisions = {}, crm = {}, crmName = null, leads = [], open = new Set(), shown = {}, unit = HASH[location.hash.slice(1)] || 'it', undo = null;
 
 for (const u of ['it', 'digital']) $('sol').insertAdjacentHTML('beforeend', Radar.SOLUTIONS[u].map(s => `<option data-u="${u}">${esc(s)}</option>`).join(''));
-try { const f = JSON.parse(localStorage.leadRadar || '{}'); for (const k of ['q', 'view', 'level', 'sort']) if (f[k]) $(k).value = f[k]; } catch {}
+try { const f = JSON.parse(localStorage.leadRadar || '{}'); for (const k of ['q', 'view', 'level', 'size', 'sort']) if (f[k]) $(k).value = f[k]; } catch {}
 const F = () => ({q: $('q').value.trim().toLowerCase(), view: $('view').value, level: $('level').value});
 
 // ---------- Connectoren ----------
@@ -48,8 +51,9 @@ async function call(server, tool, input, read = true) {
   }
 }
 const hs = (tool, input) => call('HubSpot', tool, tool === 'search_crm_objects' ? {...input, chatInsights: {userIntent: 'Show open leads and matching companies in an internal lead overview', satisfaction: 'NEUTRAL'}} : input);
-const saveCrm = c => { const d = Radar.normDomain(c.properties.domain); if (d) crm[d] = {id: c.id, customer: c.properties.lifecyclestage === 'customer', deals: +c.properties.hs_num_open_deals || 0}; };
-const CP = ['name', 'domain', 'lifecyclestage', 'hs_num_open_deals', 'city'];
+const crmOf = c => ({id: c.id, customer: c.properties.lifecyclestage === 'customer', deals: +c.properties.hs_num_open_deals || 0, size: c.properties.numberofemployees});
+const saveCrm = c => { const d = Radar.normDomain(c.properties.domain); if (d) crm[d] = crmOf(c); };
+const CP = ['name', 'domain', 'lifecyclestage', 'hs_num_open_deals', 'numberofemployees'];
 
 async function fetchHubspot() {
   const rows = [];
@@ -72,7 +76,7 @@ async function fetchHubspot() {
   return rows.map(r => {
     const p = r.properties, c = co[p.hs_primary_company_id]?.properties || {}, k = pe[p.hs_primary_contact_id]?.properties || {};
     const contact = [k.firstname, k.lastname].filter(Boolean).join(' ');
-    return {src: 'hubspot', name: c.name || k.company || p.hs_lead_name, domain: c.domain || k.hs_email_domain, contact, title: k.jobtitle, email: k.email, phone: k.phone,
+    return {src: 'hubspot', name: c.name || k.company || p.hs_lead_name, domain: c.domain || k.hs_email_domain, contact, title: k.jobtitle, email: k.email, phone: k.phone, size: c.numberofemployees,
       // „Vorname Nachname 2026-12“ ist kein Thema
       signal: /\s\d{4}-\d\d$/.test(p.hs_lead_name || '') || p.hs_lead_name === contact ? '' : p.hs_lead_name, form: k.recent_conversion_event_name,
       topics: [k.thema, k.welche_themen_sind_interessant_fur_sie_].filter(Boolean).join(' '), date: (p.hs_createdate || '').slice(0, 10),
@@ -116,7 +120,8 @@ async function fetchAmplemarket() {
       for (let after, n = 0; ; n++) {
         const {leads: got = []} = await call('Amplemarket', 'get_lead_list', {id: l.id, page_size: 100, intent, ...(after && {after})});
         for (const x of got) out.push({src: 'amplemarket', name: x.company_name, domain: x.company_domain, contact: [x.first_name, x.last_name].filter(Boolean).join(' '), title: x.title, email: x.email,
-          phone: x.data?.phone_number, list: l.name, hook: x.data?.aufhaenger, question: x.data?.frage, date: l.created_at.slice(0, 10), link: x.linkedin_url});
+          // „1-10“ bei 0 geschätzten Köpfen ist bei Amplemarket ein Platzhalter, keine Größe
+          size: x.data?.company_estimated_number_of_employees === 0 && /^1-10\b/.test(x.data.company_size) ? '' : x.data?.company_size, phone: x.data?.phone_number, list: l.name, hook: x.data?.aufhaenger, question: x.data?.frage, date: l.created_at.slice(0, 10), link: x.linkedin_url});
         if (got.length < 100) break;
         if (n === 4) { cut.push(l.name); break; }
         after = got.at(-1).id;
@@ -133,16 +138,18 @@ async function fetchCrossbeam() {
 // Jeder Klick innerhalb einer Woche holt die nächste Seite
 const nextPage = kind => 1 + new Set(imports.filter(i => i.kind === kind && i.at > Date.now() - 7 * 864e5).map(i => i.group)).size;
 async function fetchApollo(kind) {
-  return Radar.mapApollo(await call('Apollo.io', 'apollo_mixed_people_api_search', {per_page: 50, page: nextPage(kind), person_locations: ['Germany'],
+  // Apollo nennt keine Größe, filtert aber danach: eine Abfrage je Klasse
+  const page = nextPage(kind);
+  return (await Promise.all([[201, 500], [501, 1000], [1001, 5000]].map(async size => Radar.mapApollo(await call('Apollo.io', 'apollo_mixed_people_api_search', {per_page: 20, page, person_locations: ['Germany'],
     person_titles: kind === 'apollo-it' ? ['Leiter SAP', 'Head of SAP', 'SAP Manager', 'Leiter ERP', 'Head of ERP'] : ['Leiter Digitalisierung', 'Head of Digitalization', 'Chief Digital Officer', 'Leiter Prozessmanagement', 'Head of AI', 'Head of CRM'],
-    organization_num_employees_ranges: ['201,500', '501,1000', '1001,5000'], not_organization_naics_codes: ['5415', '5416', '5613'], _model: 'unknown', _effort: 'unknown'}));
+    organization_num_employees_ranges: [size.join()], not_organization_naics_codes: ['5415', '5416', '5613'], _model: 'unknown', _effort: 'unknown'}), size)))).flat();
 }
 async function fetchJobs(kind) {
   const page = nextPage(kind);
   const p = await call('Hirebase', 'search_jobs', {job_titles: kind === 'jobs-sap' ? ['SAP'] : ['KI', 'AI Manager', 'Prozessmanager', 'Digitalisierung', 'HubSpot', 'CRM Manager'],
     locations: [{country: 'Germany'}], days_ago: 30, job_types: ['Full Time'], limit: 25, page, detail: 'full',
     industries: ['Manufacturing', 'Consumer Goods', 'Energy & Mining', 'Retail & Wholesale', 'Transportation & Logistics', 'Healthcare', 'Construction']}, false);
-  return {left: p.usage?.remaining, rows: p.rows.map(j => ({src: 'jobs', name: j.company_name, domain: Radar.normDomain(j.company_link), signal: j.job_title, topics: (j.technologies || []).slice(0, 12).join(', '), date: j.date_posted, link: j.application_link}))};
+  return {left: p.usage?.remaining, rows: p.rows.map(j => ({src: 'jobs', name: j.company_name, domain: Radar.normDomain(j.company_link), signal: j.job_title, topics: (j.technologies || []).slice(0, 12).join(', '), date: j.date_posted, link: j.application_link, size: j.company_data?.size_range}))};
 }
 async function lookupCrm() {
   if (!crmName) { // Alle Kunden und offenen Deals, damit auch Leads ohne Domain über den Namen erkannt werden
@@ -150,7 +157,7 @@ async function lookupCrm() {
     for (let offset = 0, n = 0; ;) {
       const p = await hs('search_crm_objects', {objectType: 'COMPANY', limit: 200, ...(offset && {offset}), properties: CP,
         filterGroups: [{filters: [{propertyName: 'lifecyclestage', operator: 'EQ', value: 'customer'}]}, {filters: [{propertyName: 'hs_num_open_deals', operator: 'GT', value: '0'}]}]});
-      p.results.forEach(c => { saveCrm(c); const k = Radar.normName(c.properties.name); if (k) names[k] = {id: c.id, customer: c.properties.lifecyclestage === 'customer', deals: +c.properties.hs_num_open_deals || 0}; });
+      p.results.forEach(c => { saveCrm(c); const k = Radar.normName(c.properties.name); if (k) names[k] = crmOf(c); });
       n += p.results.length;
       if (!p.results.length || n >= p.total) break;
       offset = p.offset;
@@ -203,10 +210,11 @@ async function removeImport(group) {
 const queue = {};
 function decide(l, patch, silent) {
   const id = safe(l.key), before = l.dec, next = {...before, ...patch, at: Date.now()};
-  decisions[id] = next; l.dec = next; l.unit = next.unit || l.auto.unit;
+  decisions[id] = next; l.dec = next; l.unit = next.unit || l.auto.unit; l.size = Radar.size(l, l.crm.size, next.size);
   if (db) queue[id] = (queue[id] || Promise.resolve()).then(() => db.doc('decisions/' + id).set(next)).catch(() => toast('Nicht gespeichert. Dir fehlt vermutlich das Schreibrecht.'));
-  if (!silent) toast(`${l.name}: gespeichert`, () => decide(l, Object.fromEntries(Object.keys(patch).map(k => [k, before[k] || ''])), true));
-  if (Object.keys(patch).some(k => k.startsWith('sol_'))) render(); else { renderTabs(); renderRow(l); }
+  const verdict = Object.entries(patch).find(([k]) => k.startsWith('status'))?.[1];
+  if (!silent) toast(`${l.name}: ${verdict || 'gespeichert'}`, () => decide(l, Object.fromEntries(Object.keys(patch).map(k => [k, before[k] || ''])), true));
+  if (Object.keys(patch).some(k => /^(sol_|status|size)/.test(k))) render(); else { renderTabs(); renderRow(l); }
 }
 
 // ---------- Liste ----------
@@ -215,42 +223,49 @@ function rebuild() {
   leads = Radar.mergeLeads(all).map(l => {
     const byDomain = crm[l.domain] || {}, byName = crmName?.[Radar.normName(l.name)];
     const c = byDomain.customer || byDomain.deals || !byName ? byDomain : byName, dec = l.keys.map(k => decisions[safe(k)]).find(Boolean) || {};
-    return {...l, crm: {...c, id: c.id || l.items.find(i => i.companyId)?.companyId}, dec, unit: dec.unit || l.auto.unit, ...Radar.assess(l, c)};
+    return {...l, crm: {...c, id: c.id || l.items.find(i => i.companyId)?.companyId}, dec, unit: dec.unit || l.auto.unit, size: Radar.size(l, c.size, dec.size), ...Radar.assess(l, c)};
   });
   render();
 }
 const inUnit = (l, u) => l.unit === u || (l.unit === 'beide' && u !== 'offen');
-const inView = (l, v) => v === 'alle' || (l.dec.status === 'Kein Fit' ? v === 'raus' : l.level === 'bestand' ? v === 'bestand' : v === 'neu');
+const inView = (l, v, u) => {
+  const s = statusOf(l, u);
+  if (v === 'alle') return true;
+  if (s === NO) return v === 'raus';
+  if (v === 'ja') return s !== 'Neu';
+  return l.level === 'bestand' ? v === 'bestand' : v === 'neu' || (v === 'offen' && s === 'Neu');
+};
 const labels = l => { const t = Radar.topics(l, unit); return t.length ? t : Radar.topics(l, ''); };
 const solOf = l => Radar.solution(l, unit, l.dec['sol_' + unit]);
 const listNames = l => [...new Set(l.items.map(i => i.list).filter(Boolean))];
 function filtered() {
   const f = F();
-  const order = $('sort').value === 'date' ? (a, b) => b.date.localeCompare(a.date) || b.score - a.score : (a, b) => b.score - a.score || b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'de');
+  const order = $('sort').value === 'size' ? (a, b) => b.size.min - a.size.min || b.score - a.score : $('sort').value === 'date' ? (a, b) => b.date.localeCompare(a.date) || b.score - a.score : (a, b) => b.score - a.score || b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'de');
   const sol = $('sol').value;
-  return [...leads].sort(order).filter(l => inUnit(l, unit) && (!sol || solOf(l) === sol) && inView(l, f.view) && (!f.level || l.level === f.level) &&
+  return [...leads].sort(order).filter(l => inUnit(l, unit) && (!sol || solOf(l) === sol) && inView(l, f.view) && (!f.level || l.level === f.level) && (!$('size').value || (l.size.cls || 'unbekannt') === $('size').value) &&
     (!f.q || [l.name, l.domain, ...l.people.flatMap(p => [p.name, p.title]), ...labels(l), ...listNames(l), l.dec.note].join(' ').toLowerCase().includes(f.q)));
 }
 function setSolutions() { $('sol').value = ''; $('sol').hidden = unit === 'offen'; [...$('sol').options].forEach(o => o.hidden = o.disabled = !!o.dataset.u && o.dataset.u !== unit); }
 function renderTabs() {
   $('tabs').innerHTML = Object.entries(HASH).map(([h, u]) => {
-    const xs = leads.filter(l => inUnit(l, u) && inView(l, 'neu')), hot = xs.filter(l => l.level === 'heiss').length;
-    return `<a href="#${h}" ${u === unit ? 'aria-current="page"' : ''}><b>${UNITS[u]}</b><strong>${xs.length}</strong><small>${u === 'offen' ? 'zuzuordnen' : `Neugeschäft, davon ${hot} heiß`}</small></a>`;
+    const xs = leads.filter(l => inUnit(l, u) && inView(l, 'neu', u)), hot = xs.filter(l => l.level === 'heiss').length, todo = xs.filter(l => statusOf(l, u) === 'Neu').length;
+    return `<a href="#${h}" ${u === unit ? 'aria-current="page"' : ''}><b>${UNITS[u]}</b><strong>${xs.length}</strong><small>${u === 'offen' ? 'zuzuordnen' : `Neugeschäft, davon ${hot} heiß. Noch ${todo} zu bewerten.`}</small></a>`;
   }).join('');
 }
 const link = (u, t) => /^https:\/\//.test(u || '') ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t);
 function rowHtml(l) {
-  const p = l.people[0], id = esc(l.key), isOpen = open.has(l.key), sig = l.items.find(i => i.signal)?.signal, names = listNames(l), rest = labels(l).filter(t => t !== solOf(l) && !(t === 'SAP allgemein' && Radar.SOLUTIONS.it.includes(solOf(l))));
-  let h = `<tr data-k="${id}"><td data-l="Unternehmen"><b>${esc(l.name)}</b><small>${esc([l.domain, l.sources.map(s => SRC[s]).join(' + ')].filter(Boolean).join(' · '))}</small></td>
+  const p = l.people[0], id = esc(l.key), isOpen = open.has(l.key), sig = l.items.find(i => i.signal)?.signal, names = listNames(l), st = statusOf(l), rest = labels(l).filter(t => t !== solOf(l) && !(t === 'SAP allgemein' && Radar.SOLUTIONS.it.includes(solOf(l))));
+  let h = `<tr data-k="${id}"><td data-l="Unternehmen"><b>${esc(l.name)}</b><small>${esc([l.domain, l.sources.map(s => SRC[s]).join(' + ')].filter(Boolean).join(' · '))}</small><small>${l.size.cls ? `<span class="lvl">${l.size.label}</span> ${l.size.staff ? l.size.staff + ' Mitarbeiter' : ''}` : 'Größe unbekannt'}</small></td>
 <td data-l="Kontakt">${p ? `<b>${esc(p.name)}</b><small>${esc(p.title)}</small>${l.people.length > 1 ? `<small>und ${l.people.length - 1} weitere</small>` : ''}` : '<span class="mute">Noch kein Kontakt</span>'}</td>
 <td data-l="Thema"><b>${esc(solOf(l) === Radar.OPEN ? names.join(', ') || 'Offen' : solOf(l))}</b>${rest.length ? `<small>Auch: ${esc(rest.join(', '))}</small>` : ''}<small>${esc(sig || (names.length ? 'Liste: ' + names.join(', ') : ''))}</small></td>
-<td data-l="Einschätzung"><span class="lvl ${l.level}">${LEVEL[l.level]} · ${l.score}</span> ${l.dec.status && l.dec.status !== 'Neu' ? `<span class="lvl">${esc(l.dec.status)}</span>` : ''}<div>${esc(l.next)}</div><button class="more" data-a="open" aria-expanded="${isOpen}">${isOpen ? 'Schließen' : 'Details und Zuordnung'}</button></td></tr>`;
+<td data-l="Einschätzung"><span class="lvl ${l.level}">${LEVEL[l.level]} · ${l.score}</span> ${st === 'Kontaktiert' ? '<span class="lvl">Kontaktiert</span>' : ''}<div>${esc(l.next)}</div><div class="vote" role="group" aria-label="${esc(l.name)} bewerten"><button data-a="yes" aria-pressed="${st === YES || st === 'Kontaktiert'}">Weiterverfolgen</button><button data-a="no" aria-pressed="${st === NO}">Nicht weiter</button></div><button class="more" data-a="open" aria-expanded="${isOpen}">${isOpen ? 'Schließen' : 'Details und Zuordnung'}</button></td></tr>`;
   if (!isOpen) return h;
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`;
   return h + `<tr class="det" data-k="${id}"><td colspan="4"><div class="cols">
 <div><label>Zuordnung<select data-a="unit">${opt('', `Automatisch (${{it: 'FINK IT', digital: 'FINK Digital', beide: 'Beide', offen: 'offen'}[l.auto.unit]})`, l.dec.unit || '')}${opt('it', 'FINK IT', l.dec.unit)}${opt('digital', 'FINK Digital', l.dec.unit)}${opt('beide', 'Beide', l.dec.unit)}</select></label>
 ${unit === 'offen' ? '' : `<label>Lösung<select data-a="sol_${unit}">${opt('', `Automatisch (${Radar.solution(l, unit)})`, l.dec['sol_' + unit] || '')}${Radar.SOLUTIONS[unit].map(s => opt(s, s, l.dec['sol_' + unit])).join('')}</select></label>`}
-<label>Status<select data-a="status">${STATUS.map(s => opt(s, s, l.dec.status || 'Neu')).join('')}</select></label>
+<label>Größe<select data-a="size">${opt('', `Automatisch (${Radar.SIZES[l.size.auto] || 'unbekannt'}${l.size.from ? ' laut ' + (l.size.from === 'hubspot' ? 'HubSpot' : SRC[l.size.from]) : ''})`, l.dec.size || '')}${opt('klein', 'Klein, bis 200', l.dec.size)}${opt('mittel', 'Mittel, 201 bis 1.000', l.dec.size)}${opt('gross', 'Groß, über 1.000', l.dec.size)}</select></label>
+<label>Status<select data-a="status">${STATUS.map(s => opt(s, s, st)).join('')}</select></label>
 <label>Notiz<textarea data-a="note" rows="2" maxlength="2000">${esc(l.dec.note)}</textarea></label></div>
 <div><h3>Kontakte</h3><ul>${l.people.slice(0, 6).map(p => `<li><b>${esc(p.name)}</b>${esc([p.title, p.email, p.phone].filter(Boolean).join(' · '))}</li>`).join('') || '<li>Keine bekannt</li>'}</ul>${l.domain && !l.sources.includes('clay') ? '<button data-a="clay" style="margin-top:8px">Ansprechpartner in Clay suchen</button>' : ''}
 ${l.question ? `<h3 style="margin-top:12px">Einstiegsfrage</h3><p>${esc(l.question)}</p>` : ''}</div>
@@ -270,10 +285,11 @@ function render() {
   renderTabs(); renderSources();
   const xs = filtered(), a = document.activeElement;
   $('empty').hidden = !!xs.length;
-  $('empty').textContent = Object.values(src).some(s => s.busy) ? 'Leads werden geladen …' : leads.length ? 'Keine Treffer. Filter lockern oder den Bereich wechseln.' : 'Noch keine Leads. Lade unten eine Quelle oder eine CSV-Datei.';
+  $('empty').textContent = $('view').value === 'offen' && leads.some(l => inUnit(l, unit) && inView(l, 'neu')) ? 'Keine offene Bewertung in dieser Auswahl.' : Object.values(src).some(s => s.busy) ? 'Leads werden geladen …' : leads.length ? 'Keine Treffer. Filter lockern oder den Bereich wechseln.' : 'Noch keine Leads. Lade unten eine Quelle oder eine CSV-Datei.';
   // Während eine Notiz getippt wird, bleibt die Liste stehen
   if (a?.dataset?.a !== 'note') {
     const k = $('rows').contains(a) && a.closest('[data-k]')?.dataset.k, n = a?.dataset?.a;
+    const keys = () => [...new Set([...$('rows').children].map(r => r.dataset.k).filter(Boolean))], pos = keys().indexOf(k);
     const groups = new Map([...(Radar.SOLUTIONS[unit] || []), Radar.OPEN].map(s => [s, []]));
     xs.forEach(l => groups.get(solOf(l)).push(l));
     $('rows').innerHTML = [...groups].filter(([, g]) => g.length).map(([s, g]) => {
@@ -281,7 +297,9 @@ function render() {
       return `<tr class="grp"><th colspan="4" scope="rowgroup"><h2>${esc(s)}</h2><span>${g.length} ${g.length === 1 ? 'Firma' : 'Firmen'}${hot ? `, davon ${hot} heiß` : ''}</span></th></tr>` + g.slice(0, max).map(rowHtml).join('') +
         (g.length > max ? `<tr class="grp-more"><td colspan="4"><button data-more="${esc(unit + s)}">Weitere anzeigen (${g.length - max})</button></td></tr>` : '');
     }).join('');
-    if (k) [...$('rows').children].filter(r => r.dataset.k === k).map(r => r.querySelector(`[data-a="${n}"]`)).find(Boolean)?.focus({preventScroll: true});
+    // Ist die bewertete Firma aus der Liste gefallen, geht der Fokus zur nächsten
+    const at = keys().includes(k) ? k : keys()[pos];
+    if (k) [...$('rows').children].filter(r => r.dataset.k === at).map(r => r.querySelector(`[data-a="${n}"]`)).find(Boolean)?.focus({preventScroll: true});
   }
   $('state').textContent = `${leads.length} Firmen aus ${new Set(leads.flatMap(l => l.sources)).size} Quellen. ` + (crmState === 'ok' ? 'Bestandskunden und offene Deals sind mit HubSpot abgeglichen.' : crmState === 'pending' ? 'Der Abgleich mit Bestandskunden läuft noch.' : 'Achtung: Bestandskunden konnten nicht abgeglichen werden. ' + crmState);
   $('state').classList.toggle('err', !['ok', 'pending'].includes(crmState));
@@ -320,13 +338,14 @@ async function create() {
 const find = e => leads.find(l => l.key === e.target.closest('[data-k]')?.dataset.k);
 $('rows').addEventListener('click', e => { const m = e.target.closest('[data-more]')?.dataset.more; if (m) { shown[m] = (shown[m] || PAGE) + 50; render(); return; }
   const a = e.target.closest('button')?.dataset.a, l = a && find(e); if (!l) return;
+  if (a === 'yes' || a === 'no') { if (e.detail > 1) return; const v = a === 'yes' ? YES : NO, on = e.target.closest('button').getAttribute('aria-pressed') === 'true'; decide(l, {[statusKey(unit)]: on ? 'Neu' : v}); return; }
   if (a === 'open') { open.has(l.key) ? open.delete(l.key) : open.add(l.key); renderRow(l); } if (a === 'create') ask(l);
   if (a === 'clay') { const b = e.target.closest('button'); b.disabled = true; b.textContent = 'Clay sucht …';
     findContacts(l).then(n => { toast(n ? `${n} Kontakte für ${l.name} gefunden` : `Clay kennt bei ${l.name} niemanden in passender Rolle.`); if (n) rebuild(); else renderRow(l); }, x => { toast(explain(x, 'Clay')); renderRow(l); }); } });
-$('rows').addEventListener('change', e => { const l = find(e), a = e.target.dataset.a; if (l && (a === 'unit' || a === 'status' || a?.startsWith('sol_'))) decide(l, {[a]: e.target.value}); });
+$('rows').addEventListener('change', e => { const l = find(e), a = e.target.dataset.a; if (l && (a === 'unit' || a === 'status' || a === 'size' || a?.startsWith('sol_'))) decide(l, {[a === 'status' ? statusKey(unit) : a]: e.target.value}); });
 let nt; const typed = e => { if (e.target.dataset.a !== 'note') return; const l = find(e), v = e.target.value; clearTimeout(nt); const save = () => { if (l && v !== (l.dec.note || '')) { const n = {...l.dec, note: v, at: Date.now()}, id = safe(l.key); l.dec = decisions[id] = n; if (db) queue[id] = (queue[id] || Promise.resolve()).then(() => db.doc('decisions/' + id).set(n)).catch(() => toast('Notiz nicht gespeichert.')); } }; e.type === 'change' ? save() : nt = setTimeout(save, 900); };
 $('rows').addEventListener('input', typed); $('rows').addEventListener('change', typed);
-for (const id of ['q', 'view', 'level', 'sort', 'sol']) $(id).addEventListener('input', () => { shown = {}; try { localStorage.leadRadar = JSON.stringify({q: $('q').value, view: $('view').value, level: $('level').value, sort: $('sort').value}); } catch {} render(); });
+for (const id of ['q', 'view', 'level', 'size', 'sort', 'sol']) $(id).addEventListener('input', () => { shown = {}; try { localStorage.leadRadar = JSON.stringify({q: $('q').value, view: $('view').value, level: $('level').value, size: $('size').value, sort: $('sort').value}); } catch {} render(); });
 $('sources').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.run) run(b.dataset.run); if (b?.dataset.del) removeImport(b.dataset.del).catch(() => toast('Entfernen hat nicht geklappt.')); });
 $('toast').lastElementChild.onclick = () => { $('toast').hidden = true; undo?.(); };
 $('no').onclick = () => $('dlg').close(); $('yes').onclick = create;
@@ -345,7 +364,7 @@ $('file').onchange = async () => {
   } catch (e) { $('csvinfo').className = 'err'; $('csvinfo').textContent = e.message || 'Die Datei konnte nicht gespeichert werden.'; }
 };
 $('copy').onclick = async () => {
-  const xs = filtered(), t = Radar.toTsv([['Unternehmen', 'Domain', 'Kontakt', 'Position', 'Lösung', 'Weitere Themen', 'Einschätzung', 'Score', 'Empfehlung', 'Status', 'Notiz'], ...xs.map(l => [l.name, l.domain, l.people[0]?.name, l.people[0]?.title, solOf(l), labels(l).filter(t => t !== solOf(l)).join(', '), LEVEL[l.level], l.score, l.next, l.dec.status || 'Neu', l.dec.note])]);
+  const xs = filtered(), t = Radar.toTsv([['Unternehmen', 'Domain', 'Größe', 'Mitarbeiter', 'Kontakt', 'Position', 'Lösung', 'Weitere Themen', 'Einschätzung', 'Score', 'Empfehlung', 'Status', 'Notiz'], ...xs.map(l => [l.name, l.domain, l.size.label, l.size.staff, l.people[0]?.name, l.people[0]?.title, solOf(l), labels(l).filter(t => t !== solOf(l)).join(', '), LEVEL[l.level], l.score, l.next, statusOf(l), l.dec.note])]);
   try { await navigator.clipboard.writeText(t); toast(`${xs.length} Zeilen kopiert. In Excel einfach einfügen.`); } catch { toast('Der Browser hat das Kopieren abgelehnt.'); }
 };
 addEventListener('hashchange', () => { unit = HASH[location.hash.slice(1)] || 'it'; shown = {}; setSolutions(); render(); });

@@ -129,3 +129,17 @@ test('Apollo', () => {
   a.throws(() => R.mapApollo({}), /Format/);
   a.equal(R.mergeLeads([{src: 'apollo', name: 'Fink IT-Solutions GmbH'}]).length, 0);
 });
+test('Größe: alle Schreibweisen, Rangfolge, Handauswahl', () => {
+  a.deepEqual(['501-1000 employees', '10001+ employees', '630', 8200, '1.001 - 5.000', {min: 10001, max: null}, {min: null, max: 5}, [201, 500], '', null, '0', 'k. A.'].map(R.parseSize),
+    [[501, 1000], [10001, null], [630, 630], [8200, 8200], [1001, 5000], [10001, null], null, [201, 500], null, null, null, null]);
+  const [l] = R.mergeLeads([{src: 'apollo', name: 'A', size: [201, 500]}, {src: 'amplemarket', name: 'A', size: '1001-5000 employees'}]);
+  const s = (...x) => { const r = R.size(l, ...x); return [r.cls, r.from, r.staff]; };
+  a.deepEqual(s(), ['gross', 'amplemarket', '1.001 bis 5.000']);
+  a.deepEqual(s('200'), ['klein', 'hubspot', '200']);
+  a.deepEqual(s('1000'), ['mittel', 'hubspot', '1.000']);
+  a.deepEqual(s('200', 'gross'), ['gross', 'hubspot', '200']);
+  const u = R.size(R.mergeLeads([{src: 'csv', name: 'B'}])[0]);
+  a.deepEqual([u.cls, u.label, u.staff, u.min], ['', '', '', 0]);
+  a.equal(R.size(l, {min: 10001, max: null}).staff, 'über 10.000');
+  a.equal(R.mapCsv(R.parseCsv('Firma;Mitarbeiter\nA;1.200'), 'csv').rows[0].size, '1.200');
+});
