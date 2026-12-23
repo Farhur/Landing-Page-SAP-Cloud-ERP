@@ -1,0 +1,110 @@
+const test = require('node:test'), a = require('node:assert/strict');
+const R = require('./lib.js');
+const NOW = new Date('2026-12-23T09:00:00');
+
+test('Domains', () => {
+  a.equal(R.normDomain('https://www.Frosta.de/jobs?x=1'), 'frosta.de');
+  a.equal(R.normDomain('max@lely.com'), 'lely.com');
+  a.equal(R.normDomain('max@gmail.com'), '');
+  a.equal(R.normDomain('keine domain'), '');
+});
+test('Firmennamen', () => {
+  a.equal(R.normName('FRoSTA AG'), 'frosta');
+  a.equal(R.normName('Müller GmbH & Co. KG'), 'mueller');
+  a.equal(R.normName('Fink IT-Solutions'), 'fink-it-solutions');
+});
+const unit = i => R.classify([i]).unit;
+test('Zuordnung über Formular', () => {
+  a.equal(unit({form: 'OpenText, AI & Digitalisierung - Fink IT-Solutions: Fink IT | Dokumentenmanagement & ECM | FORM | Kontakt DE'}), 'it');
+  a.equal(unit({form: 'Kontakt | Fink Digital - DE: Fink Digital | Global | FORM | Kontakt DE'}), 'digital');
+  a.equal(unit({form: 'Meetings Link: kiumars/fink-digital-discovery-call'}), 'digital');
+  a.equal(unit({form: 'FITS - Form - Atlassian - Webseite und Ads'}), 'it');
+  a.equal(unit({form: 'x: Fink IT | KI & Automatisierung | FORM'}), 'beide');
+});
+test('Zuordnung über Themen', () => {
+  a.equal(unit({signal: 'KI-Wissensmanagement in der Instandhaltung mit SAP Joule'}), 'beide');
+  a.equal(unit({signal: 'KI- & Prozessmanager (m/w/d)'}), 'digital');
+  a.equal(unit({signal: 'VS Möbel E-Rechnung Anfrage'}), 'it');
+  a.equal(unit({title: 'Head of Project Management'}), 'offen');
+  a.equal(unit({signal: 'Skizze Main Kita'}), 'offen');
+});
+test('Dubletten: Domain, Name, Konflikt, Reihenfolge', () => {
+  const m = R.mergeLeads([
+    {src: 'jobs', name: 'FRoSTA AG', domain: ''}, {src: 'csv', name: 'Frosta', domain: 'https://frosta.de'},
+    {src: 'csv', name: 'Alpha GmbH', domain: 'alpha.de'}, {src: 'csv', name: 'Alpha AG', domain: 'alpha.at'}, {src: 'jobs', name: 'Alpha', domain: ''},
+    {src: 'hubspot', name: 'Privat 1', domain: 'a@gmail.com'}, {src: 'hubspot', name: 'Privat 2', domain: 'b@gmail.com'},
+    {src: 'csv', name: '', domain: ''}, {src: 'csv', name: 'Fink', domain: 'fink-its.de'}]);
+  a.equal(m.length, 6);
+  const f = m.find(x => x.domain === 'frosta.de');
+  a.deepEqual(f.sources, ['jobs', 'csv']);
+  a.ok(f.keys.includes('n-frosta'));
+});
+test('Score ist die Summe seiner Gründe', () => {
+  const [l] = R.mergeLeads([
+    {src: 'crossbeam', name: 'A', domain: 'a.de', partners: ['X']},
+    {src: 'jobs', name: 'A', domain: 'a.de', signal: 'SAP Consultant', date: '2026-12-20', title: ''},
+    {src: 'hubspot', name: 'A', domain: 'a.de', stage: 'qualified', title: 'Director IT'}]);
+  const s = R.scoreLead(l, NOW);
+  a.equal(s.score, Math.min(100, s.why.reduce((n, w) => n + w[1], 0)));
+  a.equal(s.score, 100);
+  a.equal(R.scoreLead(R.mergeLeads([{src: 'csv', name: 'B', domain: 'b.de'}])[0], NOW).score, 0);
+});
+test('Alter zählt', () => {
+  const s = d => R.scoreLead(R.mergeLeads([{src: 'csv', name: 'B', date: d}])[0], NOW).score;
+  a.deepEqual(['2026-12-10', '2026-10-15', '2026-07-15', '2025-01-01', 'quatsch'].map(s), [20, 12, 5, 0, 0]);
+});
+test('CSV aus Excel', () => {
+  const r = R.parseCsv('\uFEFFFirma;Webseite;Vorname;Nachname;Position\r\n"Müller; Söhne";www.mueller.de;Eva;Lang;"IT ""Lead"""\r\n\r\nB AG;;"A\nB";;\r\n');
+  a.equal(r.length, 3);
+  const m = R.mapCsv(r, 'amplemarket');
+  a.equal(m.rows[0].name, 'Müller; Söhne');
+  a.equal(m.rows[0].domain, 'mueller.de');
+  a.equal(m.rows[0].contact, 'Eva Lang');
+  a.equal(m.rows[0].title, 'IT "Lead"');
+  a.equal(m.rows[0].src, 'amplemarket');
+});
+test('CSV englisch, Mail als Domain, fehlende Spalten', () => {
+  const m = R.mapCsv(R.parseCsv('Account Name,Partner,Email\nAcme,OpenText,x@acme.com'), 'crossbeam');
+  a.deepEqual([m.rows[0].name, m.rows[0].domain, m.rows[0].partners], ['Acme', 'acme.com', ['OpenText']]);
+  a.throws(() => R.mapCsv(R.parseCsv('foo,bar\n1,2'), 'csv'), /Firma/);
+  a.throws(() => R.mapCsv(R.parseCsv(''), 'csv'), /leer/);
+});
+test('Crossbeam: bekannte Formen, unbekannte Form meldet sich', () => {
+  const r = R.mapCrossbeam({data: [{account_name: 'A', domain: 'a.de', partners: [{name: 'OpenText'}]}], pagination: {}});
+  a.deepEqual([r[0].name, r[0].domain, r[0].partners], ['A', 'a.de', ['OpenText']]);
+  a.equal(R.mapCrossbeam({accounts: []}).length, 0);
+  a.throws(() => R.mapCrossbeam({status: 'RetryLater', retry_after_seconds: 5}), /5 Sekunden/);
+  a.throws(() => R.mapCrossbeam({foo: 1}), /Format/);
+  a.throws(() => R.mapCrossbeam({data: [{foo: 1}]}), /Format/);
+});
+test('Kopieren entschärft Formeln', () => a.equal(R.toTsv([['=1+1', 'a\tb']]), "'=1+1\ta b"));
+test('Amplemarket-Listen liefern das Thema', () => {
+  const u = list => R.mergeLeads([{src: 'amplemarket', name: 'A', list}])[0].auto.unit;
+  a.deepEqual(['SAP Cloud ERP', 'E-invoicing', 'Archiving & DMS', 'IAM', 'Neptune Warmcalling', 'Atlassian', 'SAP VIM', 'BPM'].map(u), ['it', 'it', 'it', 'it', 'it', 'it', 'it', 'digital']);
+});
+test('Einschätzung: Kunde schlägt Score, Aufhänger schlägt Stelle', () => {
+  const [l] = R.mergeLeads([{src: 'amplemarket', name: 'A', contact: 'E', title: 'Head of IT', list: 'Neptune', hook: 'Keyuser-Team', date: '2026-12-01'}, {src: 'jobs', name: 'A', signal: 'SAP Consultant'}]);
+  a.equal(R.assess(l, {customer: true}, NOW).level, 'bestand');
+  a.equal(R.assess(l, {deals: 2}, NOW).level, 'bestand');
+  a.deepEqual([R.assess(l, {}, NOW).level, R.assess(l, {}, NOW).next], ['heiss', 'Aufhänger: Keyuser-Team']);
+  const [k] = R.mergeLeads([{src: 'csv', name: 'B'}]);
+  a.deepEqual([R.assess(k, {}, NOW).level, R.assess(k, {}, NOW).next], ['kalt', 'Zuerst den richtigen Ansprechpartner finden.']);
+});
+test('Themen passen zur Ansicht', () => {
+  const [l] = R.mergeLeads([{src: 'jobs', name: 'A', signal: 'KI-Manager SAP', form: 'Fink IT | Global'}]);
+  a.deepEqual([R.topics(l, 'it'), R.topics(l, 'digital')], [['SAP'], ['KI']]);
+});
+test('Aktivitätenfeed: nur frische Reaktionen, stärkste zuerst', () => {
+  a.equal(R.mapActivity({company: 'A', hs_sales_email_last_replied: '2024-01-01T00:00:00Z'}, NOW), null);
+  const act = R.mapActivity({company: 'A', hs_email_domain: 'a.de', firstname: 'Eva', lastname: 'Lang', hs_sales_email_last_replied: '2026-12-17T11:00:00Z', hs_sales_email_last_opened: '2026-12-22T11:00:00Z',
+    hs_analytics_last_url: 'https://blog.fink-its.de/sap-cloud-erp-de/x/?utm=hubspot', recent_conversion_event_name: 'Fink Digital | FORM', recent_conversion_date: '2024-01-01'}, NOW);
+  a.deepEqual([act.date, act.form, act.page], ['2026-12-22', '', 'sap cloud erp de x']);
+  const [l] = R.mergeLeads([act]), s = R.assess(l, {}, NOW);
+  a.equal(l.auto.unit, 'it');
+  a.equal(s.next, 'Eva Lang hat geantwortet (17.12.). Jetzt nachfassen.');
+  a.equal(s.score, 60);
+});
+test('Clay ergänzt Kontakte, ohne Bedarf vorzutäuschen', () => {
+  const [l] = R.mergeLeads([{src: 'csv', name: 'A', domain: 'a.de'}, {src: 'clay', name: 'A', domain: 'a.de', contact: 'B', title: 'Head of AI'}]);
+  a.deepEqual([l.auto.unit, l.people[0].name, R.scoreLead(l, NOW).score], ['offen', 'B', 10]);
+});

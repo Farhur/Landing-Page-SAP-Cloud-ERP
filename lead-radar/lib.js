@@ -1,0 +1,189 @@
+// Reine Logik des Lead-Radars, ohne Browser und Netz. Tests: node --test lead-radar/
+const Radar = (() => {
+  const FREE = new Set('gmail.com googlemail.com gmx.de gmx.net gmx.at gmx.ch web.de t-online.de outlook.com outlook.de hotmail.com hotmail.de yahoo.com yahoo.de icloud.com me.com live.com live.de freenet.de aol.com posteo.de mail.de proton.me protonmail.com'.split(' '));
+  const OWN = new Set(['fink-its.de', 'fink-digital.de', 'fink-digital.com']);
+
+  function normDomain(v) {
+    let s = String(v || '').trim().toLowerCase();
+    if (s.includes('@')) s = s.split('@').pop();
+    s = s.replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#:]/)[0];
+    return /^[a-z0-9äöüß-]+(\.[a-z0-9äöüß-]+)+$/.test(s) && !FREE.has(s) ? s : '';
+  }
+  const LEGAL = /(?<![a-z0-9])(gmbh|ag|se|kg|kgaa|mbh|ohg|gbr|ug|ev|inc|ltd|llc|corp|sa|srl|bv|co|aktiengesellschaft|gesellschaft)(?![a-z0-9])/g;
+  function normName(v) {
+    const s = String(v || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/e\.\s?v\./g, 'ev');
+    const slug = t => t.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+    return slug(s.replace(LEGAL, ' ')) || slug(s);
+  }
+
+  // Ganze Wörter, auch bei Umlauten
+  const word = list => new RegExp('(?<![\\p{L}\\d])(' + list + ')(?![\\p{L}\\d])', 'iu');
+  const IT = [
+    [/(?<![\p{L}\d])sap(?![\p{L}\d])|s\/4|hana/iu, 'SAP'], [word('btp|abap|fiori|neptune'), 'SAP BTP'],
+    [/opentext|xecm|extended ecm|dokumentenmanagement|archivi/i, 'OpenText'], [word('dms|ecm'), 'OpenText'], [word('iam'), 'IAM'], [/e-?rechnung|rechnungsverarbeitung|e-?invoic|invoice management|peppol|zugferd|x-?rechnung/i, 'E-Rechnung'],
+    [word('ams|application management'), 'AMS'], [/atlassian|(?<!\p{L})jira/iu, 'Atlassian']];
+  const DIG = [
+    [word('ki|ai|genai|llm|joule') , 'KI'], [/künstliche intelligenz|artificial intelligence|machine learning/i, 'KI'],
+    [/prozess(manag|optimier|automat)|process (manag|autom|excel)|signavio/i, 'Prozessmanagement'], [word('bpm|rpa'), 'Prozessmanagement'],
+    [/hubspot/i, 'HubSpot'], [word('crm'), 'CRM'], [/marketing/i, 'Marketing'], [/digitalisierung|digital transformation|digitale transformation/i, 'Digitalisierung']];
+  const hits = (rules, t) => rules.filter(r => r[0].test(t)).map(r => r[1]);
+
+  // Reaktionen aus dem HubSpot-Aktivitätenfeed, stärkste zuerst: [Art, Punkte, Satz]
+  const REACT = [['antwort', 25, 'hat geantwortet'], ['formular', 25, 'hat ein Formular ausgefüllt'], ['klick', 15, 'hat einen Link geklickt'], ['besuch', 10, 'war auf der Website'], ['geoeffnet', 5, 'hat eine E-Mail geöffnet']];
+  function mapActivity(p, now = new Date()) {
+    const at = {antwort: [p.hs_sales_email_last_replied], formular: [p.recent_conversion_date], klick: [p.hs_email_last_click_date, p.hs_sales_email_last_clicked],
+      besuch: [p.hs_analytics_last_visit_timestamp], geoeffnet: [p.hs_email_last_open_date, p.hs_sales_email_last_opened]};
+    const events = REACT.map(([kind]) => ({kind, date: at[kind].filter(Boolean).sort().pop() || ''})).filter(e => e.date && now - new Date(e.date) < 31 * 864e5);
+    if (!events.length) return null;
+    let path = ''; try { path = decodeURIComponent(new URL(p.hs_analytics_last_url).pathname).replace(/[-_/]+/g, ' ').trim(); } catch {}
+    return {src: 'feed', name: p.company || '', domain: normDomain(p.hs_email_domain), contact: [p.firstname, p.lastname].filter(Boolean).join(' '), title: p.jobtitle, email: p.email, phone: p.phone,
+      events, date: events.map(e => e.date).sort().pop().slice(0, 10), page: path,
+      form: events.some(e => e.kind === 'formular') ? p.recent_conversion_event_name : ''};
+  }
+  const strongest = l => l.items.flatMap(i => (i.events || []).map(e => ({...e, who: i.contact}))).sort((a, b) => REACT.findIndex(r => r[0] === a.kind) - REACT.findIndex(r => r[0] === b.kind) || b.date.localeCompare(a.date))[0];
+  const deDate = d => new Date(d).toLocaleDateString('de-DE', {day: 'numeric', month: 'numeric'});
+
+  function classify(items) {
+    const it = new Set(), dig = new Set();
+    for (const i of items) {
+      if (i.src === 'clay') continue; // nur Kontaktdaten, kein Bedarfssignal
+      const form = String(i.form || '');
+      if (/fink[\s-]?digital/i.test(form)) dig.add('Formular FINK Digital');
+      else if (/fink[\s-]?it|(?<!\p{L})fits(?!\p{L})/iu.test(form)) it.add('Formular FINK IT');
+      // Vor dem letzten ": " steht der Seitentitel; nur der Formularname zählt als Thema.
+      const text = [form.split(': ').pop(), i.list, i.signal, i.title, i.topics, i.page].filter(Boolean).join(' \n ');
+      hits(IT, text).forEach(x => it.add(x)); hits(DIG, text).forEach(x => dig.add(x));
+    }
+    return {unit: it.size && dig.size ? 'beide' : it.size ? 'it' : dig.size ? 'digital' : 'offen', it: [...it], digital: [...dig]};
+  }
+
+  function mergeLeads(raw) {
+    const groups = [], byDomain = new Map(), byName = new Map(), rest = [];
+    const uniq = xs => [...new Set(xs.filter(Boolean))];
+    const add = item => { const g = []; groups.push(g); g.push(item); return g; };
+    for (const r of raw) {
+      const d = normDomain(r.domain), n = normName(r.name);
+      if (OWN.has(d) || (!d && !n)) continue;
+      const item = {...r, domain: d, _n: n};
+      if (!d) { rest.push(item); continue; }
+      if (byDomain.has(d)) byDomain.get(d).push(item); else byDomain.set(d, add(item));
+      if (n) { if (!byName.has(n)) byName.set(n, new Set()); byName.get(n).add(byDomain.get(d)); }
+    }
+    // Ohne Domain nur dann zuordnen, wenn der Name eindeutig ist
+    for (const item of rest) {
+      const c = byName.get(item._n);
+      if (c && c.size === 1) [...c][0].push(item);
+      else {
+        const k = 'solo:' + item._n;
+        if (byDomain.has(k)) byDomain.get(k).push(item); else byDomain.set(k, add(item));
+      }
+    }
+    return groups.map(items => {
+      const domain = items.map(i => i.domain).find(Boolean) || '';
+      const pick = f => items.map(i => i[f]).find(Boolean) || '';
+      const people = [], seen = new Set();
+      for (const i of items) if (i.contact && !seen.has(i.contact)) { seen.add(i.contact); people.push({name: i.contact, title: i.title || '', email: i.email || '', phone: i.phone || ''}); }
+      people.sort((x, y) => BOSS.test(y.title) - BOSS.test(x.title));
+      return {
+        key: domain || 'n-' + items[0]._n, keys: uniq([domain, ...items.map(i => i._n && 'n-' + i._n)]),
+        name: (items.find(i => i.src === 'hubspot') || {}).name || pick('name') || domain, domain, items, people,
+        sources: ORDER.filter(s => items.some(i => i.src === s)), hook: pick('hook'), question: pick('question'), partners: uniq(items.flatMap(i => i.partners || [])),
+        date: items.map(i => i.date).filter(d => d && !isNaN(new Date(d))).sort().pop() || '',
+        stage: items.some(i => i.stage === 'qualified') ? 'qualified' : pick('stage'), auto: classify(items)};
+    });
+  }
+  const ORDER = ['hubspot', 'feed', 'amplemarket', 'crossbeam', 'jobs', 'apollo', 'clay', 'csv'];
+  const BOSS = new RegExp('geschäftsführ|vorstand|inhaber|chief|director|leiter|leitung|' + word('ceo|cfo|cio|cto|cdo|coo|head|vp').source, 'iu');
+
+  function scoreLead(l, now = new Date()) {
+    const why = [], add = (t, p) => why.push([t, p]);
+    if (l.partners.length || l.sources.includes('crossbeam')) add('Kunde oder Kontakt eines Partners', 30);
+    if (l.stage === 'qualified') add('In HubSpot qualifiziert', 25); else if (l.stage) add('Schon im Gespräch', 20);
+    const act = strongest(l); if (act) { const r = REACT.find(x => x[0] === act.kind); add('Kontakt ' + r[2], r[1]); }
+    if (l.hook) add('Konkreter Aufhänger vorhanden', 20);
+    if (l.sources.includes('jobs')) add('Stellt gerade ein', 20);
+    const days = l.date ? (now - new Date(l.date)) / 864e5 : Infinity;
+    if (days <= 30) add('Signal jünger als 30 Tage', 20); else if (days <= 90) add('Signal jünger als 90 Tage', 12); else if (days <= 180) add('Signal jünger als 180 Tage', 5);
+    if (l.auto.unit !== 'offen') add('Passendes Thema', 15);
+    if (l.people.some(p => BOSS.test(p.title))) add('Entscheider bekannt', 10);
+    if (l.sources.filter(s => s !== 'clay').length > 1) add('In mehreren Quellen', 10);
+    return {score: Math.min(100, why.reduce((n, w) => n + w[1], 0)), why};
+  }
+
+  // Einschätzung: Stufe aus dem Score, Empfehlung aus dem stärksten Signal. crm = {customer, deals} aus HubSpot
+  function assess(l, crm = {}, now) {
+    const {score, why} = scoreLead(l, now), job = l.items.find(i => i.src === 'jobs' && i.signal);
+    const level = crm.customer || crm.deals ? 'bestand' : score >= 55 ? 'heiss' : score >= 35 ? 'warm' : 'kalt';
+    const act = strongest(l), strong = act && ['antwort', 'formular', 'klick'].includes(act.kind);
+    const next = crm.customer ? 'Bestandskunde. Erst mit dem Kontoinhaber abstimmen.'
+      : crm.deals ? 'Offener Deal läuft. Beim zuständigen Kollegen andocken.'
+      : strong ? `${act.who || 'Ein Kontakt'} ${REACT.find(r => r[0] === act.kind)[2]} (${deDate(act.date)}). Jetzt nachfassen.`
+      : l.hook ? 'Aufhänger: ' + l.hook
+      : l.partners.length ? `Über ${l.partners[0]} vorstellen lassen.`
+      : job ? `Sucht „${job.signal}“. Kapazitätslücke ansprechen.`
+      : l.stage === 'qualified' ? 'Bereits qualifiziert. Stand klären und Termin sichern.'
+      : l.stage ? 'Schon im Gespräch. Dranbleiben.'
+      : !l.people.length ? 'Zuerst den richtigen Ansprechpartner finden.'
+      : l.auto.unit === 'offen' ? 'Bedarf unklar. Erst Thema klären.' : 'Thema passt. Bedarf in der Erstansprache prüfen.';
+    return {score, why, level, next};
+  }
+  // Themen ohne den Formular-Hinweis, passend zur Ansicht
+  const topics = (l, unit) => [...(unit === 'digital' ? [] : l.auto.it), ...(unit === 'it' ? [] : l.auto.digital)].filter(t => !t.startsWith('Formular'));
+
+  function parseCsv(text) {
+    text = String(text).replace(/^\uFEFF/, '');
+    const head = text.split(/\r?\n/, 1)[0], sep = [';', '\t', ','].sort((x, y) => head.split(y).length - head.split(x).length)[0];
+    const rows = []; let row = [], cell = '', q = false;
+    const end = () => { row.push(cell.trim()); cell = ''; };
+    const line = () => { end(); if (row.some(Boolean)) rows.push(row); row = []; };
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else if (c === '"' && !cell.trim()) { q = true; cell = ''; }
+      else if (c === sep) end();
+      else if (c === '\n') line();
+      else if (c !== '\r') cell += c;
+    }
+    line();
+    return rows;
+  }
+  const COLS = {
+    name: /^(firma|firmenname|unternehmen|unternehmensname|company( name)?|account( name)?|organi[sz]ation|record name)$/i,
+    domain: /^(domain|website|webseite|company (domain|website|url)|account (domain|website)|url|homepage)$/i,
+    mail: /^(e-?mail(-?adresse| address)?|work email)$/i, first: /^(vorname|first name|firstname)$/i, last: /^(nachname|last name|lastname)$/i,
+    contact: /^(name|kontakt|ansprechpartner|contact( name)?|full name|person)$/i, title: /^(position|titel|title|job ?title|funktion|rolle|jobbezeichnung)$/i,
+    partner: /^(partner( name)?s?|partner organi[sz]ation)$/i, signal: /^(thema|interesse|notiz|notizen|signal|topic|notes?)$/i, date: /^(datum|date|overlap (time|date)|created( at)?)$/i};
+  function mapCsv(rows, src) {
+    if (!rows.length) throw new Error('Die Datei ist leer.');
+    const head = rows[0].map(h => h.replace(/[_\s]+/g, ' ').trim()), at = {};
+    for (const k in COLS) at[k] = head.findIndex(h => COLS[k].test(h));
+    // Nur "Name" ohne eigene Firmenspalte: dann ist es die Firma
+    if (at.name < 0 && at.domain < 0 && at.mail < 0 && at.contact < 0 || at.name < 0 && at.domain < 0 && at.mail < 0 && !/^name$/i.test(head[at.contact]))
+      throw new Error('Keine Spalte für die Firma gefunden. Erkannt werden zum Beispiel „Firma“, „Company“, „Domain“ oder „E-Mail“.');
+    if (at.name < 0 && at.first < 0 && at.last < 0 && at.contact >= 0 && /^name$/i.test(head[at.contact]) && at.mail < 0) { at.name = at.contact; at.contact = -1; }
+    const out = rows.slice(1).map(r => {
+      const v = k => at[k] < 0 ? '' : (r[at[k]] || '').slice(0, 300);
+      const iso = v('date').replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4}).*/, (_, d, m, y) => `${y}-${m.padStart(2, 0)}-${d.padStart(2, 0)}`).slice(0, 10);
+      return {src, name: v('name'), domain: normDomain(v('domain')) || normDomain(v('mail')), contact: [v('first'), v('last')].filter(Boolean).join(' ') || v('contact'),
+        title: v('title'), signal: v('signal'), date: /^\d{4}-\d\d-\d\d$/.test(iso) ? iso : '', partners: v('partner') ? v('partner').split(/[;,]/).map(s => s.trim()).filter(Boolean) : []};
+    }).filter(r => r.name || r.domain);
+    return {rows: out, skipped: rows.length - 1 - out.length};
+  }
+
+  function mapCrossbeam(p) {
+    if (p && p.retry_after_seconds) throw new Error(`Crossbeam rechnet noch. Bitte in ${Number(p.retry_after_seconds)} Sekunden erneut laden.`);
+    const list = Array.isArray(p) ? p : p && ['data', 'accounts', 'results', 'records', 'items'].map(k => p[k]).find(Array.isArray);
+    const bad = () => new Error('Crossbeam antwortet in einem unbekannten Format. Bitte den CSV-Export nutzen.');
+    if (!list) throw bad();
+    const str = (o, ks) => ks.map(k => o[k]).find(v => typeof v === 'string' && v) || '';
+    const out = list.map(o => ({src: 'crossbeam', name: str(o, ['account_name', 'record_name', 'company_name', 'name']), domain: normDomain(str(o, ['account_domain', 'domain', 'record_domain', 'website'])),
+      partners: (Array.isArray(o.partners) ? o.partners : []).map(x => typeof x === 'string' ? x : str(x || {}, ['name', 'partner_name'])).filter(Boolean),
+      date: str(o, ['overlap_time', 'last_partner_customer_date']).slice(0, 10)})).filter(r => r.name || r.domain);
+    if (list.length && !out.length) throw bad();
+    return out;
+  }
+  const toTsv = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[\t\r\n]+/g, ' ').replace(/^(?=[=+\-@])/, "'")).join('\t')).join('\n');
+  return {normDomain, normName, classify, mergeLeads, scoreLead, assess, topics, mapActivity, parseCsv, mapCsv, mapCrossbeam, toTsv};
+})();
+if (typeof module !== 'undefined') module.exports = Radar;

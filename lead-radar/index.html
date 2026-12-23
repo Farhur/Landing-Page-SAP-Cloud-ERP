@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Lead-Radar</title>
+<meta name="claude:search" content="Vertriebs-Cockpit, das Leads aus HubSpot, Amplemarket, Crossbeam, Stellenanzeigen und CSV-Dateien zu einer Liste pro Firma zusammenführt. Zwei Bereiche, FINK IT und FINK Digital, zeigen Unternehmen, Kontakt, Thema und Einschätzung. Man ordnet Leads zu, setzt einen Status, notiert und legt Firmen nach Freigabe im CRM an. Auch: Leadliste, Lead-Scoring, Sales-Dashboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f2f4f5);--mute:light-dark(#56606a,#a9b3bc);--line:light-dark(#d5dade,#333c45);--soft:light-dark(#f1f3f4,#1b2127);--hot:#ffd84a;--err:light-dark(#a3261a,#ff9d8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+main,header{max-width:1280px;margin:auto;padding:24px max(16px,3vw)}
+header{padding-bottom:0}h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 6px}
+p{margin:0}.mute,small{color:var(--mute);font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr);gap:8px;margin:22px 0 0}
+nav a{display:block;padding:16px clamp(12px,2vw,24px);background:var(--soft);color:inherit;text-decoration:none;border-radius:8px}
+nav a[aria-current]{background:var(--hot);color:#101418}nav a[aria-current] small{color:#3d3a24}
+nav b{display:block;font-size:clamp(17px,2.4vw,24px);line-height:1.2}nav strong{display:block;font-size:clamp(34px,6vw,60px);line-height:1.1;font-variant-numeric:tabular-nums}
+nav small{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.bar input{flex:1 1 220px}.bar select{flex:0 1 auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:start;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word}
+th:nth-child(1){width:23%}th:nth-child(2){width:21%}th:nth-child(3){width:19%}
+td b{display:block}td small{display:block}
+.lvl{display:inline-block;border-radius:4px;padding:1px 9px;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.heiss{background:var(--hot);color:#101418;border-color:var(--hot)}.warm{border-color:var(--ink)}.bestand{background:var(--soft)}
+.more{min-height:44px;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;background:none;font-size:14px}
+.det td{background:var(--soft);padding:18px 14px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.cols h3{font-size:15px;margin:0 0 6px}.cols ul{margin:0;padding:0;list-style:none;font-size:14px}.cols li{padding:3px 0}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:10px}label select,label textarea{display:block;width:100%;margin-top:4px;font-weight:400;font-size:16px}
+.pts{float:right;font-variant-numeric:tabular-nums}
+#sources{margin:40px 0 0;border-top:2px solid var(--ink);padding-top:18px}h2{font-size:24px;margin:0 0 4px}
+.src{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.src div:last-child{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.src b,.src small{display:block}
+.err{color:var(--err)}.empty{padding:36px 0;text-align:center}
+dialog{color:var(--ink);background:var(--bg);border:1px solid var(--ink);border-radius:10px;padding:24px;width:min(520px,92vw)}dialog::backdrop{background:#0009}
+dialog dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:16px 0}dt{color:var(--mute)}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.act{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:flex;gap:14px;align-items:center;max-width:92vw;z-index:5}
+#toast[hidden]{display:none}#toast button{background:none;border:0;color:inherit;text-decoration:underline;padding:0}
+a{color:inherit;text-underline-offset:3px}
+@media(max-width:640px){.bar select{flex:1 1 44%}nav{grid-template-columns:1fr 1fr}nav a:last-child{grid-column:1/-1;padding-block:10px}nav a:last-child strong{font-size:24px}
+thead{display:none}table,tbody{display:block}tr{display:block;border-bottom:1px solid var(--line);padding:12px 0}td{display:block;border:0;padding:3px 0}td[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}
+.det{padding:0}.det td{padding:14px}.src{grid-template-columns:1fr}.src div:last-child{justify-content:flex-start}}
+</style></head><body>
+<header><h1>Lead-Radar</h1><p class="mute" id="state" role="status">Quellen werden geladen …</p>
+<nav id="tabs" aria-label="Bereich"></nav></header>
+<main>
+<div class="bar"><input id="q" type="search" placeholder="Firma, Kontakt oder Thema suchen" aria-label="Suchen">
+<select id="view" aria-label="Auswahl"><option value="neu">Neugeschäft</option><option value="bestand">Kunden und offene Deals</option><option value="raus">Aussortiert</option><option value="alle">Alle</option></select>
+<select id="level" aria-label="Einschätzung"><option value="">Jede Einschätzung</option><option value="heiss">Heiß</option><option value="warm">Warm</option><option value="kalt">Beobachten</option></select>
+<select id="sort" aria-label="Sortierung"><option value="score">Höchster Score zuerst</option><option value="date">Neuestes Signal zuerst</option></select>
+<button id="copy">Liste kopieren</button></div>
+<table><thead><tr><th>Unternehmen</th><th>Kontakt</th><th>Thema</th><th>Einschätzung</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="empty" id="empty" hidden></div><p style="text-align:center;padding-top:16px"><button id="next" hidden>Weitere anzeigen</button></p>
+<section id="sources"><h2>Quellen</h2><p class="mute">HubSpot und Amplemarket laden beim Öffnen. Crossbeam und Stellenanzeigen verbrauchen Kontingent und laden deshalb nur auf Klick. Clay sucht fehlende Ansprechpartner direkt in den Details einer Firma.</p>
+<div id="srcs"></div>
+<div class="src"><div><b>CSV-Datei</b><small id="csvinfo">Export aus Crossbeam, Apollo, Messeliste oder jede andere Liste mit einer Firmenspalte. Kontakte aus der Datei werden in dieser Seite gespeichert und sind für alle sichtbar, denen du sie freigibst.</small></div>
+<div><select id="csvsrc" aria-label="Herkunft der Datei"><option value="crossbeam">Crossbeam</option><option value="apollo">Apollo</option><option value="amplemarket">Amplemarket</option><option value="csv">Andere Liste</option></select><button id="csvbtn">Datei wählen</button><input id="file" type="file" accept=".csv,.tsv,.txt" hidden></div></div>
+<div id="imports"></div></section>
+</main>
+<dialog id="dlg" aria-labelledby="dlgh"><h2 id="dlgh">Firma in HubSpot anlegen?</h2><dl id="dlgd"></dl><p class="mute">Du wirst als zuständige Person eingetragen. Vorher prüft die Seite, ob es die Firma schon gibt.</p><p class="err" id="dlge" role="alert"></p><div class="act" style="margin-top:16px"><button id="no">Abbrechen</button><button id="yes" class="go">In HubSpot anlegen</button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button>Rückgängig</button></div>
+<script src="lib.js"></script><script src="app.js"></script>
+</body></html>
