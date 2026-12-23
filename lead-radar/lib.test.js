@@ -173,3 +173,30 @@ test('Clay-Prüfung: Fund, kein Fund, unbekannt; ohne neue Firma oder Quelle', (
   a.deepEqual([ls[0].sources, ls[0].people, ls[0].auto.unit, R.size(ls[0]).staff], [['csv'], [], 'offen', '1.001 bis 5.000']);
   a.throws(() => R.mapCheck({}, []), /Format/);
 });
+test('Profil: Entscheider und Nutzer getrennt, IT-Nähe zuerst, ohne Doppelte', () => {
+  const c = (name, t, d = 'a.de', url = name) => ({name, latest_experience_title: t, companyIdentifier: d, url});
+  const p = R.people({contacts: [c('A', 'CEO'), c('B', 'Head of ERP / SAP Department'), c('B2', 'Head of ERP / SAP Department', 'a.de', 'B'), c('C', 'SAP-Projektleiter'), c('D', 'Teamleitung Arbeitsvorbereitung (PP/DS)'), c('E', 'IT-Leiter'), c('X', 'CIO', 'b.de'), c('F', 'SAP SD Consultant'), c('G', 'Headhunter')]}, 'a.de');
+  a.deepEqual([p.boss.map(x => x.name), p.user.map(x => x.name)], [['B', 'E', 'A'], ['C', 'D', 'F', 'G']]);
+  a.throws(() => R.people({}, 'a.de'), /Format/);
+  a.equal(R.firm({companies: {'a.de': {description: 'Macht Riemen.\n\nDisclaimer:\nx'}}}, 'a.de').text, 'Macht Riemen.');
+  a.equal(R.firm({companies: {}}, 'a.de'), null);
+});
+test('Stellen: passende zuerst, je Bereich', () => {
+  const j = R.jobs({nextCursor: 'x', job_openings: ['Produktionsplaner', 'Manager ERP SAP Basis', 'CRM Manager'].map(title => ({title, url: 'https://a.de', first_seen_at: '2026-12-05T1'}))});
+  a.deepEqual([j.count, j.more, j.jobs.at(-1).title], [3, true, 'Produktionsplaner']);
+  a.equal(R.jobsFor(j.jobs, 'it')[0].title, 'Manager ERP SAP Basis'); a.equal(R.jobsFor(j.jobs, 'digital')[0].title, 'CRM Manager');
+  a.deepEqual(R.jobsFor(undefined, 'offen'), []);
+});
+test('Dienstleister nur mit Quelle aus den Suchtreffern', () => {
+  const w = (d, s = [{url: 'https://www.c.de/ref/opti/'}, {url: 'https://b.de/x'}]) => R.readWeb('Hier:\n```json\n' + JSON.stringify({geschaeft: 'Baut Riemen.', dienstleister: d}) + '\n```', s);
+  const r = w([{name: 'Alt', jahr: '2014', url: 'https://b.de/x?utm=1'}, {name: 'Erfunden', url: 'https://c.de'}, {name: 'Neu', leistung: 'Einführung', jahr: 2025, url: 'http://c.de/ref/opti'}, {url: 'https://b.de/x'}]);
+  a.deepEqual([r.business, r.provider.map(d => [d.name, d.year, d.link]), r.dropped], ['Baut Riemen.', [['Neu', '2025', 'https://www.c.de/ref/opti/'], ['Alt', '2014', 'https://b.de/x']], 1]);
+  a.deepEqual(w([{name: 'Z', url: 'javascript:alert(1)'}], [{url: 'javascript:alert(1)'}]).provider, []);
+  a.deepEqual(w(null).provider, []); a.throws(() => R.readWeb('Nichts gefunden', []), /unvollständig/);
+});
+test('Profil belegt SAP-Einsatz über Stelle und Referenz', () => {
+  const l = R.mergeLeads([{src: 'csv', name: 'A', domain: 'a.de'}])[0], e = p => { const r = R.erp({...l, profile: p}); return [r.cls, r.note]; };
+  a.deepEqual(e({jobs: [{title: 'Gärtner'}, {title: 'Manager ERP SAP Basis'}]}), ['sap', 'Stelle: Manager ERP SAP Basis']);
+  a.deepEqual(e({provider: [{name: 'Consilio', what: 'Einführung SAP', year: '2014'}]}), ['sap', 'Referenz von Consilio, 2014']);
+  a.equal(e({jobs: [], provider: []})[0], '');
+});
