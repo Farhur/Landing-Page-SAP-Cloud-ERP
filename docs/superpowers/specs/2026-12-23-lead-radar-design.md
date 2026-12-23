@@ -24,7 +24,9 @@
 - Hirebase berechnet eine Einheit pro Treffer; Abruf nur per Klick, Ergebnis wird gespeichert.
 
 - Clay: Der Plan erlaubt nur die Personensuche pro Firma. Clay ergänzt deshalb fehlende Ansprechpartner auf Klick und zählt nicht als Bedarfssignal.
-- Apollo: Connector getrennt; vorerst CSV-Import mit Herkunft „Apollo“.
+- Apollo: Kostenloser Plan. Personensuche ohne Credits, Nachnamen gekürzt, ohne Domain; Stellenfilter gesperrt. Kundenabgleich dieser Leads läuft deshalb über den Firmennamen.
 - HubSpot-Aktivitätenfeed: kein eigener Endpunkt; nachgebildet über Kontakte mit Antwort, Formular, Klick, Besuch oder Öffnung in 30 Tagen. Kaufsignale brauchen das Recht `buyer_intent.read`.
 
 **Ergänzung vom 23.12.2026:** Die Seite wird angepinnt. Je Einheit eine Tabelle mit den Spalten Unternehmen, Kontakt, Thema, Einschätzung. Die Einschätzung ist regelbasiert: Stufe aus dem Score (heiß ab 55, warm ab 35), Empfehlung aus dem stärksten Signal.
+
+**Lösungsgruppen:** Jeder Bereich ist nach dem Portfolio gegliedert (`IT` und `DIG` in `lib.js`). Eine Firma steht je Bereich unter der Lösung mit den meisten Signalen, weitere Themen stehen darunter. Handauswahl gewinnt. „SAP allgemein“ gilt nur ohne konkretere Lösung.

@@ -92,7 +92,7 @@ test('Einschätzung: Kunde schlägt Score, Aufhänger schlägt Stelle', () => {
 });
 test('Themen passen zur Ansicht', () => {
   const [l] = R.mergeLeads([{src: 'jobs', name: 'A', signal: 'KI-Manager SAP', form: 'Fink IT | Global'}]);
-  a.deepEqual([R.topics(l, 'it'), R.topics(l, 'digital')], [['SAP'], ['KI']]);
+  a.deepEqual([R.topics(l, 'it'), R.topics(l, 'digital')], [['SAP allgemein'], ['KI & Automatisierung']]);
 });
 test('Aktivitätenfeed: nur frische Reaktionen, stärkste zuerst', () => {
   a.equal(R.mapActivity({company: 'A', hs_sales_email_last_replied: '2024-01-01T00:00:00Z'}, NOW), null);
@@ -107,4 +107,25 @@ test('Aktivitätenfeed: nur frische Reaktionen, stärkste zuerst', () => {
 test('Clay ergänzt Kontakte, ohne Bedarf vorzutäuschen', () => {
   const [l] = R.mergeLeads([{src: 'csv', name: 'A', domain: 'a.de'}, {src: 'clay', name: 'A', domain: 'a.de', contact: 'B', title: 'Head of AI'}]);
   a.deepEqual([l.auto.unit, l.people[0].name, R.scoreLead(l, NOW).score], ['offen', 'B', 10]);
+});
+test('Lösungen: stärkste zuerst, SAP allgemein nur als Rest, Handauswahl gewinnt', () => {
+  const lead = (...signals) => R.mergeLeads(signals.map(signal => ({src: 'csv', name: 'A', signal})))[0];
+  a.equal(R.solution(lead('SAP Consultant'), 'it'), 'SAP allgemein');
+  a.equal(R.solution(lead('SAP VIM', 'SAP Archivierung', 'S/4HANA'), 'it'), 'OpenText & Dokumentenmanagement');
+  a.deepEqual(R.topics(lead('SAP S/4HANA', 'SAP BTP'), 'it'), ['SAP Cloud ERP & S/4HANA', 'SAP BTP, Apps & Portale']);
+  a.equal(R.solution(lead('HubSpot'), 'it'), R.OPEN);
+  a.equal(R.solution(lead('HubSpot'), 'digital'), 'HubSpot & CRM');
+  a.equal(R.solution(lead('HubSpot'), 'digital', 'Prozessmanagement'), 'Prozessmanagement');
+  a.equal(R.solution(lead('HubSpot'), 'digital', 'Identity & Access'), 'HubSpot & CRM');
+  a.equal(R.solution(lead('Head of ERP'), 'it'), 'SAP Cloud ERP & S/4HANA');
+  a.equal(R.solution(lead('x'), 'offen'), R.OPEN);
+  const list = l => R.solution(R.mergeLeads([{src: 'amplemarket', name: 'A', list: l}])[0], l === 'BPM' ? 'digital' : 'it');
+  a.deepEqual(['SAP Cloud ERP', 'E-invoicing', 'Archiving & DMS', 'IAM', 'Neptune Warmcalling', 'Atlassian', 'SAP VIM', 'BPM'].map(list),
+    ['SAP Cloud ERP & S/4HANA', 'E-Rechnung & Compliance', 'OpenText & Dokumentenmanagement', 'Identity & Access', 'SAP BTP, Apps & Portale', 'Atlassian & Lizenzen', 'OpenText & Dokumentenmanagement', 'Prozessmanagement']);
+});
+test('Apollo', () => {
+  const r = R.mapApollo({people: [{first_name: 'Eva', last_name_obfuscated: 'L.', title: 'Chief Digital Officer', organization: {name: 'A GmbH & Co. KG'}}, {first_name: 'X'}]});
+  a.deepEqual([r.length, r[0].contact, R.mergeLeads(r)[0].auto.unit], [1, 'Eva L.', 'digital']);
+  a.throws(() => R.mapApollo({}), /Format/);
+  a.equal(R.mergeLeads([{src: 'apollo', name: 'Fink IT-Solutions GmbH'}]).length, 0);
 });

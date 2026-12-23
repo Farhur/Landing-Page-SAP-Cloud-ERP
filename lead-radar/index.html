@@ -24,10 +24,11 @@ nav small{display:block}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.bar input{flex:1 1 220px}.bar select{flex:0 1 auto}
 table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:start;font-size:14px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink)}
 td{padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:break-word}
-th:nth-child(1){width:23%}th:nth-child(2){width:21%}th:nth-child(3){width:19%}
+thead th:nth-child(1){width:23%}th:nth-child(2){width:21%}th:nth-child(3){width:19%}
 td b{display:block}td small{display:block}
 .lvl{display:inline-block;border-radius:4px;padding:1px 9px;font-weight:700;font-size:14px;border:1px solid var(--line)}
 .heiss{background:var(--hot);color:#101418;border-color:var(--hot)}.warm{border-color:var(--ink)}.bestand{background:var(--soft)}
+.grp th{padding:30px 10px 10px;border-bottom:2px solid var(--ink);color:var(--ink)}.grp h2{display:inline;margin-right:12px;font-size:22px}.grp span{color:var(--mute);font-weight:400}.grp-more td{text-align:center}
 .more{min-height:44px;border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px;background:none;font-size:14px}
 .det td{background:var(--soft);padding:18px 14px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
 .cols h3{font-size:15px;margin:0 0 6px}.cols ul{margin:0;padding:0;list-style:none;font-size:14px}.cols li{padding:3px 0}
@@ -46,6 +47,7 @@ dialog dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;mar
 a{color:inherit;text-underline-offset:3px}
 @media(max-width:640px){.bar select{flex:1 1 44%}nav{grid-template-columns:1fr 1fr}nav a:last-child{grid-column:1/-1;padding-block:10px}nav a:last-child strong{font-size:24px}
 thead{display:none}table,tbody{display:block}tr{display:block;border-bottom:1px solid var(--line);padding:12px 0}td{display:block;border:0;padding:3px 0}td[data-l]::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}
+.grp{padding:0}.grp th{display:block;width:auto!important;padding:22px 0 8px}.grp h2{display:block;margin:0}
 .det{padding:0}.det td{padding:14px}.src{grid-template-columns:1fr}.src div:last-child{justify-content:flex-start}}
 </style></head><body>
 <header><h1>Lead-Radar</h1><p class="mute" id="state" role="status">Quellen werden geladen …</p>
@@ -53,14 +55,15 @@ thead{display:none}table,tbody{display:block}tr{display:block;border-bottom:1px 
 <main>
 <div class="bar"><input id="q" type="search" placeholder="Firma, Kontakt oder Thema suchen" aria-label="Suchen">
 <select id="view" aria-label="Auswahl"><option value="neu">Neugeschäft</option><option value="bestand">Kunden und offene Deals</option><option value="raus">Aussortiert</option><option value="alle">Alle</option></select>
+<select id="sol" aria-label="Lösung"><option value="">Alle Lösungen</option></select>
 <select id="level" aria-label="Einschätzung"><option value="">Jede Einschätzung</option><option value="heiss">Heiß</option><option value="warm">Warm</option><option value="kalt">Beobachten</option></select>
 <select id="sort" aria-label="Sortierung"><option value="score">Höchster Score zuerst</option><option value="date">Neuestes Signal zuerst</option></select>
 <button id="copy">Liste kopieren</button></div>
 <table><thead><tr><th>Unternehmen</th><th>Kontakt</th><th>Thema</th><th>Einschätzung</th></tr></thead><tbody id="rows"></tbody></table>
-<div class="empty" id="empty" hidden></div><p style="text-align:center;padding-top:16px"><button id="next" hidden>Weitere anzeigen</button></p>
-<section id="sources"><h2>Quellen</h2><p class="mute">HubSpot und Amplemarket laden beim Öffnen. Crossbeam und Stellenanzeigen verbrauchen Kontingent und laden deshalb nur auf Klick. Clay sucht fehlende Ansprechpartner direkt in den Details einer Firma.</p>
+<div class="empty" id="empty" hidden></div>
+<section id="sources"><h2>Quellen</h2><p class="mute">HubSpot und Amplemarket laden beim Öffnen. Crossbeam, Apollo und Stellenanzeigen laden nur auf Klick. Clay sucht fehlende Ansprechpartner direkt in den Details einer Firma.</p>
 <div id="srcs"></div>
-<div class="src"><div><b>CSV-Datei</b><small id="csvinfo">Export aus Crossbeam, Apollo, Messeliste oder jede andere Liste mit einer Firmenspalte. Kontakte aus der Datei werden in dieser Seite gespeichert und sind für alle sichtbar, denen du sie freigibst.</small></div>
+<div class="src"><div><b>CSV-Datei</b><small id="csvinfo">Export aus Crossbeam, Messeliste oder jede andere Liste mit einer Firmenspalte. Kontakte aus der Datei werden in dieser Seite gespeichert und sind für alle sichtbar, denen du sie freigibst.</small></div>
 <div><select id="csvsrc" aria-label="Herkunft der Datei"><option value="crossbeam">Crossbeam</option><option value="apollo">Apollo</option><option value="amplemarket">Amplemarket</option><option value="csv">Andere Liste</option></select><button id="csvbtn">Datei wählen</button><input id="file" type="file" accept=".csv,.tsv,.txt" hidden></div></div>
 <div id="imports"></div></section>
 </main>

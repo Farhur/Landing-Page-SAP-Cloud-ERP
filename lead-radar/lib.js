@@ -19,15 +19,26 @@ const Radar = (() => {
 
   // Ganze Wörter, auch bei Umlauten
   const word = list => new RegExp('(?<![\\p{L}\\d])(' + list + ')(?![\\p{L}\\d])', 'iu');
+  // Lösungen je Einheit in Portfolio-Reihenfolge. Die Reihenfolge bestimmt auch die Gruppen der Liste.
   const IT = [
-    [/(?<![\p{L}\d])sap(?![\p{L}\d])|s\/4|hana/iu, 'SAP'], [word('btp|abap|fiori|neptune'), 'SAP BTP'],
-    [/opentext|xecm|extended ecm|dokumentenmanagement|archivi/i, 'OpenText'], [word('dms|ecm'), 'OpenText'], [word('iam'), 'IAM'], [/e-?rechnung|rechnungsverarbeitung|e-?invoic|invoice management|peppol|zugferd|x-?rechnung/i, 'E-Rechnung'],
-    [word('ams|application management'), 'AMS'], [/atlassian|(?<!\p{L})jira/iu, 'Atlassian']];
+    ['SAP Cloud ERP & S/4HANA', /cloud erp|erp cloud|s\/4|(?<!\p{L})s4(?!\d)|hana|rise with sap/iu],
+    ['SAP Cloud ERP & S/4HANA', word('erp')],
+    ['SAP BTP, Apps & Portale', word('btp|abap|fiori|neptune|cpi|ui5|integration suite|work zone|build apps')],
+    ['OpenText & Dokumentenmanagement', /opentext|xecm|extended ecm|dokumentenmanagement|archivi|invoice management/i], ['OpenText & Dokumentenmanagement', word('dms|ecm|vim')],
+    ['E-Rechnung & Compliance', /e-?rechnung|rechnungsverarbeitung|e-?invoic|peppol|zugferd|x-?rechnung|document and reporting compliance/i],
+    ['Application Management (AMS)', word('ams|application management')],
+    ['Atlassian & Lizenzen', /atlassian|(?<!\p{L})(jira|confluence)(?!\p{L})|lizenzberatung/iu],
+    ['Identity & Access', word('iam|identity')],
+    ['SAP allgemein', word('sap')]];
   const DIG = [
-    [word('ki|ai|genai|llm|joule') , 'KI'], [/künstliche intelligenz|artificial intelligence|machine learning/i, 'KI'],
-    [/prozess(manag|optimier|automat)|process (manag|autom|excel)|signavio/i, 'Prozessmanagement'], [word('bpm|rpa'), 'Prozessmanagement'],
-    [/hubspot/i, 'HubSpot'], [word('crm'), 'CRM'], [/marketing/i, 'Marketing'], [/digitalisierung|digital transformation|digitale transformation/i, 'Digitalisierung']];
-  const hits = (rules, t) => rules.filter(r => r[0].test(t)).map(r => r[1]);
+    ['KI & Automatisierung', word('ki|ai|genai|llm|joule|rpa')], ['KI & Automatisierung', /künstliche intelligenz|artificial intelligence|machine learning/i],
+    ['Prozessmanagement', /prozess(manag|optimier|automat)|process (manag|autom|excel)|signavio/i], ['Prozessmanagement', word('bpm')],
+    ['HubSpot & CRM', /hubspot/i], ['HubSpot & CRM', word('crm')],
+    ['Digitales Marketing & Vertrieb', /marketing|vertriebsdigital|vertriebsautomat/i],
+    ['Digitalisierung & Förderung', /digitalisierung|digitali[sz]ation|digitale? transformation|fördermittel|förderprogramm|digital officer|(head of|leiter|leitung) digital/i]];
+  const SOLUTIONS = {it: [...new Set(IT.map(r => r[0]))], digital: [...new Set(DIG.map(r => r[0]))]};
+  const OPEN = 'Lösung noch offen';
+  const hits = (rules, t) => [...new Set(rules.filter(r => r[1].test(t)).map(r => r[0]))];
 
   // Reaktionen aus dem HubSpot-Aktivitätenfeed, stärkste zuerst: [Art, Punkte, Satz]
   const REACT = [['antwort', 25, 'hat geantwortet'], ['formular', 25, 'hat ein Formular ausgefüllt'], ['klick', 15, 'hat einen Link geklickt'], ['besuch', 10, 'war auf der Website'], ['geoeffnet', 5, 'hat eine E-Mail geöffnet']];
@@ -45,17 +56,20 @@ const Radar = (() => {
   const deDate = d => new Date(d).toLocaleDateString('de-DE', {day: 'numeric', month: 'numeric'});
 
   function classify(items) {
-    const it = new Set(), dig = new Set();
+    const it = new Map(), dig = new Map(), count = (m, x) => m.set(x, (m.get(x) || 0) + 1);
     for (const i of items) {
       if (i.src === 'clay') continue; // nur Kontaktdaten, kein Bedarfssignal
       const form = String(i.form || '');
-      if (/fink[\s-]?digital/i.test(form)) dig.add('Formular FINK Digital');
-      else if (/fink[\s-]?it|(?<!\p{L})fits(?!\p{L})/iu.test(form)) it.add('Formular FINK IT');
+      if (/fink[\s-]?digital/i.test(form)) count(dig, 'Formular FINK Digital');
+      else if (/fink[\s-]?it|(?<!\p{L})fits(?!\p{L})/iu.test(form)) count(it, 'Formular FINK IT');
       // Vor dem letzten ": " steht der Seitentitel; nur der Formularname zählt als Thema.
       const text = [form.split(': ').pop(), i.list, i.signal, i.title, i.topics, i.page].filter(Boolean).join(' \n ');
-      hits(IT, text).forEach(x => it.add(x)); hits(DIG, text).forEach(x => dig.add(x));
+      hits(IT, text).forEach(x => count(it, x)); hits(DIG, text).forEach(x => count(dig, x));
     }
-    return {unit: it.size && dig.size ? 'beide' : it.size ? 'it' : dig.size ? 'digital' : 'offen', it: [...it], digital: [...dig]};
+    // Häufigste Lösung zuerst, bei Gleichstand Portfolio-Reihenfolge; „SAP allgemein“ nur ohne konkretere Lösung
+    const rank = (m, order) => [...m.keys()].sort((a, b) => m.get(b) - m.get(a) || order.indexOf(a) - order.indexOf(b));
+    const its = rank(it, SOLUTIONS.it), named = its.filter(t => !t.startsWith('Formular') && t !== 'SAP allgemein');
+    return {unit: it.size && dig.size ? 'beide' : it.size ? 'it' : dig.size ? 'digital' : 'offen', it: named.length ? its.filter(t => t !== 'SAP allgemein') : its, digital: rank(dig, SOLUTIONS.digital)};
   }
 
   function mergeLeads(raw) {
@@ -64,7 +78,7 @@ const Radar = (() => {
     const add = item => { const g = []; groups.push(g); g.push(item); return g; };
     for (const r of raw) {
       const d = normDomain(r.domain), n = normName(r.name);
-      if (OWN.has(d) || (!d && !n)) continue;
+      if (OWN.has(d) || /^fink-(it|digital)/.test(n) || (!d && !n)) continue;
       const item = {...r, domain: d, _n: n};
       if (!d) { rest.push(item); continue; }
       if (byDomain.has(d)) byDomain.get(d).push(item); else byDomain.set(d, add(item));
@@ -128,6 +142,13 @@ const Radar = (() => {
       : l.auto.unit === 'offen' ? 'Bedarf unklar. Erst Thema klären.' : 'Thema passt. Bedarf in der Erstansprache prüfen.';
     return {score, why, level, next};
   }
+  // Eine Firma steht je Einheit unter genau einer Lösung: Handauswahl, sonst die stärkste
+  const solution = (l, unit, manual) => SOLUTIONS[unit]?.includes(manual) ? manual : (l.auto[unit] || []).find(t => SOLUTIONS[unit].includes(t)) || OPEN;
+  function mapApollo(p) {
+    if (!p || !Array.isArray(p.people)) throw new Error('Apollo antwortet in einem unbekannten Format. Bitte den CSV-Export nutzen.');
+    return p.people.filter(x => x.organization?.name).map(x => ({src: 'apollo', name: x.organization.name, domain: normDomain(x.organization.primary_domain),
+      contact: [x.first_name, x.last_name || x.last_name_obfuscated].filter(Boolean).join(' '), title: x.title || ''}));
+  }
   // Themen ohne den Formular-Hinweis, passend zur Ansicht
   const topics = (l, unit) => [...(unit === 'digital' ? [] : l.auto.it), ...(unit === 'it' ? [] : l.auto.digital)].filter(t => !t.startsWith('Formular'));
 
@@ -184,6 +205,6 @@ const Radar = (() => {
     return out;
   }
   const toTsv = rows => rows.map(r => r.map(c => String(c ?? '').replace(/[\t\r\n]+/g, ' ').replace(/^(?=[=+\-@])/, "'")).join('\t')).join('\n');
-  return {normDomain, normName, classify, mergeLeads, scoreLead, assess, topics, mapActivity, parseCsv, mapCsv, mapCrossbeam, toTsv};
+  return {SOLUTIONS, OPEN, solution, mapApollo, normDomain, normName, classify, mergeLeads, scoreLead, assess, topics, mapActivity, parseCsv, mapCsv, mapCrossbeam, toTsv};
 })();
 if (typeof module !== 'undefined') module.exports = Radar;
